@@ -1,0 +1,58 @@
+# Feature backlog
+
+The AMI Reporter comparison and follow-up discussion proposed the 27 items below. IDs, priorities and feature names follow that discussion. Status reflects the source and [v1.1.0 release](https://github.com/TheIlluminate92/dauch-eaf-graph-viewer/releases/tag/v1.1.0) reviewed on December 8, 2026. **Open** means the proposed capability has no verified implementation. **Partial** means the baseline covers part of it and the listed follow-up remains open.
+
+The discussion reported saving a backlog to GitHub with acceptance criteria and effort estimates. No backlog file or matching GitHub issues were present in the audited repository. The shared discussion lists the items, but omits the original criteria and estimates. The remaining work below is based on the observed gaps.
+
+## What shipped
+
+The viewer opens supported binary RPH recordings, plots elapsed or UTC time trends and same-sample X–Y pairs, and compares recordings by overlay or individual cycling. Five standard views and named user views are available. The left and right Y scales, signal colors, line styling, session pins and PNG export are implemented. Saved configurations can be imported and exported as JSON. See the [operator guide](USER_GUIDE.md) and [release validation](VALIDATION.md).
+
+## P1 Core analysis
+
+| ID | Feature | Status | Current behavior and remaining work |
+| --- | --- | --- | --- |
+| EAF-01 | Sample filtering | Open | Add conditions on recorded values, such as showing samples above a threshold. Existing file and tag selection operates at the recording or signal level. |
+| EAF-02 | Calculated variables | Open | Define derived signals from expressions over recorded signals and handle missing values and invalid results. |
+| EAF-03 | Signal statistics | Open | Show minimum, maximum, mean, standard deviation and final value for selected signals. |
+| EAF-04 | Manual axis configuration | Partial | Zoom, pan and reset are available. Add exact axis bounds and tick intervals. |
+| EAF-05 | Up to four Y axes | Partial | Two independently assigned Y scales ship. Add assignments and readable scales for up to four. |
+| EAF-06 | Data tables and CSV export | Open | Add a recorded-sample table and export selected recording data as CSV. Existing exports are chart PNG and view configuration JSON. |
+| EAF-07 | Custom signal labels and units | Open | Add display aliases and explicit engineering units with original tag identity preserved. Units and conversions need a confirmed source. |
+
+## P2 Heat comparison and usability
+
+| ID | Feature | Status | Current behavior and remaining work |
+| --- | --- | --- | --- |
+| EAF-08 | Multiple synchronized charts | Open | Add multiple chart panels with shared navigation where appropriate. Overlays and cycling currently use one plot. |
+| EAF-09 | Heat alignment | Partial | Elapsed time aligns recordings at their first sample. Add alignment to a selected process event or comparable heat stage. |
+| EAF-10 | Persistent annotations and measurements | Partial | Session pins capture cursor coordinates and clear when the chart context changes. Add durable annotations and measurements with clear recording and sample context. |
+| EAF-11 | Improved file management | Partial | Drop, pick, remove, deduplicate, overlay and cycle files are available. Define the additional file-management workflow. |
+| EAF-12 | Date-based file selection | Open | Select recordings by date range from a configured folder. |
+| EAF-13 | Saved-view organization | Partial | Named views and JSON sharing are available. Define organization for larger collections. |
+| EAF-14 | Chart styling and image exports | Partial | Plot mode, line shape, width, signal colors and PNG export ship. Define additional styling and export options, including whether to include annotation overlays. |
+| EAF-15 | Performance improvements | Partial | Rendering is serialized and bounded by upload and plot limits. Measure slow workloads and improve large-file and overlay responsiveness while preserving raw values and gaps. |
+
+## P3 Advanced visualization
+
+| ID | Feature | Status | Current behavior and remaining work |
+| --- | --- | --- | --- |
+| EAF-16 | Curve fitting and regression | Open | Add fitted curves to X–Y plots, including the polynomial fitting discussed in the comparison. |
+| EAF-17 | Histograms | Open | Add a distribution view with interpretable bins and counts. |
+| EAF-18 | 3D and color-coded scatter plots | Open | Add a third recorded dimension as color or a 3D coordinate. Existing X–Y charts use two recorded dimensions. |
+| EAF-19 | Correlation matrix | Open | Compute and display correlations across selected signals over a defined sample population. |
+| EAF-20 | Heatmap comparisons | Open | Add heatmap views for comparing recordings or signal relationships. |
+
+## P4 Reporting and maintenance
+
+| ID | Feature | Status | Current behavior and remaining work |
+| --- | --- | --- | --- |
+| EAF-21 | RDP and RPM file support | Open | Obtain format evidence and implement readers. The shipped reader handles one observed RPH layout. |
+| EAF-22 | Individual heat summary reports | Open | Generate a report for one recording inside the viewer. |
+| EAF-23 | Historical trend reports | Open | Add multi-heat reporting, including the daily and monthly workflows discussed in the comparison. |
+| EAF-24 | PDF report exports | Open | Add PDF export for reports once report content is defined. |
+| EAF-25 | Additional RPH format compatibility | Open | Reproduce the reported newer-file failure using its exact error and an approved private sample. Confirm the layout before extending validation. |
+| EAF-26 | Application versioning and update notifications | Partial | Versioned GitHub releases exist. In-app version display and update notifications remain open. GitHub Actions builds were unverified. |
+| EAF-27 | Reliability and compatibility improvements | Partial | The release documents several fixes and checks. End-user acceptance, a clean-machine/browser matrix and recovery acceptance remain open. See [current handoff](HANDOFF.md#open-work-and-owners). |
+
+The discussion proposed **EAF-01**, **EAF-02** and **EAF-03** as the initial feature sequence. EAF-25 is a separate compatibility investigation tied to the reported RPH open failure.
