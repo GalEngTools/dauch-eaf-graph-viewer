@@ -69,6 +69,14 @@ The caption shows the active rule and the match count for each selected recordin
 
 Use **Clear filter** to see all samples again. Saving or exporting the view keeps the applied rule. Opening a standard view starts with its unfiltered settings.
 
+## Align recordings to an event
+
+Choose the elapsed-time X axis, then open **Heat alignment**. Select a recorded signal, choose a rising or falling crossing, and enter the event threshold. Click **Align to event**. For each recording, zero marks the first sample at or beyond the threshold after a valid sample on the other side. Missing values and gaps over five seconds don't count as crossings.
+
+Recordings without the event are listed in the graph message. The sample preview and CSV retain each sample's original UTC and elapsed time. The aligned minutes appear in the preview’s aligned-time column and in the CSV’s `x_value` column. Elapsed-time sample filters still use minutes from file start.
+
+Click **Use file start** to clear the rule. Save the view to reuse the event rule. UTC and X–Y plots use their original X coordinates.
+
 ## Set manual axis bounds and tick spacing
 
 Open **Axis settings** above the chart. For X or a Y axis, enter both the minimum and maximum to set a fixed starting range. Leave both fields blank for automatic bounds. Enter a positive tick spacing for any axis, or leave it blank for automatic spacing. Click **Apply axis settings** to update the chart.
