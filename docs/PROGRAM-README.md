@@ -36,10 +36,12 @@ Python and an internet connection are not required for the packaged program. The
 | Review heats individually | Choose **One file at a time**, then Previous/Next. |
 | Save a setup | Name your signal/display configuration and click **Save**. |
 | Share a setup | Use **Export view** and **Import view** for a configuration JSON. |
+| Edit a Y label or unit | Open **Signal labels and units**. See the [Y label and unit steps](PROGRAM-GUIDE.md#customize-a-y-signals-label-and-unit). |
 | Change the graph | Choose Lines, Scatter, or Lines + points; adjust thickness and line shape. |
 | Inspect a smaller interval | Mouse wheel to zoom, drag a region, double-click to reset. |
 | Keep readings visible | Click the chart to pin up to ten numbered coordinate readings. |
 | Save an image | Use the camera button in the chart toolbar. |
+| View or export sample data | Open **Sample data** below the chart, then choose **Download CSV** for all eligible rows. See the [sample data guide](PROGRAM-GUIDE.md#view-and-download-sample-data). |
 
 ## The five standard views
 
@@ -55,7 +57,7 @@ The [full guide](PROGRAM-GUIDE.md#five-standard-views) lists exact tags and expl
 
 ## Pinning coordinates
 
-Click once inside the plot. A numbered crosshair stays in place after you move the mouse away, and its sidebar row shows time or the chosen X variable, plus left/right Y coordinates.
+Click once inside the plot. A numbered crosshair stays in place after you move the mouse away, and its sidebar row shows time or the chosen X variable, plus the visible Y coordinates.
 
 - Add up to **10 points**.
 - Click a row to select its crosshair; click its X to remove it.
@@ -68,7 +70,7 @@ Pins keep their values when you zoom or change line style. Changing recordings, 
 
 ## What is remembered
 
-Saved views retain the X variable or time mode, Y signals, colors, left/right assignments and display settings. Older time-based views still work. Back up settings before upgrading; v1.0.x cannot read new X–Y views. Reopen your RPH files each time; recording files, zoom and pins are not stored in a view.
+Saved views retain the X variable or time mode, Y signals, colors, Y-axis assignments and display settings. Older time-based views still work. Back up settings before upgrading; v1.0.x cannot read new X–Y views. Reopen your RPH files each time; recording files, zoom and pins are not stored in a view.
 
 Your saved views are stored at:
 

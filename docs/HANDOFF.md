@@ -47,6 +47,34 @@ Documentation/package update, November 13, 2026: v1.0.1 includes the expanded re
 
 Read current source and changed guides, identify the affected contract, and preserve evidence dates. Update current instructions and dated evidence in the same batch. No server, controller or plant change is authorized by this repository's documentation ownership.
 
+## Sample filtering in source — 2026-12-08
+
+EAF-01 adds a single recorded-signal threshold to time and X–Y plots. See the [operator steps](USER_GUIDE.md#filter-recorded-samples) and [saved-view fields](SAVED-VIEWS.md). The published Windows release is still v1.1.0.
+
+## Calculated variables in source — 2026-12-08
+
+EAF-02 adds named arithmetic formulas as Y traces. Saved views retain their formula and styling. The [operator guide](USER_GUIDE.md#plot-a-calculated-signal) covers supported syntax and missing-data behavior.
+
+## Signal labels and units in source — 2026-12-08
+
+EAF-07 adds optional display labels and unit text for recorded and calculated Y signals. Named and exported views retain the overrides. Use the [operator steps](USER_GUIDE.md#customize-a-y-signals-label-and-unit) and [saved-view reference](SAVED-VIEWS.md).
+
+## Signal statistics in source — 2026-12-08
+
+EAF-03 adds per-recording and per-signal summaries for time and X–Y plots, including calculated signals. The statistics follow the sample filter and use the chart's finite pairs before zoom. See the [operator guide](USER_GUIDE.md#view-signal-statistics).
+
+## Four Y axes in source — 2026-12-08
+
+Signals can use two inner and two outer Y scales. Older two-axis settings retain their meaning. The axis editor shows outer settings after a signal is assigned, and the pin readout includes outer coordinates.
+
+## Sample preview and CSV in source — 2026-12-08
+
+EAF-06 adds **Sample data** below the chart and a CSV download for the active recording, signal and filter selection. Time and X–Y modes retain original sample order and UTC timestamps. See the [operator steps](USER_GUIDE.md#view-and-download-sample-data) and [validation](VALIDATION.md#eaf-06-sample-preview-and-csv--2026-12-08).
+
+## Manual axis configuration in source — 2026-12-08
+
+EAF-04 adds saved bounds and tick spacing for X and both Y scales. Review the [operator steps](USER_GUIDE.md#set-manual-axis-bounds-and-tick-spacing) for UTC units and reset behavior.
+
 ## Release and RPH follow-up — 2026-12-08
 
 GitHub has a [published v1.1.0 Windows ZIP](https://github.com/TheIlluminate92/dauch-eaf-graph-viewer/releases/tag/v1.1.0) with a matching checksum. The repository had local packaging scripts and no GitHub Actions build at audit time. One newer RPH was reported to fail. Obtain the exact error and a privately available sample before changing the reader. See the [review evidence](VALIDATION.md#release-and-compatibility-review--2026-12-08) and [diagnostic steps](OPERATIONS.md#newer-rph-fails-to-open).

@@ -1,6 +1,6 @@
 # Saved view reference
 
-This describes `validate_view` in `graph_viewer.py` at v1.1.0. Prefer Export/Import view for routine transfer. Before manual recovery, close viewer sessions and preserve the original file as described in [operations](OPERATIONS.md#back-up-and-recover-saved-views).
+This describes the current source contract for `validate_view` in `graph_viewer.py`. Prefer Export/Import view for routine transfer. Before manual recovery, close viewer sessions and preserve the original file as described in [operations](OPERATIONS.md#back-up-and-recover-saved-views).
 
 The on-disk `views.json` root is a JSON list of view objects. Each object has the following fields. This is the current accepted contract, not a promised future-version migration format.
 
@@ -14,8 +14,19 @@ The on-disk `views.json` root is a JSON list of view objects. Each object has th
 | x | elapsed, clock or signal | elapsed |
 | x_signal | Recorded tag string, 1–255 characters and not blank, required when x is signal | Empty string for time modes |
 | lines | linear or hv (step) | linear |
+| axes | Object keyed by x, left, right, left2 or right2 with optional bounds and tick spacing | Empty object |
+| sample_filter | null or an object with recorded tag `signal`, comparison `operator` (`lt`, `le`, `gt` or `ge`), and finite numeric `threshold` | null |
+| calculated_signals | Up to 32 objects with unique names, a formula, axis and color | Empty list |
 
-Each signal object requires a string `name` of 1–255 characters. Optional `axis` is `left` or `right` (default left). Optional `color` is a seven-character hexadecimal color such as `#c8102e` (that value is the default). Unknown fields are not retained by validation.
+An axis object accepts a `min` and `max` pair with a finite increasing span, and an optional positive `tick`. For UTC X, bounds are Unix milliseconds and spacing is in seconds. Older versions ignore the axis settings and may drop them when saving to the same settings file.
+
+Calculated signal names are trimmed and can be up to 100 characters. Formulas can be up to 256 characters. The default axis and color match recorded signals. Older builds ignore this field and may strip formulas when saving to the shared settings file. Use a separate settings folder for rollback testing.
+
+v1.1.0 ignores sample filters and plots all samples. Saving any view in v1.1.0 can remove filter rules from the shared settings file. Back up the settings first and use a separate settings folder when testing rollback.
+
+Each signal object requires a string `name` of 1–255 characters. Optional `axis` is `left`, `right`, `left2` or `right2` (default left). Older builds reject views using an outer scale. Back up the settings before rolling back. Optional `color` is a seven-character hexadecimal color such as `#c8102e` (that value is the default). Unknown fields are not retained by validation.
+
+Recorded and calculated signal objects accept optional `label` and `unit` strings. Use single-line text up to 100 and 40 characters respectively, before trimming. Blank strings are omitted. Without a label the display uses the original name, and without a unit it leaves off the unit text. Both fields are presentation settings. The `name` remains the recorded tag or calculation name. Older builds may drop display fields when saving to the same settings file.
 
 v1.1.0 reads older time-based views. v1.0.x rejects views with `x: "signal"`; preserve a pre-upgrade backup for rollback. Missing X tags remain selected and are reported per recording, never substituted.
 

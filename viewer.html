@@ -7,7 +7,42 @@ main label{font-size:13px}main select{font-size:13px;padding:6px}
 /* Keep the chart in the viewport; long lists scroll within the sidebar. */
 html,body{height:100%;overflow:hidden}body{height:100dvh;display:flex;flex-direction:column}header{flex:none;padding:14px 22px}.shell{flex:1;min-height:0;grid-template-columns:310px minmax(0,1fr)}aside{min-height:0;max-height:none;scrollbar-width:none;padding:14px}aside::-webkit-scrollbar,.signals::-webkit-scrollbar{display:none}.signals{scrollbar-width:none;max-height:190px}main{display:flex;flex-direction:column;min-height:0;overflow:hidden;padding:12px;gap:10px}.card{margin:0;padding:12px;flex:none}#graphCard{flex:1;min-height:0;display:flex;flex-direction:column}#description{margin:6px 0;font-size:13px}#caption{font-size:11px;max-height:3em;overflow:auto;scrollbar-width:none}#plotShell{position:relative;flex:1;min-height:0}#plot{height:100%;min-height:0}#cursorReadout{font-size:12px;min-height:22px;color:#444c57;padding-top:4px;font-variant-numeric:tabular-nums}#chartHelp{font-size:11px;flex:none}#cursorOverlay{position:absolute;inset:0;pointer-events:none;z-index:20;overflow:hidden}#cursorOverlay[hidden]{display:none}.cursor-line{position:absolute;border-color:#68717c;border-style:dashed;border-width:0}.cursor-v{border-left-width:1px}.cursor-h{border-top-width:1px}.cursor-badge{position:absolute;background:#303740;color:white;padding:3px 5px;border-radius:3px;font:12px 'Segoe UI',sans-serif;white-space:nowrap;font-variant-numeric:tabular-nums}#cursorTime{background:#c8102e;transform:translate(-50%,0)}#cursorLeft{transform:translate(-100%,-50%)}#cursorRight{transform:translate(0,-50%)}@media(max-width:850px){.shell{grid-template-columns:235px minmax(0,1fr)}aside{padding:10px}header{padding:10px 16px}header strong{font-size:22px}#plot{height:100%}.signals{max-height:140px}main{padding:8px}.card{padding:9px}button,select,input{padding:6px}#description{font-size:12px}}
 #pinMarkers{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:19}.pin-v{position:absolute;border-left:1px dotted #9babb8;opacity:.6}.pin-v.active{border-color:#c8102e;opacity:1}.pin-dot{position:absolute;transform:translate(-50%,-50%);border-radius:12px;background:#52616f;color:white;font-size:10px;padding:2px 4px}.pin-dot.active{background:#c8102e}#cursorOtherHorizontal{border-color:#9c50ac}#pinList{max-height:210px;overflow:auto;scrollbar-width:thin}.pin-row{display:flex;gap:4px;margin:5px 0}.pin-select{flex:1;text-align:left;white-space:pre-line;font-size:11px;line-height:1.5;padding:5px;min-width:0;overflow-wrap:anywhere}.pin-row.active .pin-select{border-color:#c8102e;background:#fff1f3}.pin-remove{padding:4px 7px;align-self:center}#pinNotice{font-size:11px;line-height:1.4;color:#8b172c;margin:5px 0}#message{max-height:70px;overflow:auto;flex:none}#pinControls{gap:5px}#pinControls button{font-size:12px;padding:5px}
-.signal-choice{display:flex;align-items:center;gap:5px}.signal-choice label{flex:1;min-width:0}.x-choice{font-size:11px;padding:3px 7px}.x-choice.active{background:#c8102e;color:white}.selected{grid-template-columns:minmax(0,1fr) 72px 37px 28px}#xSignal{max-width:300px}#xyControls{margin-top:8px}.row[hidden]{display:none}
+.signal-choice{display:flex;align-items:center;gap:5px}.signal-choice label{flex:1;min-width:0}.x-choice{font-size:11px;padding:3px 7px}.x-choice.active{background:#c8102e;color:white}.selected{grid-template-columns:minmax(0,1fr) 72px 37px 28px}#xSignal{max-width:300px}#xyControls{margin-top:8px}.row[hidden]{display:none}#filterControls{margin-top:8px}#filterControls summary{cursor:pointer;width:fit-content}#filterForm{margin-top:6px}#filterSignal{max-width:240px}#filterThreshold{width:8em}
+#calculationEditor{margin-top:12px}#calculationEditor summary{cursor:pointer;width:fit-content}
+#calculationForm{display:grid;gap:7px;margin-top:6px}
+#calculationForm input{margin-top:3px}#calculationFormula{font-family:monospace}
+.calculation-edit{margin-left:5px;font-size:11px}
+main:has(#statisticsPanel[open],#axisControls[open]){overflow-y:auto}
+main:has(#statisticsPanel[open],#axisControls[open]) #graphCard{min-height:360px}
+#axisControls{margin-top:8px}
+#axisControls summary{cursor:pointer;width:fit-content}
+#axisForm{margin-top:6px}
+.axis-grid{overflow-x:auto;margin-bottom:6px}
+.axis-grid table{border-collapse:collapse;font-size:12px}
+.axis-grid th,.axis-grid td{text-align:left;padding:3px 6px 3px 0;white-space:nowrap}
+.axis-grid input{width:8em;padding:5px}
+.axis-grid input[type=datetime-local]{width:17em}
+#axisStatus{margin:4px 0 0;color:#8b172c}
+#signalDisplayEditor{margin-top:8px}
+#signalDisplayEditor summary{cursor:pointer;width:fit-content}
+#signalDisplayForm label{display:block;margin:6px 0}
+#statisticsPanel summary{cursor:pointer;width:fit-content;font-weight:600}
+#statisticsStatus{margin-top:5px}
+#statisticsScroll{max-height:clamp(68px,18vh,180px);overflow:auto;margin-top:6px}
+#statisticsTable{width:100%;border-collapse:collapse;font-size:12px}
+#statisticsTable th,#statisticsTable td{padding:6px 8px;text-align:left;border-bottom:1px solid #e2e4e9}
+#statisticsTable th{position:sticky;top:0;background:#f1f2f4;white-space:nowrap}
+#statisticsTable td:nth-child(n+3){text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+main:has(#samplePanel[open]){overflow-y:auto}
+main:has(#samplePanel[open]) #graphCard{min-height:360px}
+#samplePanel summary{cursor:pointer;width:fit-content;font-weight:600}
+#samplePanel form{margin-top:6px}
+#sampleScroll{max-height:clamp(100px,28vh,270px);overflow:auto;margin-top:6px}
+#sampleTable{border-collapse:collapse;width:100%;font-size:12px}
+#sampleTable th,#sampleTable td{padding:6px 8px;text-align:left;border-bottom:1px solid #e2e4e9}
+#sampleTable th{position:sticky;top:0;background:#f1f2f4;white-space:nowrap}
+#sampleTable td{font-variant-numeric:tabular-nums;white-space:nowrap}
+#sampleWarnings{max-height:6em;overflow:auto;white-space:pre-wrap}
 </style></head><body>
 <header><strong>DAUCH</strong><span>EAF Graph Viewer</span><span class="small" style="margin-left:auto">Local files · SmartArc review</span></header>
 <div class="shell"><aside>
@@ -15,22 +50,106 @@ html,body{height:100%;overflow:hidden}body{height:100dvh;display:flex;flex-direc
 <h2>Pinned points <span id="pinCount">0 / 10</span></h2><div class="muted">Click the chart to pin coordinates. Pins belong to the current files and signal axes.</div><div id="pinControls" class="row"><button id="liveCursor" disabled>Live cursor</button><button id="clearPins" disabled>Clear pins</button></div><div id="pinNotice" role="status"></div><div id="pinList"></div>
 <h2>Standard views</h2><div id="presets"></div>
 <h2>My saved views</h2><div class="row"><select id="saved" class="wide"><option value="">Choose a saved view…</option></select></div><div class="row" style="margin-top:8px"><input id="viewname" placeholder="Name this view" maxlength="100"><button id="save">Save</button></div><div class="row" style="margin-top:8px"><button id="export">Export view</button><button id="import">Import view</button><input id="importInput" type="file" accept=".json" hidden></div>
-<h2 id="signalTitle">All signals</h2><div class="muted">Check variables for Y · click X for the horizontal variable.</div><input id="search" class="wide" type="search" placeholder="Find a signal…"><div id="signalList" class="signals"></div><h2>Selected Y signals</h2><div class="muted">Y-L / Y-R = left / right vertical scales</div><div id="selected"></div><button id="clear">Clear Y selection</button>
+<h2 id="signalTitle">All signals</h2><div class="muted">Check variables for Y · click X for the horizontal variable.</div><input id="search" class="wide" type="search" placeholder="Find a signal…"><div id="signalList" class="signals"></div><h2>Selected Y signals</h2><div class="muted">Y-L and Y-R are the inner scales. Y-L2 and Y-R2 are the outer scales.</div><div id="selected"></div><button id="clear">Clear Y selection</button>
+<details id="calculationEditor">
+<summary>Calculated signals</summary>
+<form id="calculationForm">
+<label>Name <input id="calculationName" class="wide" required maxlength="100"></label>
+<label>Formula <input id="calculationFormula" class="wide" required maxlength="256" spellcheck="false" placeholder="Current1 - Current2"></label>
+<div class="row"><button id="applyCalculation" type="submit">Add calculation</button><button id="cancelCalculation" type="button" hidden>Cancel edit</button></div>
+<div id="calculationStatus" class="muted" role="status"></div>
+</form>
+</details>
+<details id="signalDisplayEditor">
+<summary>Signal labels and units</summary>
+<form id="signalDisplayForm">
+<label>Selected Y signal <select id="displaySignal" class="wide"></select></label>
+<label>Display label <input id="displayLabel" class="wide" maxlength="100" placeholder="Use original name"></label>
+<label>Unit <input id="displayUnit" class="wide" maxlength="40" placeholder="e.g. kA"></label>
+<p class="muted">Units are display text. Values stay on their original scale.</p>
+<button id="applySignalDisplay" type="submit">Apply label and unit</button>
+<div id="signalDisplayStatus" class="muted" role="status"></div>
+</form>
+</details>
 </aside><main>
 <div class="card"><div class="row"><label>Compare <select id="mode"><option value="individual">One file at a time</option><option value="overlay">Overlay files</option></select></label><label>X axis <select id="x"><option value="elapsed">Minutes from file start</option><option value="clock">Recorded time (UTC)</option><option value="signal">Recorded signal (X–Y)</option></select></label><label>Plot style <select id="chart"><option value="lines">Lines</option><option value="scatter">Scatter</option><option value="both">Lines + points</option></select></label><label>Lines <select id="lines"><option value="linear">Straight</option><option value="hv">Steps</option></select></label><label>Thickness <select id="width"><option value="0.5">0.5 px · Extra fine</option><option value="0.75">0.75 px · Fine</option><option value="1" selected>1 px · Default</option><option value="1.5">1.5 px</option><option value="2">2 px</option><option value="3">3 px · Bold</option></select></label></div>
 <div id="xyControls" class="row" hidden><label>X signal <select id="xSignal" aria-label="X signal"><option value="">Choose a signal…</option></select></label><span class="muted">Y variables: check signals in the sidebar. Each point pairs values from the same sample.</span></div>
+<details id="filterControls">
+<summary>Sample filter</summary>
+<form id="filterForm" class="row">
+<label>Signal <select id="filterSignal" required><option value="">Choose a signal…</option></select></label>
+<label>Comparison <select id="filterOperator"><option value="gt">&gt;</option><option value="ge">≥</option><option value="lt">&lt;</option><option value="le">≤</option></select></label>
+<label>Threshold <input id="filterThreshold" type="number" step="any" required></label>
+<button type="submit">Apply filter</button><button id="clearFilter" type="button" disabled>Clear filter</button>
+</form></details>
+<details id="axisControls">
+<summary id="axisSummary">Axis settings</summary>
+<form id="axisForm">
+<div class="axis-grid">
+<table aria-label="Manual axis settings">
+<thead><tr><th scope="col">Axis</th><th scope="col">Minimum</th><th scope="col">Maximum</th><th scope="col">Tick spacing</th></tr></thead>
+<tbody>
+<tr><th scope="row" id="axisXLabel">X</th><td><input id="axis-x-min" aria-label="X minimum" type="number" step="any" placeholder="Auto"></td><td><input id="axis-x-max" aria-label="X maximum" type="number" step="any" placeholder="Auto"></td><td><input id="axis-x-tick" aria-label="X tick spacing" type="number" step="any" placeholder="Auto"></td></tr>
+<tr><th scope="row">Y left</th><td><input id="axis-left-min" aria-label="Y-left minimum" type="number" step="any" placeholder="Auto"></td><td><input id="axis-left-max" aria-label="Y-left maximum" type="number" step="any" placeholder="Auto"></td><td><input id="axis-left-tick" aria-label="Y-left tick spacing" type="number" step="any" placeholder="Auto"></td></tr>
+<tr><th scope="row">Y right</th><td><input id="axis-right-min" aria-label="Y-right minimum" type="number" step="any" placeholder="Auto"></td><td><input id="axis-right-max" aria-label="Y-right maximum" type="number" step="any" placeholder="Auto"></td><td><input id="axis-right-tick" aria-label="Y-right tick spacing" type="number" step="any" placeholder="Auto"></td></tr>
+<tr id="axis-left2-row" hidden><th scope="row">Y left 2</th><td><input id="axis-left2-min" aria-label="Y-left 2 minimum" type="number" step="any" placeholder="Auto"></td><td><input id="axis-left2-max" aria-label="Y-left 2 maximum" type="number" step="any" placeholder="Auto"></td><td><input id="axis-left2-tick" aria-label="Y-left 2 tick spacing" type="number" step="any" placeholder="Auto"></td></tr>
+<tr id="axis-right2-row" hidden><th scope="row">Y right 2</th><td><input id="axis-right2-min" aria-label="Y-right 2 minimum" type="number" step="any" placeholder="Auto"></td><td><input id="axis-right2-max" aria-label="Y-right 2 maximum" type="number" step="any" placeholder="Auto"></td><td><input id="axis-right2-tick" aria-label="Y-right 2 tick spacing" type="number" step="any" placeholder="Auto"></td></tr>
+</tbody></table>
+</div>
+<div class="row"><button type="submit">Apply axis settings</button><button id="axisAuto" type="button">Use automatic axes</button></div>
+<div id="axisStatus" class="muted" role="status"></div>
+</form></details>
 <div class="row" style="margin-top:12px"><button id="prev">← Previous</button><select id="activeFile" aria-label="Current recording"></select><button id="next">Next →</button><span id="counter" class="muted"></span></div></div>
 <div class="card" id="graphCard"><h1 id="heading" style="font-size:23px;margin:0">Open an RPH to begin</h1><p id="description">Choose a standard view, then compare recordings or step through them without rebuilding your signal selection.</p><div id="caption" class="muted"></div><div id="message" role="status" aria-live="polite"></div><div id="plotShell"><div id="plot"></div><div id="pinMarkers" aria-hidden="true"></div><div id="cursorOverlay" hidden aria-hidden="true"><div id="cursorVertical" class="cursor-line cursor-v"></div><div id="cursorHorizontal" class="cursor-line cursor-h"></div><div id="cursorOtherHorizontal" class="cursor-line cursor-h" hidden></div><div id="cursorLeft" class="cursor-badge"></div><div id="cursorRight" class="cursor-badge"></div><div id="cursorTime" class="cursor-badge"></div></div></div><div id="cursorReadout">Move over the graph to read time and both axes.</div><div id="chartHelp" class="muted">Click to pin (up to 10) · wheel to zoom · drag to zoom a region · double-click to reset. Crosshair = cursor coordinates; tooltips = recorded samples. Gaps over 5 seconds remain blank. Overlays align at each file’s first sample.</div></div>
+<details id="samplePanel" class="card">
+<summary>Sample data</summary>
+<form id="sampleExportForm" class="row" action="samples.csv" method="post" target="sampleDownloadTarget">
+<input id="sampleExportSelection" name="selection" type="hidden">
+<button id="sampleExport" type="submit" disabled>Download CSV</button>
+<span id="sampleStatus" class="muted" role="status"></span>
+</form>
+<iframe id="sampleDownloadTarget" name="sampleDownloadTarget" title="Sample download status" hidden></iframe>
+<div id="sampleWarnings" class="muted"></div>
+<div id="sampleScroll" role="region" aria-label="Recorded sample preview" tabindex="0" hidden>
+<table id="sampleTable" aria-label="Recorded samples by recording and signal">
+<thead><tr><th scope="col">Recording</th><th scope="col">Sample</th><th scope="col">Time (UTC)</th><th scope="col">Elapsed (min)</th><th scope="col" id="sampleX">X</th><th scope="col">Y signal</th><th scope="col">Y value</th></tr></thead>
+<tbody id="sampleRows"></tbody>
+</table></div>
+</details>
+<details id="statisticsPanel" class="card">
+<summary>Signal statistics</summary>
+<div id="statisticsStatus" class="muted" role="status"></div>
+<div id="statisticsScroll" role="region" aria-label="Signal statistics table" tabindex="0" hidden>
+<table id="statisticsTable" aria-label="Statistics by recording and signal">
+<thead><tr><th scope="col">Recording</th><th scope="col">Signal</th><th scope="col">Samples</th><th scope="col">Min</th><th scope="col">Max</th><th scope="col">Mean</th><th scope="col" title="Population standard deviation">Std dev</th><th scope="col">Final valid</th></tr></thead>
+<tbody id="statisticsRows"></tbody>
+</table></div>
+</details>
 </main></div>
 <script>
 'use strict';
 // Session state stays separate from reusable views: a saved view never binds to a heat.
 const $=id=>document.getElementById(id), colors=['#c8102e','#2266bb','#18835c','#9c50ac','#c07413','#52616f'];
-let state={files:[],views:[],presets:[]}, selected=[], hidden=new Set(), current=null, generation=0, uploadBusy=false, activeName='', description='', xSignal='';
+let state={files:[],views:[],presets:[]}, selected=[], hidden=new Set(), current=null, generation=0, uploadBusy=false, activeName='', description='', xSignal='', sampleFilter=null;
+let editingCalculation=null, calculationRevision=0;
+let axisSettings={},axisXContext='',axisRevision=0;
+const yAxes=Object.entries(EafCursor.Y_AXES);
+const axisNames={x:'X',...Object.fromEntries(yAxes.map(([key,axis])=>[key,axis.label]))};
+const axisFields=['min','max','tick'];
+const earliestUtc=-62135596800000,latestUtc=253402300799999;
 const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;};
 const message=t=>$('message').textContent=t;
 async function api(route,body,raw=false){const r=await fetch(route,body===undefined?{}:{method:'POST',headers:raw?{}:{'Content-Type':'application/json'},body:raw?body:JSON.stringify(body)});const data=await r.json();if(!r.ok)throw Error(data.error||'Request failed');return data;}
-function settings(){return {name:$('viewname').value.trim()||activeName||'My view',signals:selected.map(s=>({...s})),mode:$('mode').value,x:$('x').value,x_signal:$('x').value==='signal'?xSignal:'',lines:$('lines').value,width:Number($('width').value),chart:$('chart').value};}
+function settings(){
+ const signals=selected.filter(s=>!s.formula).map(s=>({...s}));
+ const calculated_signals=selected.filter(s=>s.formula).map(s=>({...s}));
+ return {name:$('viewname').value.trim()||activeName||'My view',signals,calculated_signals,
+  mode:$('mode').value,x:$('x').value,x_signal:$('x').value==='signal'?xSignal:'',
+  lines:$('lines').value,width:Number($('width').value),chart:$('chart').value,sample_filter:sampleFilter,axes:axisSettings};
+}
+function viewFiles(view){
+ return state.files.filter(f=>view.mode==='overlay'?!hidden.has(f.id):f.id===current);
+}
 function guard(action){return async(...args)=>{try{await action(...args);}catch(e){message(e.message);}};}
 async function refresh(){state=await api('state');if(!state.files.some(f=>f.id===current))current=state.files[0]?.id||null;renderFiles();renderSignals();renderSaved();renderPresets();if(state.warning)message(state.warning);}
 function renderPresets(){$('presets').replaceChildren();state.presets.forEach(v=>{const b=el('button',v.name,'preset'+(activeName===v.name?' active':''));b.onclick=()=>apply(v);$('presets').append(b);});}
@@ -44,50 +163,449 @@ function renderFiles(){
 }
 function renderSignals(){
  const all=[...new Set(state.files.flatMap(f=>f.signals))].sort((a,b)=>a.localeCompare(b));$('signalTitle').textContent=`All signals (${all.length})`;$('signalList').replaceChildren();const q=$('search').value.toLowerCase();
- $('xSignal').replaceChildren(new Option('Choose a signal…',''));if(xSignal&&!all.includes(xSignal))$('xSignal').add(new Option(xSignal+' (not in loaded files)',xSignal));all.forEach(n=>$('xSignal').add(new Option(n,n)));$('xSignal').value=xSignal;
- all.filter(n=>n.toLowerCase().includes(q)).forEach(name=>{const row=el('div',undefined,'signal-choice'),label=el('label'),cb=el('input'),xb=el('button','X','x-choice'+($('x').value==='signal'&&xSignal===name?' active':''));cb.type='checkbox';cb.setAttribute('aria-label','Plot '+name+' on Y');cb.checked=selected.some(s=>s.name===name);cb.onchange=()=>{if(cb.checked)selected.push({name,axis:'left',color:colors[selected.length%colors.length]});else selected=selected.filter(s=>s.name!==name);renderSignals();plot();};xb.setAttribute('aria-label','Use '+name+' on X');xb.title='Use '+name+' on X';xb.onclick=()=>setXSignal(name);label.append(cb,document.createTextNode(' '+name));row.append(label,xb);$('signalList').append(row);});
- $('selected').replaceChildren();selected.forEach(s=>{const row=el('div',undefined,'selected'),axis=el('select'),color=el('input'),remove=el('button','×');axis.add(new Option('Y-L','left'));axis.add(new Option('Y-R','right'));axis.value=s.axis;axis.title='Y axis for '+s.name;axis.onchange=()=>{s.axis=axis.value;plot();};color.type='color';color.value=s.color;color.title='Color for '+s.name;color.onchange=()=>{s.color=color.value;plot();};remove.title='Remove '+s.name;remove.onclick=()=>{selected=selected.filter(t=>t!==s);renderSignals();plot();};row.append(el('span',s.name),axis,color,remove);$('selected').append(row);});
+ fillSignalChoices('xSignal', all, xSignal);
+ fillSignalChoices('filterSignal', all, $('filterSignal').value || sampleFilter?.signal || '');
+ all.filter(n=>n.toLowerCase().includes(q)).forEach(name=>{const row=el('div',undefined,'signal-choice'),label=el('label'),cb=el('input'),xb=el('button','X','x-choice'+($('x').value==='signal'&&xSignal===name?' active':''));cb.type='checkbox';cb.setAttribute('aria-label','Plot '+name+' on Y');cb.checked=selected.some(s=>!s.formula&&s.name===name);cb.onchange=()=>{if(cb.checked)selected.push({name,axis:'left',color:colors[selected.length%colors.length]});else selected=selected.filter(s=>s.formula||s.name!==name);renderSignals();plot();};xb.setAttribute('aria-label','Use '+name+' on X');xb.title='Use '+name+' on X';xb.onclick=()=>setXSignal(name);label.append(cb,document.createTextNode(' '+name));row.append(label,xb);$('signalList').append(row);});
+ $('selected').replaceChildren();
+ selected.forEach(s=>{
+  const row=el('div',undefined,'selected'),axis=el('select'),color=el('input'),remove=el('button','×');
+  const label=signalLabel(s);
+  const name=el('span',label);
+  name.title=s.formula?s.name+': '+s.formula:s.name;
+  if(s.formula){
+   const edit=el('button','Edit','calculation-edit');
+   edit.setAttribute('aria-label','Edit calculation '+s.name);
+   edit.onclick=()=>{showCalculationEditor(s);$('calculationName').focus();};
+   name.append(edit);
+  }
+  for(const [key,definition] of yAxes)axis.add(new Option(definition.option,key));
+  axis.value=s.axis;
+  axis.title='Y axis for '+label;axis.onchange=()=>{s.axis=axis.value;plot();};
+  color.type='color';color.value=s.color;color.title='Color for '+label;
+  color.onchange=()=>{s.color=color.value;plot();};
+  remove.title='Remove '+label;remove.onclick=()=>{
+   selected=selected.filter(t=>t!==s);
+   if(editingCalculation===s)showCalculationEditor(null);
+   renderSignals();plot();
+  };
+  row.append(name,axis,color,remove);$('selected').append(row);
+ });
+ renderSignalDisplayOptions();
+}
+function signalIdentity(signal){
+ return signalLabel({name:signal.name,formula:signal.formula});
+}
+function signalLabel(signal){
+ let label=signal.label||signal.name;
+ if(signal.formula)label+=' (calculated)';
+ if(signal.unit)label+=' ['+signal.unit+']';
+ return label;
+}
+let editingSignalDisplay=null;
+function loadSignalDisplay(signal){
+ editingSignalDisplay=signal;
+ $('displayLabel').value=signal?.label??'';
+ $('displayUnit').value=signal?.unit??'';
+ $('signalDisplayStatus').textContent='';
+}
+function renderSignalDisplayOptions(){
+ const control=$('displaySignal'),currentIndex=selected.indexOf(editingSignalDisplay);
+ control.replaceChildren(...selected.map((signal,index)=>new Option(signalIdentity(signal),String(index))));
+ const hasSelection=selected.length>0;
+ if(!hasSelection)control.add(new Option('Select a Y signal first',''));
+ ['displaySignal','displayLabel','displayUnit','applySignalDisplay'].forEach(id=>$(id).disabled=!hasSelection);
+ control.value=hasSelection?String(Math.max(currentIndex,0)):'';
+ if(currentIndex<0)loadSignalDisplay(selected[0]??null);
+}
+$('displaySignal').onchange=()=>loadSignalDisplay(selected[Number($('displaySignal').value)]);
+$('signalDisplayForm').onsubmit=event=>{
+ event.preventDefault();
+ const signal=editingSignalDisplay;
+ if(!selected.includes(signal))return;
+ const label=$('displayLabel').value,unit=$('displayUnit').value;
+ const invalid=/[\x00-\x1f\x7f\x85\u2028\u2029]/;
+ if(invalid.test(label)||invalid.test(unit)){
+  $('signalDisplayStatus').textContent='Use single-line text for the label and unit.';
+  return;
+ }
+ for(const [field,value] of Object.entries({label,unit})){
+  if(value.trim())signal[field]=value.trim();
+  else delete signal[field];
+ }
+ loadSignalDisplay(signal);
+ $('signalDisplayStatus').textContent='Applied. Save the view to keep these settings.';
+ renderSignals();
+ plot();
+};
+function showCalculationEditor(signal){
+ calculationRevision++;
+ editingCalculation=signal;
+ $('calculationName').value=signal?.name??'';
+ $('calculationFormula').value=signal?.formula??'';
+ $('applyCalculation').textContent=signal?'Update calculation':'Add calculation';
+ $('cancelCalculation').hidden=!signal;
+ $('calculationStatus').textContent='';
+ if(signal)$('calculationEditor').open=true;
+}
+async function submitCalculation(event){
+ event.preventDefault();
+ const revision=++calculationRevision, previous=editingCalculation;
+ const name=$('calculationName').value.trim(), formula=$('calculationFormula').value.trim();
+ const definition={name,formula,axis:'left',color:colors[selected.length%colors.length]};
+ const status=$('calculationStatus');
+ status.textContent='';
+ try{
+  // Validate against the same parser used by plots and saved views.
+  await api('plot',{signals:[],calculated_signals:[definition]});
+  if(revision!==calculationRevision)return;
+  const others=selected.filter(signal=>signal.formula&&signal!==previous);
+  if(others.some(signal=>signal.name===name))throw Error('A calculation already has this name.');
+  if(others.length>=32)throw Error('Choose at most 32 calculated signals.');
+  if(previous){
+   previous.name=name;
+   previous.formula=formula;
+  }else{
+   selected.push(definition);
+  }
+  showCalculationEditor(null);
+  renderSignals();
+  await plot();
+ }catch(error){
+  if(revision===calculationRevision)status.textContent=error.message;
+ }
+}
+function fillSignalChoices(id, names, value){
+ const control=$(id);
+ control.replaceChildren(new Option('Choose a signal…',''));
+ if(value&&!names.includes(value))control.add(new Option(value+' (not in loaded files)',value));
+ names.forEach(name=>control.add(new Option(name,name)));
+ control.value=value;
+}
+function setSampleFilter(rule){
+ sampleFilter=rule;
+ $('filterSignal').value=rule?.signal??'';
+ $('filterOperator').value=rule?.operator??'gt';
+ $('filterThreshold').value=rule?.threshold??'';
+ $('clearFilter').disabled=!rule;
+ if(rule)$('filterControls').open=true;
+}
+const comparisonLabels={lt:'<',le:'≤',gt:'>',ge:'≥'};
+function recordingCaption(files, rule, matches){
+ const descriptions=files.map(file=>{
+  const details=file.name+': '+file.rows.toLocaleString()+' samples · '+file.minutes.toFixed(1)+' min · '+file.gaps+' recording gaps'+(file.nonfinite?' · '+file.nonfinite+' missing values':'');
+  if(!rule||!matches)return details;
+  if(!Object.hasOwn(matches,file.id))return details+' · filter signal unavailable';
+  const count=matches[file.id];
+  return details+' · '+count.toLocaleString()+' filter '+(count===1?'match':'matches');
+ });
+ const condition=rule?'Filter: '+rule.signal+' '+comparisonLabels[rule.operator]+' '+rule.threshold:'';
+ return [condition,...descriptions].filter(Boolean).join(' | ');
+}
+const statisticsFormat=new Intl.NumberFormat(undefined,{maximumSignificantDigits:7});
+function formatStatistic(value){
+ if(value===null)return '—';
+ const magnitude=Math.abs(value);
+ if(magnitude>=1e7||(magnitude>0&&magnitude<1e-4))return value.toExponential(6);
+ return statisticsFormat.format(value);
+}
+function renderStatistics(rows, status){
+ $('statisticsStatus').textContent=status;
+ $('statisticsScroll').hidden=!rows.length;
+ const body=document.createDocumentFragment();
+ for(const row of rows){
+  const tr=el('tr');
+  tr.append(el('td',row.recording),el('td',row.signal),el('td',row.count.toLocaleString()));
+  for(const key of ['min','max','mean','stddev','final'])tr.append(el('td',formatStatistic(row[key])));
+  body.append(tr);
+ }
+ $('statisticsRows').replaceChildren(body);
+}
+let sampleKey='',sampleRevision=0,revealSamplePreview=false;
+async function refreshSamplePreview(view=settings(),files=viewFiles(view)){
+ if(!$('samplePanel').open)return;
+ const selection={
+  files:files.map(f=>f.id),
+  signals:view.signals.map(({name})=>({name})),
+  calculated_signals:view.calculated_signals.map(({name,formula})=>({name,formula})),
+  x:view.x,x_signal:view.x_signal,sample_filter:view.sample_filter
+ };
+ const key=JSON.stringify(selection);
+ if(key===sampleKey)return;
+ sampleKey=key;
+ const revision=++sampleRevision;
+ $('sampleExport').disabled=true;
+ $('sampleExportSelection').value='';
+ $('sampleStatus').textContent='Loading sample preview…';
+ $('sampleWarnings').textContent='';
+ $('sampleScroll').hidden=true;
+ $('sampleRows').replaceChildren();
+ try{
+  const {rows,total,missing}=await api('sample-preview',selection);
+  if(revision!==sampleRevision||!$('samplePanel').open)return;
+  const xy=view.x==='signal';
+  $('sampleX').hidden=!xy;
+  $('sampleX').textContent='X · '+view.x_signal;
+  const body=document.createDocumentFragment();
+  for(const row of rows){
+   const tr=el('tr');
+   const recording=el('td',row.recording);
+   recording.title='Recording ID: '+row.recording_id;
+   const x=el('td',String(row.x_value??''));
+   x.hidden=!xy;
+   tr.append(recording,el('td',String(row.sample)),el('td',row.utc),
+    el('td',String(row.elapsed_minutes)),x,
+    el('td',row.signal+(row.kind==='calculated'?' (calculated)':'')),el('td',String(row.value)));
+   body.append(tr);
+  }
+  $('sampleRows').replaceChildren(body);
+  $('sampleScroll').hidden=!rows.length;
+  $('sampleWarnings').textContent=missing.length?'Unavailable in selected recordings:\n'+missing.join('\n'):'';
+  $('sampleStatus').textContent=total
+   ?'Showing '+rows.length.toLocaleString()+' of '+total.toLocaleString()+' rows before chart zoom. CSV includes all '+total.toLocaleString()+'.'
+   :'No sample pairs. Check the selected recordings, signals and filter.';
+  $('sampleExport').disabled=!total;
+  $('sampleExportSelection').value=key;
+ }catch(error){
+  if(revision!==sampleRevision||!$('samplePanel').open)return;
+  sampleKey='';
+  $('sampleStatus').textContent='Sample preview unavailable. '+error.message;
+ }finally{
+  if(revision===sampleRevision&&$('samplePanel').open&&revealSamplePreview){
+   revealSamplePreview=false;
+   $('samplePanel').scrollIntoView({block:'nearest'});
+  }
+ }
+}
+function activeXContext(){
+ return JSON.stringify([$('x').value,$('x').value==='signal'?xSignal:'']);
+}
+function loadAxisSettings(axes){
+ axisSettings=axes;
+ axisXContext=activeXContext();
+ const clock=$('x').value==='clock';
+ $('axisXLabel').textContent=clock?'X (UTC, ticks in seconds)':$('x').value==='elapsed'?'X (minutes)':'X';
+ $('axisSummary').textContent=Object.keys(axes).length?'Axis settings (manual)':'Axis settings';
+ for(const axis of Object.keys(axisNames)){
+  for(const key of axisFields){
+   const input=$('axis-'+axis+'-'+key),date=clock&&axis==='x'&&key!=='tick';
+   const value=axes[axis]?.[key];
+   input.type=date?'datetime-local':'number';
+   input.step=date?'0.001':'any';
+   input.value=value===undefined?'':date?new Date(value).toISOString().slice(0,-1):String(value);
+  }
+ }
+ $('axisStatus').textContent='';
+}
+function resetXAxisSettings(){
+ if(axisXContext!==activeXContext()){
+  const {x,...yAxes}=axisSettings;
+  loadAxisSettings(yAxes);
+ }
+}
+function readAxisSettings(){
+ const axes={};
+ for(const [axis,label] of Object.entries(axisNames)){
+  if($('axis-'+axis+'-min').disabled){
+   if(axisSettings[axis])axes[axis]=axisSettings[axis];
+   continue;
+  }
+  const limits={},clock=axis==='x'&&$('x').value==='clock';
+  for(const key of axisFields){
+   const field=$('axis-'+axis+'-'+key);
+   if(field.validity.badInput)throw Error(label+' values must be valid numbers or UTC dates.');
+   if(field.value==='')continue;
+   const value=clock&&key!=='tick'?Date.parse(field.value+'Z'):field.valueAsNumber;
+   if(!Number.isFinite(value))throw Error(label+' values must be finite.');
+   limits[key]=value;
+  }
+  const {min,max,tick}=limits;
+  if((min===undefined)!==(max===undefined)||(min!==undefined&&(max<=min||!Number.isFinite(max-min))))
+   throw Error(label+' needs both bounds with a finite span and a maximum greater than the minimum.');
+  if(tick!==undefined&&tick<=0)throw Error(label+' tick spacing must be positive.');
+  if(clock&&min!==undefined&&(min<earliestUtc||max>latestUtc))
+   throw Error('Enter UTC bounds within years 0001–9999.');
+  if(clock&&tick!==undefined&&(tick<0.001||tick>(latestUtc-earliestUtc)/1000))
+   throw Error('Enter UTC tick spacing in seconds, at least 0.001.');
+  if(Object.keys(limits).length)axes[axis]=limits;
+ }
+ return axes;
+}
+function plotlyUtc(value){
+ // Plotly treats numeric date inputs as local time. Use explicit UTC clock fields.
+ return new Date(value).toISOString().replace('T',' ').slice(0,-1);
+}
+function axisLayout(settings,clock=false){
+ const layout={};
+ if(settings?.min!==undefined){
+  const range=[settings.min,settings.max];
+  layout.range=clock?range.map(plotlyUtc):range;
+  layout.autorange=false;
+ }
+ if(settings?.tick!==undefined){
+  layout.tickmode='linear';
+  layout.dtick=clock?settings.tick*1000:settings.tick;
+ }
+ return layout;
 }
 function updatePlotControls(){const scatter=$('chart').value==='scatter';$('width').disabled=scatter;$('lines').disabled=scatter;$('xyControls').hidden=$('x').value!=='signal';}
-function setXSignal(name){activeName='';description='';$('saved').value='';renderPresets();const entering=$('x').value!=='signal';xSignal=name;$('x').value='signal';if(entering)$('chart').value='scatter';selected=selected.filter(s=>s.name!==name);updatePlotControls();renderSignals();plot();}
-function apply(v){selected=v.signals.map(s=>({...s}));xSignal=v.x_signal||'';activeName=v.name;description=v.description||'Your saved signal selection and display settings.';$('viewname').value=v.name;['mode','x','lines'].forEach(id=>$(id).value=v[id]);$('width').value=String(v.width??1);$('chart').value=v.chart||'lines';const savedIndex=state.views.findIndex(t=>t.name===v.name);$('saved').value=savedIndex<0?'':String(savedIndex);updatePlotControls();renderPresets();renderFiles();renderSignals();plot();}
+function setXSignal(name){activeName='';description='';$('saved').value='';renderPresets();const entering=$('x').value!=='signal';xSignal=name;$('x').value='signal';if(entering)$('chart').value='scatter';selected=selected.filter(s=>s.formula||s.name!==name);resetXAxisSettings();updatePlotControls();renderSignals();plot();}
+function apply(v){selected=[...v.signals,...(v.calculated_signals??[])].map(s=>({...s}));showCalculationEditor(null);xSignal=v.x_signal||'';setSampleFilter(v.sample_filter??null);activeName=v.name;description=v.description||'Your saved signal selection and display settings.';$('viewname').value=v.name;['mode','x','lines'].forEach(id=>$(id).value=v[id]);loadAxisSettings(v.axes??{});if(Object.keys(axisSettings).length)axisRevision++;$('width').value=String(v.width??1);$('chart').value=v.chart||'lines';const savedIndex=state.views.findIndex(t=>t.name===v.name);$('saved').value=savedIndex<0?'':String(savedIndex);updatePlotControls();renderPresets();renderFiles();renderSignals();plot();}
 // Render updates in order, using a snapshot of the requested view. An old
 // response cannot overwrite newer selections, and failed updates hide stale data.
-let renderQueue=Promise.resolve(),plotBusy=false;
+let renderQueue=Promise.resolve(),plotBusy=false,revealStatistics=false;
 const cursorController=EafCursor.mount($('plot'),()=>{
  // Plotly resize and react both mutate renderer state; never run them together.
  renderQueue=renderQueue.catch(()=>{}).then(async()=>{if(!plotBusy&&$('plot')._fullLayout)await Plotly.Plots.resize($('plot'));}).catch(()=>{});
 });
+// Plotly accepts markup in chart text. Treat display labels and units as text.
+function plotlyText(value){
+ return value.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+}
 async function plot(){
- const revision=++generation,view=settings();plotBusy=true;cursorController.begin();$('plot').style.visibility='hidden';
- const files=view.mode==='overlay'?state.files.filter(f=>!hidden.has(f.id)):state.files.filter(f=>f.id===current);
- const context=JSON.stringify([files.map(f=>f.id),view.signals.map(s=>[s.name,s.axis]).sort((a,b)=>a[0].localeCompare(b[0])),view.x,view.x_signal]);
+ const revision=++generation,view=settings(),includeStatistics=$('statisticsPanel').open;
+ const viewportRevision=axisRevision;
+ if(includeStatistics)renderStatistics([],'Updating statistics…');
+ plotBusy=true;cursorController.begin();$('plot').style.visibility='hidden';
+ const files=viewFiles(view);
+ void refreshSamplePreview(view,files);
+ const ySignals=[...view.signals,...view.calculated_signals];
+ for(const key of ['left2','right2']){
+  const unused=!ySignals.some(signal=>signal.axis===key);
+  $('axis-'+key+'-row').hidden=unused;
+  for(const field of axisFields)$('axis-'+key+'-'+field).disabled=unused;
+ }
+ const context=JSON.stringify([files.map(f=>f.id),ySignals.map(s=>[s.name,s.axis,s.formula]).sort((a,b)=>a[0].localeCompare(b[0])),view.x,view.x_signal,view.sample_filter]);
  const xy=view.x==='signal',xTitle=xy?'X · '+(view.x_signal||'choose a signal'):view.x==='clock'?'Recorded time (UTC)':'Minutes from file start';
- const yTitle=side=>{const names=view.signals.filter(s=>s.axis===side).map(s=>s.name);return names.length===1?names[0]+' · Y '+side:'Y '+side+' · recorded values';};
- const ySummary=view.signals.slice(0,6).map(s=>s.name).join(', ')+(view.signals.length>6?' + '+(view.signals.length-6)+' more':'');
+ const yTitle=side=>{
+  const signals=ySignals.filter(s=>s.axis===side);
+  const label=axisNames[side];
+  if(signals.length===1)return plotlyText(signalLabel(signals[0]))+' · '+label;
+  return label+(signals.some(s=>s.formula)?' · values':' · recorded values');
+ };
+ const ySummary=ySignals.slice(0,6).map(signalLabel).join(', ')+(ySignals.length>6?' + '+(ySignals.length-6)+' more':'');
  $('heading').textContent=xy?'X–Y · '+(view.x_signal||'Choose X and Y signals'):activeName||'Custom signal view';$('description').textContent=xy?'X: '+(view.x_signal||'not selected')+' · Y: '+(ySummary||'check a signal in the sidebar')+'. Values are paired within each recording at the same sample.':description||'Select signals on the left and save a view to reuse this setup.';
  $('chartHelp').textContent='Click to pin (up to 10) · wheel to zoom · drag to zoom · double-click to reset. Crosshair = cursor coordinates; tooltips = recorded samples. '+(xy?'Lines follow recording order; X is not sorted. Gaps stay broken.':view.x==='elapsed'?'Overlays align at each file’s first sample.':'Recorded timestamps are UTC.');
- $('caption').textContent=files.map(f=>`${f.name}: ${f.rows.toLocaleString()} samples · ${f.minutes.toFixed(1)} min · ${f.gaps} recording gaps${f.nonfinite?' · '+f.nonfinite+' missing values':''}`).join(' | ');
+ $('caption').textContent=recordingCaption(files,view.sample_filter);
  message('Updating graph…');
  try{
-  const result=await api('plot',{...view,files:files.map(f=>f.id)});if(revision!==generation)return;
-  const traces=result.traces.map(t=>({...t,type:t.mode==='lines'?'scatter':'scattergl'}));
+  const result=await api('plot',{...view,files:files.map(f=>f.id),include_statistics:includeStatistics});if(revision!==generation)return;
+  const clock=view.x==='clock';
+  const traces=result.traces.map(t=>({
+   ...t,type:t.mode==='lines'?'scatter':'scattergl',name:plotlyText(t.name),
+   x:clock?t.x.map(value=>value===null?null:plotlyUtc(value)):t.x,
+  }));
   const render=renderQueue.catch(()=>{}).then(async()=>{
    if(revision!==generation)return;
-   await Plotly.react('plot',traces,{paper_bgcolor:'white',plot_bgcolor:'#fafbfc',margin:{t:12,b:70,l:85,r:85},font:{family:'Segoe UI',color:'#30343b'},hovermode:'closest',xaxis:{title:{text:xTitle},type:view.x==='clock'?'date':'linear'},yaxis:{title:{text:yTitle('left')},automargin:true},yaxis2:{title:{text:yTitle('right')},overlaying:'y',side:'right',showgrid:false,automargin:true},legend:{orientation:'h',y:-.3,maxheight:0.22},uirevision:context},{responsive:false,scrollZoom:true,displaylogo:false,modeBarButtonsToRemove:['sendChartToCloud'],toImageButtonOptions:{filename:'Dauch_EAF_graph',format:'png',scale:2}});
+   const manualBounds=Object.values(view.axes).some(axis=>axis.min!==undefined);
+   const activeAxes=new Set(traces.map(trace=>trace.yaxis));
+   const outerLeft=activeAxes.has('y3'),outerRight=activeAxes.has('y4');
+   const domain=[outerLeft ? .16 : 0,outerRight ? .84 : 1];
+   const yLayouts={};
+   for(const [key,axis] of yAxes){
+    const outer=key!==axis.side;
+    if(outer&&!activeAxes.has(axis.ref))continue;
+    yLayouts[axis.layout]={
+     title:{text:yTitle(key)},side:axis.side,automargin:true,
+     ...(key==='left'?{}:{overlaying:'y',showgrid:false}),
+     ...(outer?{anchor:'free',position:domain[axis.side==='left'?0:1],autoshift:true}:{}),
+     ...(!outer&&(outerLeft||outerRight)?{visible:activeAxes.has(axis.ref)}:{}),
+     ...axisLayout(view.axes[key]),
+    };
+   }
+   await Plotly.react('plot',traces,{
+    paper_bgcolor:'white',plot_bgcolor:'#fafbfc',margin:{t:12,b:70,l:85,r:85},
+    font:{family:'Segoe UI',color:'#30343b'},hovermode:'closest',
+    xaxis:{title:{text:xTitle},type:clock?'date':'linear',domain,...axisLayout(view.axes.x,clock)},
+    ...yLayouts,
+    legend:{orientation:'h',y:-.3,maxheight:0.22},uirevision:JSON.stringify([context,view.axes,viewportRevision]),
+   },{
+    responsive:false,scrollZoom:true,displaylogo:false,doubleClick:manualBounds?'reset':'reset+autosize',
+    modeBarButtonsToRemove:['sendChartToCloud'],toImageButtonOptions:{filename:'Dauch_EAF_graph',format:'png',scale:2},
+   });
    if(revision!==generation)return;
    plotBusy=false;$('plot').style.visibility='visible';cursorController.ready(context,{kind:view.x,label:view.x_signal});
-   $('plot').setAttribute('aria-label',xTitle+'; Y left: '+view.signals.filter(s=>s.axis==='left').map(s=>s.name).join(', ')+'; Y right: '+view.signals.filter(s=>s.axis==='right').map(s=>s.name).join(', '));
-   message(result.missing.length?'Signals missing from these recordings:\n'+result.missing.join('\n'):state.warning||(!files.length?'Add or select a recording.':!view.signals.length?'Choose a standard view or select signals on the left.':''));
+   $('caption').textContent=recordingCaption(files,view.sample_filter,result.filter_matches);
+   if(includeStatistics){
+    const rows=result.statistics??[];
+    renderStatistics(rows,rows.length
+     ?'Eligible samples per trace before chart zoom. Std dev uses the full sample population.'
+     :'No traces to summarize. Check the selected recordings, signals and filter.');
+   }
+   const series=yAxes.map(([key,axis])=>[axis.label,ySignals.filter(s=>s.axis===key).map(signalLabel)])
+    .filter(([,signals])=>signals.length).map(([label,signals])=>label+': '+signals.join(', '));
+   $('plot').setAttribute('aria-label',[xTitle,...series].join('; '));
+   message(result.missing.length?'Signals missing from these recordings:\n'+result.missing.join('\n'):state.warning||(!files.length?'Add or select a recording.':!ySignals.length?'Choose a standard view or select signals on the left.':''));
   });renderQueue=render;await render;
- }catch(e){if(revision===generation){plotBusy=false;cursorController.fail();$('plot').style.visibility='hidden';message('Graph could not update: '+e.message);}}
+ }catch(e){
+  if(revision!==generation)return;
+  plotBusy=false;cursorController.fail();$('plot').style.visibility='hidden';
+  message('Graph could not update: '+e.message);
+  if(includeStatistics)renderStatistics([],'Statistics unavailable. See the chart message.');
+ }finally{
+  if(revision===generation&&includeStatistics&&revealStatistics){
+   revealStatistics=false;
+   $('statisticsPanel').scrollIntoView({block:'nearest'});
+  }
+ }
 }
 async function upload(files){if(uploadBusy){message('Please wait for the current files to load.');return;}uploadBusy=true;$('choose').disabled=true;const errors=[];try{for(const file of files){message('Loading '+file.name+'…');try{if(!file.name.toLowerCase().endsWith('.rph'))throw Error('Choose an RPH file.');if(file.size>128*1024*1024)throw Error('File exceeds 128 MB.');await api('upload?name='+encodeURIComponent(file.name),file,true);}catch(e){errors.push(file.name+': '+e.message);}}await refresh();await plot();if(errors.length)message(errors.join('\n'));}finally{uploadBusy=false;$('choose').disabled=false;$('filesInput').value='';}}
 $('choose').onclick=()=>$('filesInput').click();$('filesInput').onchange=guard(()=>upload([...$('filesInput').files]));
 window.addEventListener('dragover',e=>{e.preventDefault();document.body.classList.add('drag');});window.addEventListener('dragleave',e=>{if(!e.relatedTarget)document.body.classList.remove('drag');});window.addEventListener('drop',guard(async e=>{e.preventDefault();document.body.classList.remove('drag');await upload([...e.dataTransfer.files]);}));
-$('search').oninput=renderSignals;$('clear').onclick=()=>{selected=[];renderSignals();plot();};['mode','lines'].forEach(id=>$(id).onchange=()=>{renderFiles();plot();});$('width').onchange=()=>plot();$('activeFile').onchange=()=>{current=$('activeFile').value;plot();renderFiles();};
-$('x').onchange=()=>{if($('x').value==='signal'){$('chart').value='scatter';setXSignal(xSignal||selected[0]?.name||'');}else{updatePlotControls();renderSignals();plot();}};$('xSignal').onchange=()=>setXSignal($('xSignal').value);
+$('calculationForm').onsubmit=submitCalculation;
+$('calculationForm').oninput=()=>{calculationRevision++;$('calculationStatus').textContent='';};
+$('cancelCalculation').onclick=()=>showCalculationEditor(null);
+$('search').oninput=renderSignals;$('clear').onclick=()=>{selected=[];showCalculationEditor(null);renderSignals();plot();};['mode','lines'].forEach(id=>$(id).onchange=()=>{renderFiles();plot();});$('width').onchange=()=>plot();$('activeFile').onchange=()=>{current=$('activeFile').value;plot();renderFiles();};
+$('x').onchange=()=>{if($('x').value==='signal'){$('chart').value='scatter';setXSignal(xSignal||selected.find(s=>!s.formula)?.name||'');}else{resetXAxisSettings();updatePlotControls();renderSignals();plot();}};$('xSignal').onchange=()=>setXSignal($('xSignal').value);
 $('chart').onchange=()=>{updatePlotControls();plot();};
+$('axisForm').onsubmit=event=>{
+ event.preventDefault();
+ try{
+  const axes=readAxisSettings();
+  axisRevision++;
+  loadAxisSettings(axes);
+  plot();
+ }catch(error){
+  $('axisStatus').textContent=error.message;
+ }
+};
+$('axisAuto').onclick=()=>{
+ axisRevision++;
+ loadAxisSettings({});
+ return plot();
+};
+$('statisticsPanel').ontoggle=()=>{
+ revealStatistics=$('statisticsPanel').open;
+ if(revealStatistics)plot();
+};
+$('samplePanel').ontoggle=()=>{
+ revealSamplePreview=$('samplePanel').open;
+ if(revealSamplePreview){
+  void refreshSamplePreview();
+ }else{
+  sampleKey='';
+  sampleRevision++;
+ }
+};
+$('sampleDownloadTarget').onload=()=>{
+ const body=$('sampleDownloadTarget').contentDocument?.body;
+ if(!body?.textContent.trim())return;
+ try{
+  $('sampleWarnings').textContent='CSV download unavailable. '+JSON.parse(body.textContent).error;
+ }catch{
+  $('sampleWarnings').textContent='CSV download unavailable.';
+ }
+};
+$('filterForm').onsubmit=guard(event=>{
+ event.preventDefault();
+ const threshold=$('filterThreshold').valueAsNumber;
+ if(!Number.isFinite(threshold))throw Error('Enter a finite sample filter threshold.');
+ setSampleFilter({signal:$('filterSignal').value,operator:$('filterOperator').value,threshold});
+ return plot();
+});
+$('clearFilter').onclick=()=>{
+ setSampleFilter(null);
+ return plot();
+};
 function cycle(step){const i=state.files.findIndex(f=>f.id===current);if(state.files.length){current=state.files[(i+step+state.files.length)%state.files.length].id;renderFiles();plot();}}$('prev').onclick=()=>cycle(-1);$('next').onclick=()=>cycle(1);
 $('saved').onchange=()=>{if($('saved').value!=='')apply(state.views[Number($('saved').value)]);};
 $('save').onclick=guard(async()=>{const v=settings();if(!$('viewname').value.trim())throw Error('Give this view a name.');if(state.views.some(t=>t.name===v.name)&&!confirm('Replace saved view “'+v.name+'”?'))return;await api('save',v);await refresh();message('Saved “'+v.name+'”. It will be available next time you open the app.');});

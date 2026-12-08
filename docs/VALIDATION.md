@@ -1,5 +1,45 @@
 # Validation and bug hunt — 2026-11-13
 
+## EAF-05 four Y axes — 2026-12-08
+
+- Twenty-one Python tests passed. Two private-recording tests skipped. The source regression covered four trace assignments, generated values, older defaults and saved outer bounds. The JavaScript cursor suite included outer-only pin capture.
+- In the freshly extracted Windows package, the browser displayed four separated scales, applied exact outer bounds and tick spacing, restored all four assignments from a saved view, and preserved applied bounds when an unfinished outer-axis edit was hidden. Cursor pins retained the outer values through zoom and worked with only the outer right scale populated.
+- The package and browser checks used generated recordings. The published Windows release remains v1.1.0.
+
+## EAF-04 manual axis configuration — 2026-12-08
+
+- Twenty Python tests passed. Two private-recording tests skipped. New tests cover validation, legacy defaults, saved-view round trips, UTC units and unchanged plot data and statistics. The JavaScript cursor suite and inline syntax passed.
+- The fresh Windows extraction passed axis validation and UTC saved-view persistence over HTTP. Its frontend bytes matched the source.
+- Browser checks on the packaged build covered exact numeric bounds and ticks on all three axes, invalid bounds, zoom and Reset axes, automatic ranges, and saved-view restore. UTC values displayed the recorded clock on a Central-time machine, with numeric tick intervals converted from seconds. Both X mode and X tag changes cleared the old X formatting and kept applied Y settings.
+- These checks used generated recordings and a local build. The published Windows release remains v1.1.0.
+
+## EAF-06 sample preview and CSV — 2026-12-08
+
+- Twenty-four Python tests passed and two private-recording checks skipped. Generated fixtures covered a 100-row preview and 206-row CSV, time and X–Y modes, filter and nonfinite exclusions, calculated values, original sample order, gaps, millisecond UTC, spreadsheet text escaping and local origin enforcement. The JavaScript cursor suite and inline syntax check passed.
+- The fresh Windows ZIP extraction served frontend bytes matching source. Its HTTP routes returned a 100-row preview and 206-row time CSV, and a six-row filtered X–Y CSV with calculated values and decreasing X in recorded order.
+- The browser preview revealed the table when opened. A native download returned 206 rows in time mode and six filtered X–Y rows with recorded and calculated signals. File content was checked after each download.
+- The published Windows release remains v1.1.0.
+
+## EAF-03 signal statistics — 2026-12-08
+
+- Seventeen Python tests passed. Two private-recording tests skipped. New checks cover filtered recorded and calculated signals, missing X/Y, the last valid value in recording order, and stable arithmetic for large and mixed-magnitude samples. The JavaScript cursor tests and inline syntax passed.
+- The fresh Windows ZIP extraction served frontend bytes matching source. Its engine passed HTTP checks for optional statistics, filtered X–Y overlays, calculated signals and a mixed-magnitude mean.
+- Browser checks on the extracted package covered opening and collapsing the table, filter refresh, calculated rows, X–Y, stable results through zoom, and a no-match filter. At 1280 × 720 the main pane scrolls with the statistics open and the chart retains plotting space.
+- These checks used generated recordings and a local build. The published Windows release remains v1.1.0.
+
+## EAF-02 calculated variables — 2026-12-08
+
+- Fourteen Python tests passed. Two private-recording tests skipped. New coverage includes same-sample formula alignment, filter exclusions, nonfinite operands and intermediate results, missing inputs, invalid formulas and saved-view reload. The JavaScript cursor suite and inline script syntax passed.
+- The fresh Windows ZIP extraction served frontend bytes matching source. Synthetic HTTP checks covered overlays, missing formula inputs, X–Y timestamps, sample filtering and formula persistence. The source ZIP included the formula module.
+- Browser checks against the extracted package covered adding, editing, rejecting an invalid expression, saving, clearing and restoring a calculation. X–Y mode prompted for a recorded X when only a calculation was selected on Y.
+- These checks used generated recordings and a local build. The published Windows release remains v1.1.0.
+
+## EAF-07 signal labels and units — 2026-12-08
+
+- Twenty-three Python tests passed. Two private-recording tests skipped. Generated tests cover optional fields, Unicode unit text, saved-view reload, legacy defaults, and unchanged trace IDs, sample pairs, filter counts and statistics. The JavaScript cursor suite passed.
+- A fresh Windows ZIP extraction served the same viewer HTML as the source. An isolated Edge browser check used a generated RPH and covered literal chart and hover text with punctuation, statistics, named-view save and restore, JSON export and import, and clearing each field. The recorded tag remained selectable for filters and values retained their original scale.
+- These checks used a local build. The published Windows release remains v1.1.0.
+
 ## v1.0.0 release evidence
 
 The Windows runtime was tested as built, then zipped, freshly extracted and tested again. The shipped `viewer.html` and `cursor_tools.js` were byte-compared with the browser-tested sources. Runtime ZIP: approximately 51.1 MiB.
@@ -96,6 +136,13 @@ The source archive and release manifest bind this dated source/documentation sna
 - The audited source includes local build and packaging scripts. The source tree had no GitHub Actions workflows and GitHub listed no Actions runs. The published release is the verified download. An automated Windows build could not be verified.
 - A newer RPH failed to open according to a project discussion. The exact error, producer build and file bytes were unavailable for this review. The producer change is a possible explanation. The source still validates the single observed layout in the [format notes](ARCHITECTURE.md#observed-rph-layout).
 - This review verified the release download and inspected source and repository history. The packaged and browser tests recorded above are historical. The newer recording and clean-machine acceptance remain unverified.
+
+## EAF-01 sample filtering — 2026-12-08
+
+- Source tests passed with generated recordings. They cover filtering with a tag outside the plotted Y selection, time and X–Y alignment, nonfinite filter values, skipped files, zero matches, clearing the rule, validation and saved-state reload. Eleven Python tests passed and the two private-recording checks skipped. The JavaScript cursor tests and inline script syntax check passed.
+- Browser checks with generated recordings covered applying, clearing and restoring a saved filter, separate overlay counts, a missing filter signal, switching to X–Y and zero matches.
+- The fresh Windows ZIP extraction served byte-identical frontend files. Its engine passed HTTP checks for all four comparisons, overlay counts, X–Y pairing and saved-rule persistence.
+- This is validation of a local development package. The newer RPH report, private-recording browser checks and clean-machine acceptance are still open.
 
 ## VisualKB header compatibility (2026-12-08)
 

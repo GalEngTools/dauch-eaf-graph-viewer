@@ -8,6 +8,7 @@
 | `graph_viewer.py` | Local HTTP service, session recordings, trace construction, validation and saved views. |
 | `rph_reader.py` | Validates and decodes the observed binary RPH layout. |
 | `standard_views.py` | Five starter signal groupings and explanatory text. |
+| `calculated_signals.py` | Parses a limited formula grammar and evaluates it against recorded sample columns. |
 | `viewer.html` | Dauch interface, file/signal/view controls, serialized Plotly rendering. |
 | `cursor_tools.js` | Axis coordinate math, pin store, click/drag distinction and overlays. |
 
@@ -37,13 +38,43 @@ Current implementation limits columns to 1–4096 and rows to 1–65535. Nonfini
 
 `x: signal` selects `x_signal` from each recording. Every X/Y pair comes from the same row; repeated and decreasing X values retain their recording order. Nonfinite X values suppress their paired Y values. Gap markers are inserted in both coordinates and sample metadata. X–Y tooltips include UTC timestamps and elapsed minutes; those are metadata, not the horizontal coordinate. Missing X skips that recording with an explicit notice. The request limit applies to X–Y plots too.
 
+## Sample filtering
+
+An optional saved view rule compares one recorded tag per sample in each file. It accepts a finite numeric threshold and one of four comparison operators. Missing tag names skip the file with a notice. Nonfinite values fail the rule. The plot response reports matches by recording ID before X/Y availability is considered, and skips recordings with zero matches.
+
+Filtering replaces excluded sample coordinates and associated X–Y timestamp metadata with nulls, preserving sample order and existing gap markers. It leaves original recording arrays unchanged and retains the full-size plot guard. The active rule is part of chart context, so changing it clears old pins and zoom.
+
+## Calculated signals
+
+The engine accepts a bounded formula containing numeric literals, recorded tag references and arithmetic. It parses and checks the expression tree, then constructs a function using the specific arithmetic operations. It does not execute formula text as Python.
+
+Each recording evaluates the formula independently on original sample rows in float64. A missing source tag skips that calculated trace for the file. Nonfinite input and invalid intermediate results become null output. The trace shares X coordinates, filter exclusions, gap markers and sample timestamps with the recorded traces. Calculated entries count toward the plot size limit. Editing a formula changes chart context and clears old pins and zoom.
+
+## Signal display text
+
+Recorded and calculated Y definitions may carry `label` and `unit` for chart and statistics display. Plot trace IDs, recording lookups, calculation inputs and the sample filter use their original identity. The graph renders label and unit text as text, and uses the same numeric data regardless of display settings.
+
+## Signal statistics
+
+When the table is open, the plot request sets `include_statistics`. The engine reports one summary per returned trace after the sample filter and finite X/Y checks. It excludes gap placeholders and uses the original sample order for the final valid value. Mean and population standard deviation use the eligible samples for that trace. The engine scales the arithmetic to keep finite results for very large calculated values. The frontend renders the summary for the same plot request before any display zoom.
+
+## Sample preview and CSV
+
+The preview and CSV reuse the plot's recording selection, sample rule, X mapping and Y evaluation. Both work from the original arrays before line-gap markers are added. The preview returns up to 100 rows and the full count. The CSV streams a UTF-8 attachment in batches, with one row per finite X/Y pair. It uses original sample indexes (one-based), millisecond UTC timestamps and unrounded numeric values. In time modes, the UTC/elapsed columns provide the time coordinates. In X–Y mode, the CSV also includes the raw X tag and value.
+
+The export uses a selected-recording snapshot, so it can finish if the user removes a recording after download starts. Its filename is constant. Recording names, X tags and Y tags or aliases are escaped for use as spreadsheet text. Both routes apply the existing comparison size guard.
+
+## Manual axis settings
+
+Saved views can specify bounds and tick spacing for X and all four Y scales. Outer Y axes overlay the same plot and reserve space for their tick labels when active. The browser maps the settings to Plotly ranges and tick intervals, converting UTC tick seconds to milliseconds. Clearing the settings restores automatic axes. A change to the X mode or selected X signal clears the previous X bounds and tick spacing. Plot viewport revision tracks manual settings separately from the pin context.
+
 ## Plot and pin state
 
 Recordings are identified by a truncated SHA-256 content hash. Each receives a stable style index for its session. Trace IDs hash the recording ID plus signal name and start with a letter, so arbitrary tag punctuation cannot break Plotly selectors.
 
 Each requested plot snapshots settings and uses a generation counter to reject stale responses. Plotly render and resize operations share a queue. The built-in responsive resize handler is disabled so it cannot bypass that queue. During updates or failures, the old plot is hidden so it cannot appear to represent the new selection.
 
-Pin identity is scoped to the recording IDs, signal/axis mapping and X-axis mode/tag. Color, line width, chart style and zoom do not change that context. A pin stores immutable numeric X/left/right coordinates plus the X label and is reprojected onto current axis ranges. Axis labels are projected independently when the two Y axes have been zoomed independently.
+Pin identity is scoped to the recording IDs, signal/axis mapping and X-axis mode/tag. Color, line width, chart style and zoom do not change that context. A pin stores immutable X and visible Y coordinates plus the X label and is reprojected onto current axis ranges. Inner labels project independently and the readout includes any captured outer coordinates.
 
 Single clicks are delayed 360 ms to distinguish double-click reset; movement over four pixels is treated as a drag. Mouse release is observed at the window because Plotly creates a temporary drag cover outside the plot. Pins and crosshairs are HTML overlays, separate from Plotly's PNG export.
 
@@ -62,6 +93,8 @@ All routes are relative to the random session URL. They are implementation detai
 | GET | root, `plotly.js`, `cursor_tools.js` | Bundled page assets. |
 | GET | `state` | Recording metadata, starter views, saved views and warnings. |
 | POST | `upload?name=...` | Raw RPH bytes. |
-| POST | `plot` | JSON settings and recording IDs; returns traces and missing-tag notices. |
+| POST | `plot` | JSON settings and recording IDs. Returns traces, missing-tag notices and optional trace statistics. |
+| POST | `sample-preview` | JSON settings and recording IDs. Returns a bounded preview, eligible row count and missing-tag notices. |
+| POST | `samples.csv` | Form field `selection` containing JSON settings and recording IDs. Returns a streamed CSV attachment. |
 | POST | `save` | Validated named view JSON. |
 | POST | `remove` | Remove a recording ID from memory. |

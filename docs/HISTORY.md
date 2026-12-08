@@ -42,6 +42,34 @@ Sergio clarified that choosing X versus Y means one recorded variable on the hor
 
 The bug hunt covered same-row pairing, nonmonotonic/duplicate X, missing/nonfinite values, gaps, file isolation, persistence, zoom/pins, stale errors and rapid display changes. The clean Windows build passed source, browser, all-644-axis packaged-engine checks and an automated native drop check with five real recordings plus one derived variant. Updated the packaged program guides and included the historian's project/Python/distribution notice collection. See VALIDATION for scope and limits. The user-authorized public GitHub release is a new immutable version; prior releases remain intact.
 
+## Sample filtering in source — 2026-12-08
+
+The viewer gained an optional per-sample threshold rule on a recorded tag. Time and X–Y plots preserve sample order and show gaps at excluded rows. Named and exported views carry the applied rule. See the [operator guide](USER_GUIDE.md#filter-recorded-samples).
+
+## Calculated variables in source — 2026-12-08
+
+Added arithmetic formulas on recorded tags. The engine computes each trace by sample and recording, preserves missing values and gaps, and stores the formula in the saved view.
+
+## Signal labels and units in source — 2026-12-08
+
+EAF-07 adds per-Y display labels and units to the chart, statistics, and saved views. Recorded tag identity, formulas and numeric scale remain the same. See the [validation record](VALIDATION.md#eaf-07-signal-labels-and-units--2026-12-08).
+
+## Signal statistics in source — 2026-12-08
+
+Added an on-demand chart table for sample count, minimum, maximum, mean, population standard deviation and final valid value. The table respects sample filtering and reports each trace independently in recording order.
+
+## Four Y axes in source — 2026-12-08
+
+Added two optional outer scales for recorded and calculated signals. Saved views retain scale assignments and bounds. Pins capture coordinates for the visible scales.
+
+## Sample preview and CSV in source — 2026-12-08
+
+EAF-06 added a bounded sample preview and full CSV attachment for the current recording, signal and filter selection. The CSV includes one row per eligible time or X–Y sample pair, including calculated Y traces. The published v1.1.0 assets retain their original feature set.
+
+## Manual axes in source — 2026-12-08
+
+Added optional manual bounds and tick spacing for all three axes. Settings persist in named and exported views. The X entry resets when the X mode or tag changes.
+
 ## AMI Reporter comparison and follow-up
 
 A later project discussion compared the viewer with an AMI Reporter archive described as a compiled Windows program, a DLL and a manual. The comparison identified overlapping RPH trend and X–Y plotting workflows and reusable configurations. It proposed adding several analysis and reporting capabilities. The archive and screenshots were unavailable for independent review, so the product comparison is based on the discussion summary.

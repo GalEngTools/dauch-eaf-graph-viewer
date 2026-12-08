@@ -1,6 +1,6 @@
 # Feature backlog
 
-The AMI Reporter comparison and follow-up discussion proposed the 27 items below. IDs, priorities and feature names follow that discussion. Status reflects the source and [v1.1.0 release](https://github.com/TheIlluminate92/dauch-eaf-graph-viewer/releases/tag/v1.1.0) reviewed on December 8, 2026. **Open** means the proposed capability has no verified implementation. **Partial** means the baseline covers part of it and the listed follow-up remains open.
+The AMI Reporter comparison and follow-up discussion proposed the 27 items below. IDs, priorities and feature names follow that discussion. Status reflects the current source, with the [v1.1.0 release](https://github.com/TheIlluminate92/dauch-eaf-graph-viewer/releases/tag/v1.1.0) as the published baseline. **Open** means the proposed capability has no verified implementation. **Partial** means the baseline covers part of it and the listed follow-up remains open. **Implemented in source** identifies features beyond that release.
 
 The discussion reported saving a backlog to GitHub with acceptance criteria and effort estimates. No backlog file or matching GitHub issues were present in the audited repository. The shared discussion lists the items, but omits the original criteria and estimates. The remaining work below is based on the observed gaps.
 
@@ -12,13 +12,13 @@ The viewer opens supported binary RPH recordings, plots elapsed or UTC time tren
 
 | ID | Feature | Status | Current behavior and remaining work |
 | --- | --- | --- | --- |
-| EAF-01 | Sample filtering | Open | Add conditions on recorded values, such as showing samples above a threshold. Existing file and tag selection operates at the recording or signal level. |
-| EAF-02 | Calculated variables | Open | Define derived signals from expressions over recorded signals and handle missing values and invalid results. |
-| EAF-03 | Signal statistics | Open | Show minimum, maximum, mean, standard deviation and final value for selected signals. |
-| EAF-04 | Manual axis configuration | Partial | Zoom, pan and reset are available. Add exact axis bounds and tick intervals. |
-| EAF-05 | Up to four Y axes | Partial | Two independently assigned Y scales ship. Add assignments and readable scales for up to four. |
-| EAF-06 | Data tables and CSV export | Open | Add a recorded-sample table and export selected recording data as CSV. Existing exports are chart PNG and view configuration JSON. |
-| EAF-07 | Custom signal labels and units | Open | Add display aliases and explicit engineering units with original tag identity preserved. Units and conversions need a confirmed source. |
+| EAF-01 | Sample filtering | Implemented in source | Apply one numeric threshold rule on a recorded signal. Counts are shown per file, and saved views and JSON exports carry the rule. |
+| EAF-02 | Calculated variables | Implemented in source | Define, plot and save named arithmetic formulas as Y signals. Source inputs, X and sample filter selections use recorded tags. |
+| EAF-03 | Signal statistics | Implemented in source | Compare sample count, minimum, maximum, mean, population standard deviation and final valid value per recording and plotted signal. |
+| EAF-04 | Manual axis configuration | Implemented in source | Set exact bounds and tick spacing for X, Y left and Y right. Saved views retain the settings. |
+| EAF-05 | Up to four Y axes | Implemented in source | Assign recorded or calculated signals to two inner and two outer scales, with saved bounds and cursor coordinates. |
+| EAF-06 | Data tables and CSV export | Implemented in source | Preview the first 100 eligible sample pairs and download the complete CSV for the current recording, signal and filter selection. |
+| EAF-07 | Custom signal labels and units | Implemented in source | Edit a display label and unit for a recorded or calculated Y signal. Views retain the text and graph values stay on their original scale. |
 
 ## P2 Heat comparison and usability
 

@@ -4,6 +4,8 @@ Five real recordings are optional local fixtures. Synthetic tests always run;
 real-file checks are explicitly skipped when those private fixtures are absent.
 """
 import copy
+import csv
+import io
 import json
 import os
 from pathlib import Path
@@ -13,6 +15,7 @@ import threading
 import unittest
 from urllib.request import urlopen, Request
 from urllib.error import HTTPError
+from urllib.parse import urlencode
 import numpy as np
 from rph_reader import read_rph
 from graph_viewer import Session, make_server, validate_view
@@ -32,6 +35,21 @@ def fixture(names=("Current1", "Current2"), delta=0):
     for sec in (1000,1001,1010):raw.extend(struct.pack('<IHHI',sec+delta,250,360,0))
     raw.extend(b'\0'*4)
     return bytes(raw)
+
+
+def sample_fixture(names, rows, stamps):
+    raw = bytearray(23)
+    raw[:4] = b"\x81\x07\x0f\x2c"
+    struct.pack_into("<H", raw, 21, len(names))
+    for name in names:
+        raw.extend(bytes([len(name)]) + name.encode("ascii"))
+    raw.extend(struct.pack("<I", len(rows)))
+    for row in rows:
+        raw.extend(struct.pack(f"<H{len(names)}f", len(names), *row))
+    raw.extend(struct.pack("<H", len(rows)))
+    for second, millisecond in stamps:
+        raw.extend(struct.pack("<IHHI", second, millisecond, 0, 0))
+    return bytes(raw + b"\0" * 4)
 
 
 class ViewerTests(unittest.TestCase):
@@ -75,6 +93,319 @@ class ViewerTests(unittest.TestCase):
             request['files']=[b['id']];self.assertEqual(len(s.data(request)['traces']),1)
             self.assertEqual(s.add('duplicate.rph',fixture())['id'],a['id']);self.assertEqual(len(s.files),2)
 
+    def test_sample_filter_preserves_xy_pairing_and_excludes_missing_recordings(self):
+        raw = bytearray(fixture(("Current1", "Current2")))
+        row_start = 23 + sum(1 + len(name) for name in ("Current1", "Current2")) + 4
+        struct.pack_into("<f", raw, row_start + 10 + 2, float("nan"))
+        with tempfile.TemporaryDirectory() as d:
+            session = Session(d)
+            first = session.add("first.rph", bytes(raw))
+            second = session.add("second.rph", fixture(delta=100))
+            missing = session.add("missing.rph", fixture(("Other", "Current2")))
+            excluded = session.add("excluded.rph", fixture(delta=-100))
+            view = {
+                "files": [recording["id"] for recording in (first, second, missing, excluded)],
+                "x": "signal",
+                "x_signal": "Current2",
+                "signals": [{"name": "Current2"}],
+                "sample_filter": {"signal": "Current1", "operator": "ge", "threshold": 0},
+            }
+
+            result = session.data(view)
+            self.assertEqual(result.get("filter_matches"), {
+                first["id"]: 2, second["id"]: 3, excluded["id"]: 0,
+            })
+            self.assertEqual(result["missing"], ["missing.rph: filter signal Current1"])
+            self.assertEqual(len(result["traces"]), 2)
+            trace = result["traces"][0]
+            self.assertEqual(trace["x"], [1, None, None, 3])
+            self.assertEqual(trace["y"], [1, None, None, 3])
+            self.assertEqual(trace["customdata"][1:3], [None, None])
+            self.assertAlmostEqual(trace["customdata"][3][1], 10 / 60)
+            self.assertFalse(trace["connectgaps"])
+            self.assertEqual(result["traces"][1]["y"], [101, 102, None, 103])
+
+            time_view = {**view, "files": [first["id"]], "x": "elapsed"}
+            trace = session.data(time_view)["traces"][0]
+            self.assertEqual(trace["x"], [0, None, None, 10 / 60])
+            trace = session.data({**time_view, "sample_filter": None})["traces"][0]
+            self.assertEqual(trace["y"], [1, 2, None, 3])
+
+    def test_sample_filter_settings_validate_and_roundtrip(self):
+        rule = {"signal": "Current1", "operator": "gt", "threshold": 1.25}
+        with tempfile.TemporaryDirectory() as d:
+            session = Session(d)
+            session.save({**STANDARD_VIEWS[0], "name": "Filtered", "sample_filter": rule})
+            self.assertEqual(Session(d).views["Filtered"].get("sample_filter"), rule)
+            self.assertIsNone(validate_view(STANDARD_VIEWS[0]).get("sample_filter"))
+            for bad in ({}, {**rule, "signal": " "}, {**rule, "operator": []},
+                        {**rule, "operator": "unknown"}, {**rule, "threshold": True},
+                        {**rule, "threshold": float("nan")}, {**rule, "threshold": 10**400}):
+                with self.subTest(bad=bad), self.assertRaises(ValueError):
+                    validate_view({**STANDARD_VIEWS[0], "sample_filter": bad})
+
+    def test_signal_display_text_preserves_plot_identity_and_statistics(self):
+        with tempfile.TemporaryDirectory() as folder:
+            session = Session(folder)
+            record = session.add("generated.rph", fixture())
+            request = {
+                "files": [record["id"]],
+                "x": "signal",
+                "x_signal": "Current1",
+                "signals": [{"name": "Current2"}],
+                "calculated_signals": [{"name": "Ratio", "formula": "Current2 / Current1"}],
+                "sample_filter": {"signal": "Current1", "operator": "gt", "threshold": 0},
+                "include_statistics": True,
+            }
+            original = session.data(request)
+            customized = session.data({
+                **request,
+                "signals": [{"name": "Current2", "label": " Phase <B> & C ", "unit": " kA "}],
+                "calculated_signals": [
+                    {"name": "Ratio", "formula": "Current2 / Current1", "label": "Phase <B> & C", "unit": "%"}
+                ],
+            })
+            expected_labels = ["Phase <B> & C [kA]", "Phase <B> & C (calculated) [%]"]
+            for trace, before, label in zip(customized["traces"], original["traces"], expected_labels, strict=True):
+                self.assertEqual(trace, {**before, "name": f"generated.rph · {label}"})
+            for row, before, label in zip(customized["statistics"], original["statistics"], expected_labels, strict=True):
+                self.assertEqual(row, {**before, "signal": label})
+            self.assertNotEqual(customized["traces"][0]["uid"], customized["traces"][1]["uid"])
+            self.assertEqual(customized["filter_matches"], original["filter_matches"])
+            self.assertEqual(customized["missing"], original["missing"])
+
+    def test_signal_display_text_roundtrips_and_old_views_keep_defaults(self):
+        recorded = {"name": "Current2", "axis": "right", "color": "#123456", "unit": "µA"}
+        calculated = {"name": "Delta", "formula": "Current2 - Current1", "axis": "left", "color": "#654321",
+                      "label": "Phase difference"}
+        view = {"name": "Signal display", "signals": [{**recorded, "label": "  "}],
+                "calculated_signals": [{**calculated, "label": " Phase difference ", "unit": ""}]}
+        with tempfile.TemporaryDirectory() as folder:
+            saved = Session(folder).save(json.loads(json.dumps(view)))
+            self.assertEqual(Session(folder).views["Signal display"], saved)
+            self.assertEqual(saved["signals"], [recorded])
+            self.assertEqual(saved["calculated_signals"], [calculated])
+        for preset in STANDARD_VIEWS:
+            self.assertEqual(validate_view(preset)["signals"], preset["signals"])
+
+    def test_signal_display_fields_reject_invalid_types_and_lengths(self):
+        for field, limit in (("label", 100), ("unit", 40)):
+            for bad in (None, 5, {}, "\nmultiline\nlabel", "x" * (limit + 1)):
+                for collection, signal in (
+                    ("signals", {"name": "Current1"}),
+                    ("calculated_signals", {"name": "Formula", "formula": "Current1"}),
+                ):
+                    with self.subTest(field=field, bad=bad, collection=collection), self.assertRaises(ValueError):
+                        validate_view({"name": "Invalid", "signals": [], collection: [{**signal, field: bad}]})
+
+    def test_calculated_signal_stays_aligned_and_respects_sample_filters(self):
+        with tempfile.TemporaryDirectory() as folder:
+            session = Session(folder)
+            first = session.add("first.rph", fixture())
+            second = session.add("second.rph", fixture(delta=100))
+            missing = session.add("missing.rph", fixture(("Other", "Current2")))
+            view = {
+                "name": "Ratio view",
+                "files": [first["id"], second["id"], missing["id"]],
+                "x": "signal",
+                "x_signal": "Current1",
+                "signals": [],
+                "calculated_signals": [{
+                    "name": "Ratio",
+                    "formula": 'signal("Current2") / Current1',
+                    "axis": "right",
+                    "color": "#112233",
+                }],
+            }
+            result = session.data(view)
+            self.assertEqual(len(result["traces"]), 2)
+            first_trace, second_trace = result["traces"]
+            self.assertEqual(first_trace["x"], [0, 1, None, 2])
+            self.assertEqual(first_trace["y"], [None, 2, None, 1.5])
+            self.assertEqual(first_trace["yaxis"], "y2")
+            self.assertEqual(first_trace["line"]["color"], "#112233")
+            self.assertEqual(first_trace["customdata"][1][1], 1 / 60)
+            self.assertAlmostEqual(second_trace["y"][0], 1.01)
+            self.assertIn("Current1", result["missing"][0])
+            self.assertIn("missing.rph", result["missing"][0])
+
+            rule = {"signal": "Current2", "operator": "gt", "threshold": 2}
+            filtered = session.data({**view, "files": [first["id"]], "sample_filter": rule})
+            self.assertEqual(filtered["traces"][0]["y"], [None, None, None, 1.5])
+            session.save(view)
+            self.assertEqual(Session(folder).views["Ratio view"]["calculated_signals"],
+                             view["calculated_signals"])
+            raw = session.data({**view, "files": [first["id"]],
+                                "calculated_signals": [], "signals": [{"name": "Current2"}]})
+            self.assertEqual(raw["traces"][0]["y"], [1, 2, None, 3])
+
+    def test_calculated_signals_with_punctuation_and_nonfinite_values(self):
+        with tempfile.TemporaryDirectory() as folder:
+            session = Session(folder)
+            raw = bytearray(fixture(("Current1", "Line / A")))
+            row_start = 23 + sum(1 + len(name) for name in ("Current1", "Line / A")) + 4
+            struct.pack_into("<f", raw, row_start + 10 + 6, float("inf"))
+            record = session.add("values.rph", bytes(raw))
+            view = {"files": [record["id"]], "signals": [], "calculated_signals": [
+                {"name": "Adjusted", "formula": '1 / signal("Line / A") - (-Current1 + 2)'},
+                {"name": "Baseline", "formula": "1 + 2 * 3"},
+                {"name": "Nested division", "formula": "1 / (1 / (Current1 - 1))"},
+            ]}
+            result = session.data(view)
+            self.assertEqual([t["y"] for t in result["traces"]],
+                             [[-1, None, None, 1 / 3], [7, 7, None, 7], [-1, None, None, 1]])
+
+    def test_calculated_signal_validation_rejects_unsupported_expressions(self):
+        invalid = ("Current1.real", "sin(Current1)", "Current1 ** 2", "signal(Current1)",
+                   "signal('')", "Current1 +", "True", "1e400", "1" * 257)
+        view = {**STANDARD_VIEWS[0], "calculated_signals": []}
+        for formula in invalid:
+            with self.subTest(formula=formula), self.assertRaises(ValueError):
+                validate_view({**view, "calculated_signals": [{"name": "Value", "formula": formula}]})
+        with self.assertRaises(ValueError):
+            validate_view({**view, "calculated_signals": [
+                {"name": "Same", "formula": "Current1"},
+                {"name": " Same ", "formula": "Current2"},
+            ]})
+
+    def test_statistics_follow_filtered_traces_by_recording_and_signal(self):
+        with tempfile.TemporaryDirectory() as folder:
+            session = Session(folder)
+            first = session.add("first.rph", fixture())
+            second = session.add("second.rph", fixture(delta=100))
+            view = {
+                "files": [first["id"], second["id"]],
+                "signals": [{"name": "Current2"}],
+                "calculated_signals": [{"name": "Ratio", "formula": "Current2 / Current1"}],
+                "sample_filter": {"signal": "Current1", "operator": "gt", "threshold": 0},
+            }
+
+            self.assertNotIn("statistics", session.data(view))
+            result = session.data({**view, "include_statistics": True})
+            rows = result.get("statistics", [])
+            self.assertEqual([(row["recording"], row["signal"]) for row in rows], [
+                ("first.rph", "Current2"), ("first.rph", "Ratio (calculated)"),
+                ("second.rph", "Current2"), ("second.rph", "Ratio (calculated)"),
+            ])
+            first_raw, first_calculated, second_raw, _ = rows
+            self.assertEqual(first_raw["count"], 2)
+            self.assertEqual((first_raw["min"], first_raw["max"], first_raw["final"]), (2, 3, 3))
+            self.assertAlmostEqual(first_raw["mean"], 2.5)
+            self.assertAlmostEqual(first_raw["stddev"], 0.5)
+            self.assertEqual(first_calculated["count"], 2)
+            self.assertEqual(first_calculated["final"], 1.5)
+            self.assertAlmostEqual(first_calculated["mean"], 1.75)
+            self.assertAlmostEqual(first_calculated["stddev"], 0.25)
+            self.assertEqual(second_raw["count"], 3)
+            self.assertAlmostEqual(second_raw["mean"], 102)
+            self.assertAlmostEqual(second_raw["stddev"], (2 / 3) ** 0.5)
+
+    def test_statistics_preserve_recorded_order_and_skip_invalid_xy_samples(self):
+        raw = bytearray(fixture(("Drive", "Response")))
+        start = 23 + sum(1 + len(name) for name in ("Drive", "Response")) + 4
+        for row, (x, y) in enumerate(((9, 8), (float("nan"), 100), (1, 4))):
+            struct.pack_into("<ff", raw, start + row * 10 + 2, x, y)
+        with tempfile.TemporaryDirectory() as folder:
+            session = Session(folder)
+            recording = session.add("drive.rph", bytes(raw))
+            view = {
+                "files": [recording["id"]], "x": "signal", "x_signal": "Drive",
+                "signals": [{"name": "Response"}], "include_statistics": True,
+                "calculated_signals": [{"name": "Undefined", "formula": "1 / 0"}],
+            }
+            rows = session.data(view).get("statistics", [])
+            self.assertEqual(len(rows), 2)
+            self.assertEqual(rows[0]["count"], 2)
+            self.assertEqual(rows[0]["min"], 4)
+            self.assertEqual(rows[0]["max"], 8)
+            self.assertEqual(rows[0]["final"], 4)
+            self.assertEqual(rows[1]["count"], 0)
+            self.assertTrue(all(rows[1][key] is None for key in ("min", "max", "mean", "stddev", "final")))
+
+    def test_statistics_are_finite_for_large_calculated_values(self):
+        with tempfile.TemporaryDirectory() as folder:
+            session = Session(folder)
+            recording = session.add("first.rph", fixture())
+            view = {
+                "files": [recording["id"]], "signals": [], "include_statistics": True,
+                "calculated_signals": [
+                    {"name": "Large range", "formula": "(Current1 - 1) * 1e308"},
+                    {"name": "Large constant", "formula": "1e308"},
+                    {"name": "Mixed magnitudes", "formula": "1 + 1e16 * (1 - Current1)"},
+                ],
+            }
+            result = session.data(view)
+            self.assertEqual(len(result.get("statistics", [])), 3)
+            varying, constant, mixed = result["statistics"]
+            json.dumps(result, allow_nan=False)
+            self.assertEqual((varying["min"], varying["max"], varying["mean"]), (-1e308, 1e308, 0))
+            self.assertAlmostEqual(varying["stddev"] / 1e308, (2 / 3) ** 0.5)
+            self.assertEqual((constant["mean"], constant["stddev"]), (1e308, 0))
+            self.assertAlmostEqual(mixed["mean"], 1 / 3)
+
+    def test_four_y_axes_route_recorded_and_calculated_signals_and_roundtrip(self):
+        with tempfile.TemporaryDirectory() as folder:
+            session = Session(folder)
+            recording = session.add("four-axes.rph", fixture(("A", "B", "C", "D")))
+            view = {
+                "name": "Four axes",
+                "files": [recording["id"]],
+                "signals": [{"name": "A"}, {"name": "B", "axis": "right"},
+                            {"name": "C", "axis": "left2"}],
+                "calculated_signals": [{"name": "Derived", "formula": "D * 10", "axis": "right2"}],
+                "axes": {"left2": {"min": 0, "max": 8, "tick": 2}, "right2": {"tick": 5}},
+            }
+            result = session.data(view)
+            self.assertEqual([trace["yaxis"] for trace in result["traces"]], ["y", "y2", "y3", "y4"])
+            self.assertEqual([trace["y"] for trace in result["traces"]], [
+                [0, 1, None, 2], [1, 2, None, 3], [2, 3, None, 4], [30, 40, None, 50],
+            ])
+            saved = session.save(view)
+            self.assertEqual(Session(folder).views["Four axes"], saved)
+            self.assertEqual(saved["signals"][2]["axis"], "left2")
+            self.assertEqual(saved["calculated_signals"][0]["axis"], "right2")
+            self.assertEqual(saved["axes"], view["axes"])
+
+    def test_manual_axis_settings_roundtrip_without_changing_plot_data(self):
+        with tempfile.TemporaryDirectory() as folder:
+            session = Session(folder)
+            recording = session.add("first.rph", fixture())
+            view = {
+                "name": "Manual scales",
+                "files": [recording["id"]],
+                "signals": [{"name": "Current2", "axis": "right"}],
+                "axes": {
+                    "x": {"min": -0.1, "max": 0.2, "tick": 0.05},
+                    "left": {"min": -10, "max": 10},
+                    "right": {"tick": 0.25},
+                },
+                "include_statistics": True,
+            }
+            session.save(view)
+            self.assertEqual(Session(folder).views["Manual scales"].get("axes"), view["axes"])
+            automatic = {**view, "axes": {}}
+            self.assertEqual(session.data(view), session.data(automatic))
+            self.assertEqual(validate_view(STANDARD_VIEWS[0]).get("axes"), {})
+
+    def test_utc_axis_preserves_epoch_millisecond_bounds_and_second_spacing(self):
+        limits = {"min": 1_000_250, "max": 1_010_250, "tick": 0.25}
+        view = {**STANDARD_VIEWS[0], "x": "clock", "axes": {"x": limits}}
+        self.assertEqual(validate_view(view).get("axes"), {"x": limits})
+
+    def test_invalid_manual_axis_settings_are_rejected(self):
+        for axes in ([], {"z": {}}, {"x": {"start": 1}}, {"x": {"min": 0}},
+                     {"x": {"min": 1, "max": 1}}, {"x": {"min": 2, "max": 1}},
+                     {"x": {"min": 10**30, "max": 10**30 + 1}},
+                     {"left": {"min": -1e308, "max": 1e308}}, {"left": {"tick": 0}},
+                     {"right": {"tick": float("nan")}}, {"right": {"tick": True}},
+                     {"right": {"tick": 10**400}}):
+            with self.subTest(axes=axes), self.assertRaises(ValueError):
+                validate_view({**STANDARD_VIEWS[0], "axes": axes})
+        for limits in ({"min": 0.5, "max": 2}, {"tick": 0.0001},
+                       {"min": 0, "max": 253_402_300_800_000}, {"tick": 1e306}):
+            with self.subTest(limits=limits), self.assertRaises(ValueError):
+                validate_view({**STANDARD_VIEWS[0], "x": "clock", "axes": {"x": limits}})
+
     def test_missing_signal_and_view_roundtrip(self):
         with tempfile.TemporaryDirectory() as d:
             s=Session(d);a=s.add('first.rph',fixture())
@@ -104,6 +435,98 @@ class ViewerTests(unittest.TestCase):
                 with self.assertRaises(HTTPError):urlopen(Request(url+'state',headers={'Origin':'https://example.org'}))
                 with self.assertRaises(HTTPError):urlopen(url.replace(url.split('/')[-2],'wrong'))
             finally:server.shutdown();server.server_close();thread.join()
+
+    def test_sample_table_keeps_filter_pairing_and_recording_order(self):
+        names = ("Drive", "Response", "Gate")
+        rows = [(9, -1.25, 1), (7, 20, 0), (float("nan"), 50, 1),
+                (8, float("nan"), 1), (2, 5, 1)]
+        stamps = [(1000, 125), (1001, 250), (1002, 375), (1003, 500), (1010, 999)]
+        with tempfile.TemporaryDirectory() as folder:
+            session = Session(folder)
+            first = session.add("First.rph", sample_fixture(names, rows, stamps))
+            second = session.add("Missing.rph", fixture(("Drive", "Response")))
+            third = session.add("First.rph", fixture(names, delta=100))
+            view = {
+                "files": [first["id"], second["id"], third["id"]],
+                "x": "signal", "x_signal": "Drive",
+                "signals": [{"name": "Response"}],
+                "calculated_signals": [{"name": "Twice", "formula": "Response * 2"}],
+                "sample_filter": {"signal": "Gate", "operator": "gt", "threshold": 0},
+            }
+            result = session.sample_preview(view)
+            self.assertEqual(result["total"], 10)
+            self.assertEqual(result["missing"], ["Missing.rph: filter signal Gate"])
+            self.assertEqual(
+                [(row["recording_id"], row["sample"], row["utc"], row["x_value"], row["signal"],
+                  row["kind"], row["value"]) for row in result["rows"][:4]],
+                [(first["id"], 1, "1970-01-01T00:16:40.125+00:00", 9, "Response", "recorded", -1.25),
+                 (first["id"], 1, "1970-01-01T00:16:40.125+00:00", 9, "Twice", "calculated", -2.5),
+                 (first["id"], 5, "1970-01-01T00:16:50.999+00:00", 2, "Response", "recorded", 5),
+                 (first["id"], 5, "1970-01-01T00:16:50.999+00:00", 2, "Twice", "calculated", 10)],
+            )
+            self.assertEqual({row["recording_id"] for row in result["rows"][4:]}, {third["id"]})
+            clock = session.sample_preview({**view, "x": "clock"})
+            self.assertEqual(clock["total"], 12)
+            self.assertIn(3, [row["sample"] for row in clock["rows"][:6]])
+            self.assertIsNone(clock["rows"][0]["x_value"])
+
+    def test_sample_csv_download_is_complete_and_spreadsheet_safe(self):
+        with tempfile.TemporaryDirectory() as folder:
+            session = Session(folder)
+            raw = sample_fixture(
+                (" +Drive", "@signal, quoted\"", "Gate"),
+                [(1, -1.25 - i, 1) for i in range(103)],
+                [(1000 + i, 250) for i in range(103)],
+            )
+            recording = session.add(' =Heat, "A".rph', raw)
+            view = {
+                "files": [recording["id"]], "x": "signal", "x_signal": " +Drive",
+                "signals": [{"name": '@signal, quoted"'}],
+                "calculated_signals": [{"name": "-Alias", "formula": "Gate * -2"}],
+            }
+            server, url = make_server(session)
+            thread = threading.Thread(target=server.serve_forever, daemon=True)
+            thread.start()
+            try:
+                with urlopen(url) as response:
+                    self.assertEqual(response.headers["Referrer-Policy"], "same-origin")
+                query = json.dumps(view).encode()
+                with urlopen(Request(url + "sample-preview", data=query)) as response:
+                    preview = json.load(response)
+                self.assertEqual(preview["total"], 206)
+                self.assertEqual(len(preview["rows"]), 100)
+                self.assertEqual(preview["rows"][0]["recording"], ' =Heat, "A".rph')
+                self.assertEqual(preview["rows"][0]["signal"], '@signal, quoted"')
+                post = urlencode({"selection": query}).encode()
+                origin = url.rsplit("/", 2)[0]
+                with urlopen(Request(url + "samples.csv", data=post, headers={"Origin": origin})) as response:
+                    self.assertEqual(response.headers.get_content_type(), "text/csv")
+                    self.assertIn("attachment", response.headers["Content-Disposition"])
+                    csv_text = response.read().decode("utf-8-sig")
+                rows = list(csv.DictReader(io.StringIO(csv_text)))
+                self.assertEqual(len(rows), 206)
+                self.assertEqual(rows[0]["recording"], "' =Heat, \"A\".rph")
+                self.assertEqual(rows[0]["x_signal"], "' +Drive")
+                self.assertEqual(rows[0]["signal"], "'@signal, quoted\"")
+                self.assertEqual(rows[1]["signal"], "'-Alias")
+                self.assertEqual([float(row["value"]) for row in rows[:2]], [-1.25, -2])
+                self.assertEqual((rows[-1]["sample"], rows[-1]["utc"], rows[-1]["kind"]),
+                                 ("103", "1970-01-01T00:18:22.250+00:00", "calculated"))
+                with self.assertRaises(HTTPError) as caught:
+                    urlopen(Request(url + "samples.csv", data=post, headers={"Origin": "https://example.org"}))
+                self.assertEqual(caught.exception.code, 403)
+                with self.assertRaises(HTTPError) as caught:
+                    urlopen(Request(url + "samples.csv", data=b"selection=%7B%7D"))
+                self.assertEqual(caught.exception.code, 400)
+            finally:
+                server.shutdown()
+                server.server_close()
+                thread.join()
+
+    def test_calculated_names_must_be_valid_unicode_for_csv_export(self):
+        definition = {"name": "Bad\ud800", "formula": "1"}
+        with self.assertRaises(ValueError):
+            validate_view({"name": "Imported", "signals": [], "calculated_signals": [definition]})
 
     def test_bad_view_shapes_and_settings(self):
         for broken in ({}, {'unexpected':'shape'}, None, 'text'):
