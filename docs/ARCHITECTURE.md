@@ -52,6 +52,10 @@ Each recording evaluates the formula independently on original sample rows in fl
 
 When the table is open, the plot request sets `include_statistics`. The engine reports one summary per returned trace after the sample filter and finite X/Y checks. It excludes gap placeholders and uses the original sample order for the final valid value. Mean and population standard deviation use the eligible samples for that trace. The engine scales the arithmetic to keep finite results for very large calculated values. The frontend renders the summary for the same plot request before any display zoom.
 
+## Manual axis settings
+
+Saved views can specify bounds and tick spacing for X, Y left and Y right. The browser maps the settings to Plotly ranges and tick intervals, converting UTC tick seconds to milliseconds. Clearing the settings restores automatic axes. A change to the X mode or selected X signal clears the previous X bounds and tick spacing. Plot viewport revision tracks manual settings separately from the pin context.
+
 ## Plot and pin state
 
 Recordings are identified by a truncated SHA-256 content hash. Each receives a stable style index for its session. Trace IDs hash the recording ID plus signal name and start with a letter, so arbitrary tag punctuation cannot break Plotly selectors.

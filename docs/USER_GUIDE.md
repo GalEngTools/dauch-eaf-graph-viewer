@@ -58,6 +58,14 @@ The caption shows the active rule and the match count for each selected recordin
 
 Use **Clear filter** to see all samples again. Saving or exporting the view keeps the applied rule. Opening a standard view starts with its unfiltered settings.
 
+## Set manual axis bounds and tick spacing
+
+Open **Axis settings** above the chart. For X, Y left or Y right, enter both the minimum and maximum to set a fixed starting range. Leave both fields blank for automatic bounds. Enter a positive tick spacing for any axis, or leave it blank for automatic spacing. Click **Apply axis settings** to update the chart.
+
+Elapsed X uses minutes. A recorded X signal and either Y scale use the values plotted on that axis. In UTC mode, enter UTC dates and times for the X bounds and seconds for tick spacing.
+
+You can still zoom and pan after applying bounds. **Reset axes** returns to the configured ranges. **Use automatic axes** clears the settings. Saved and exported views keep the applied settings. Changing the X mode or X signal clears its settings, and the Y settings stay applied.
+
 ## View signal statistics
 
 Open **Signal statistics** below the chart. The table shows one row per plotted signal and recording, including calculated signals. **Samples** counts finite plotted X/Y pairs after the sample filter. **Std dev** is population standard deviation. **Final valid** is the last included value in recording order, including for X–Y charts.

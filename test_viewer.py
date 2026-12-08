@@ -258,6 +258,46 @@ class ViewerTests(unittest.TestCase):
             self.assertEqual((constant["mean"], constant["stddev"]), (1e308, 0))
             self.assertAlmostEqual(mixed["mean"], 1 / 3)
 
+    def test_manual_axis_settings_roundtrip_without_changing_plot_data(self):
+        with tempfile.TemporaryDirectory() as folder:
+            session = Session(folder)
+            recording = session.add("first.rph", fixture())
+            view = {
+                "name": "Manual scales",
+                "files": [recording["id"]],
+                "signals": [{"name": "Current2", "axis": "right"}],
+                "axes": {
+                    "x": {"min": -0.1, "max": 0.2, "tick": 0.05},
+                    "left": {"min": -10, "max": 10},
+                    "right": {"tick": 0.25},
+                },
+                "include_statistics": True,
+            }
+            session.save(view)
+            self.assertEqual(Session(folder).views["Manual scales"].get("axes"), view["axes"])
+            automatic = {**view, "axes": {}}
+            self.assertEqual(session.data(view), session.data(automatic))
+            self.assertEqual(validate_view(STANDARD_VIEWS[0]).get("axes"), {})
+
+    def test_utc_axis_preserves_epoch_millisecond_bounds_and_second_spacing(self):
+        limits = {"min": 1_000_250, "max": 1_010_250, "tick": 0.25}
+        view = {**STANDARD_VIEWS[0], "x": "clock", "axes": {"x": limits}}
+        self.assertEqual(validate_view(view).get("axes"), {"x": limits})
+
+    def test_invalid_manual_axis_settings_are_rejected(self):
+        for axes in ([], {"z": {}}, {"x": {"start": 1}}, {"x": {"min": 0}},
+                     {"x": {"min": 1, "max": 1}}, {"x": {"min": 2, "max": 1}},
+                     {"x": {"min": 10**30, "max": 10**30 + 1}},
+                     {"left": {"min": -1e308, "max": 1e308}}, {"left": {"tick": 0}},
+                     {"right": {"tick": float("nan")}}, {"right": {"tick": True}},
+                     {"right": {"tick": 10**400}}):
+            with self.subTest(axes=axes), self.assertRaises(ValueError):
+                validate_view({**STANDARD_VIEWS[0], "axes": axes})
+        for limits in ({"min": 0.5, "max": 2}, {"tick": 0.0001},
+                       {"min": 0, "max": 253_402_300_800_000}, {"tick": 1e306}):
+            with self.subTest(limits=limits), self.assertRaises(ValueError):
+                validate_view({**STANDARD_VIEWS[0], "x": "clock", "axes": {"x": limits}})
+
     def test_missing_signal_and_view_roundtrip(self):
         with tempfile.TemporaryDirectory() as d:
             s=Session(d);a=s.add('first.rph',fixture())

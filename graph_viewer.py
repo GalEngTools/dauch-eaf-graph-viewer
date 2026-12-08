@@ -59,6 +59,10 @@ def views_lock(folder):
                 fcntl.flock(handle, fcntl.LOCK_UN)
 
 
+def is_finite_number(value):
+    return type(value) in (int, float) and -sys.float_info.max <= value <= sys.float_info.max
+
+
 def validate_sample_filter(rule):
     if rule is None:
         return None
@@ -69,7 +73,7 @@ def validate_sample_filter(rule):
         raise ValueError("Choose a recorded signal for the sample filter.")
     if not isinstance(operator, str) or operator not in SAMPLE_COMPARISONS:
         raise ValueError("Choose a sample filter comparison.")
-    if type(threshold) not in (int, float) or not -sys.float_info.max <= threshold <= sys.float_info.max:
+    if not is_finite_number(threshold):
         raise ValueError("Enter a finite sample filter threshold.")
     return {"signal": signal, "operator": operator, "threshold": float(threshold)}
 
@@ -102,6 +106,35 @@ def validate_signals(signals, *, calculated=False):
     return clean
 
 
+def validate_axes(axes, x_mode):
+    if not isinstance(axes, dict) or axes.keys() - {"x", "left", "right"}:
+        raise ValueError("Invalid axis settings.")
+    validated = {}
+    for axis in ("x", "left", "right"):
+        settings = axes.get(axis, {})
+        if not isinstance(settings, dict) or settings.keys() - {"min", "max", "tick"}:
+            raise ValueError("Invalid axis settings.")
+        if any(not is_finite_number(value) for value in settings.values()):
+            raise ValueError("Axis bounds and tick spacing must be finite numbers.")
+        settings = {key: float(settings[key]) for key in ("min", "max", "tick") if key in settings}
+        low, high, tick = (settings.get(key) for key in ("min", "max", "tick"))
+        if (low is None) != (high is None) or (low is not None and (
+                low >= high or not is_finite_number(high - low))):
+            raise ValueError("Enter both axis bounds with a finite span and a maximum greater than the minimum.")
+        if tick is not None and tick <= 0:
+            raise ValueError("Axis tick spacing must be positive.")
+        if axis == "x" and x_mode == "clock":
+            earliest, latest = -62_135_596_800_000, 253_402_300_799_999
+            if low is not None and not (low.is_integer() and high.is_integer()
+                                        and earliest <= low < high <= latest):
+                raise ValueError("Enter UTC bounds to millisecond precision within years 0001–9999.")
+            if tick is not None and not 0.001 <= tick <= (latest - earliest) / 1000:
+                raise ValueError("Enter UTC tick spacing in seconds, at least 0.001.")
+        if settings:
+            validated[axis] = settings
+    return validated
+
+
 def validate_view(view):
     if not isinstance(view, dict) or not isinstance(view.get("name"), str) or not view["name"].strip():
         raise ValueError("Give the view a name.")
@@ -129,6 +162,7 @@ def validate_view(view):
             "width": width, "chart": chart,
             "mode": "overlay" if view.get("mode") == "overlay" else "individual",
             "x": x_mode, "x_signal": x_signal,
+            "axes": validate_axes(view.get("axes", {}), x_mode),
             "sample_filter": validate_sample_filter(view.get("sample_filter")),
             "lines": "hv" if view.get("lines") == "hv" else "linear"}
 

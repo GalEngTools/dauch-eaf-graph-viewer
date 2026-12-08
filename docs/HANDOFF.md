@@ -57,6 +57,10 @@ EAF-02 adds named arithmetic formulas as Y traces. Saved views retain their form
 
 EAF-03 adds per-recording and per-signal summaries for time and X–Y plots, including calculated signals. The statistics follow the sample filter and use the chart's finite pairs before zoom. See the [operator guide](USER_GUIDE.md#view-signal-statistics).
 
+## Manual axis configuration in source — 2026-12-08
+
+EAF-04 adds saved bounds and tick spacing for X and both Y scales. Review the [operator steps](USER_GUIDE.md#set-manual-axis-bounds-and-tick-spacing) for UTC units and reset behavior.
+
 ## Release and RPH follow-up — 2026-12-08
 
 GitHub has a [published v1.1.0 Windows ZIP](https://github.com/TheIlluminate92/dauch-eaf-graph-viewer/releases/tag/v1.1.0) with a matching checksum. The repository had local packaging scripts and no GitHub Actions build at audit time. One newer RPH was reported to fail. Obtain the exact error and a privately available sample before changing the reader. See the [review evidence](VALIDATION.md#release-and-compatibility-review--2026-12-08) and [diagnostic steps](OPERATIONS.md#newer-rph-fails-to-open).

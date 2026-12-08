@@ -14,8 +14,11 @@ The on-disk `views.json` root is a JSON list of view objects. Each object has th
 | x | elapsed, clock or signal | elapsed |
 | x_signal | Recorded tag string, 1–255 characters and not blank, required when x is signal | Empty string for time modes |
 | lines | linear or hv (step) | linear |
+| axes | Object keyed by x, left or right with optional bounds and tick spacing | Empty object |
 | sample_filter | null or an object with recorded tag `signal`, comparison `operator` (`lt`, `le`, `gt` or `ge`), and finite numeric `threshold` | null |
 | calculated_signals | Up to 32 objects with unique names, a formula, axis and color | Empty list |
+
+An axis object accepts a `min` and `max` pair with a finite increasing span, and an optional positive `tick`. For UTC X, bounds are Unix milliseconds and spacing is in seconds. Older versions ignore the axis settings and may drop them when saving to the same settings file.
 
 Calculated signal names are trimmed and can be up to 100 characters. Formulas can be up to 256 characters. The default axis and color match recorded signals. Older builds ignore this field and may strip formulas when saving to the shared settings file. Use a separate settings folder for rollback testing.
 
