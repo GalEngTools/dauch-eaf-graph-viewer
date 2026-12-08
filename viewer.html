@@ -30,6 +30,16 @@ main:has(#statisticsPanel[open],#axisControls[open]) #graphCard{min-height:360px
 #statisticsTable th,#statisticsTable td{padding:6px 8px;text-align:left;border-bottom:1px solid #e2e4e9}
 #statisticsTable th{position:sticky;top:0;background:#f1f2f4;white-space:nowrap}
 #statisticsTable td:nth-child(n+3){text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+main:has(#samplePanel[open]){overflow-y:auto}
+main:has(#samplePanel[open]) #graphCard{min-height:360px}
+#samplePanel summary{cursor:pointer;width:fit-content;font-weight:600}
+#samplePanel form{margin-top:6px}
+#sampleScroll{max-height:clamp(100px,28vh,270px);overflow:auto;margin-top:6px}
+#sampleTable{border-collapse:collapse;width:100%;font-size:12px}
+#sampleTable th,#sampleTable td{padding:6px 8px;text-align:left;border-bottom:1px solid #e2e4e9}
+#sampleTable th{position:sticky;top:0;background:#f1f2f4;white-space:nowrap}
+#sampleTable td{font-variant-numeric:tabular-nums;white-space:nowrap}
+#sampleWarnings{max-height:6em;overflow:auto;white-space:pre-wrap}
 </style></head><body>
 <header><strong>DAUCH</strong><span>EAF Graph Viewer</span><span class="small" style="margin-left:auto">Local files · SmartArc review</span></header>
 <div class="shell"><aside>
@@ -77,6 +87,21 @@ main:has(#statisticsPanel[open],#axisControls[open]) #graphCard{min-height:360px
 </form></details>
 <div class="row" style="margin-top:12px"><button id="prev">← Previous</button><select id="activeFile" aria-label="Current recording"></select><button id="next">Next →</button><span id="counter" class="muted"></span></div></div>
 <div class="card" id="graphCard"><h1 id="heading" style="font-size:23px;margin:0">Open an RPH to begin</h1><p id="description">Choose a standard view, then compare recordings or step through them without rebuilding your signal selection.</p><div id="caption" class="muted"></div><div id="message" role="status" aria-live="polite"></div><div id="plotShell"><div id="plot"></div><div id="pinMarkers" aria-hidden="true"></div><div id="cursorOverlay" hidden aria-hidden="true"><div id="cursorVertical" class="cursor-line cursor-v"></div><div id="cursorHorizontal" class="cursor-line cursor-h"></div><div id="cursorOtherHorizontal" class="cursor-line cursor-h" hidden></div><div id="cursorLeft" class="cursor-badge"></div><div id="cursorRight" class="cursor-badge"></div><div id="cursorTime" class="cursor-badge"></div></div></div><div id="cursorReadout">Move over the graph to read time and both axes.</div><div id="chartHelp" class="muted">Click to pin (up to 10) · wheel to zoom · drag to zoom a region · double-click to reset. Crosshair = cursor coordinates; tooltips = recorded samples. Gaps over 5 seconds remain blank. Overlays align at each file’s first sample.</div></div>
+<details id="samplePanel" class="card">
+<summary>Sample data</summary>
+<form id="sampleExportForm" class="row" action="samples.csv" method="post" target="sampleDownloadTarget">
+<input id="sampleExportSelection" name="selection" type="hidden">
+<button id="sampleExport" type="submit" disabled>Download CSV</button>
+<span id="sampleStatus" class="muted" role="status"></span>
+</form>
+<iframe id="sampleDownloadTarget" name="sampleDownloadTarget" title="Sample download status" hidden></iframe>
+<div id="sampleWarnings" class="muted"></div>
+<div id="sampleScroll" role="region" aria-label="Recorded sample preview" tabindex="0" hidden>
+<table id="sampleTable" aria-label="Recorded samples by recording and signal">
+<thead><tr><th scope="col">Recording</th><th scope="col">Sample</th><th scope="col">Time (UTC)</th><th scope="col">Elapsed (min)</th><th scope="col" id="sampleX">X</th><th scope="col">Y signal</th><th scope="col">Y value</th></tr></thead>
+<tbody id="sampleRows"></tbody>
+</table></div>
+</details>
 <details id="statisticsPanel" class="card">
 <summary>Signal statistics</summary>
 <div id="statisticsStatus" class="muted" role="status"></div>
@@ -107,6 +132,9 @@ function settings(){
  return {name:$('viewname').value.trim()||activeName||'My view',signals,calculated_signals,
   mode:$('mode').value,x:$('x').value,x_signal:$('x').value==='signal'?xSignal:'',
   lines:$('lines').value,width:Number($('width').value),chart:$('chart').value,sample_filter:sampleFilter,axes:axisSettings};
+}
+function viewFiles(view){
+ return state.files.filter(f=>view.mode==='overlay'?!hidden.has(f.id):f.id===current);
 }
 function guard(action){return async(...args)=>{try{await action(...args);}catch(e){message(e.message);}};}
 async function refresh(){state=await api('state');if(!state.files.some(f=>f.id===current))current=state.files[0]?.id||null;renderFiles();renderSignals();renderSaved();renderPresets();if(state.warning)message(state.warning);}
@@ -235,6 +263,62 @@ function renderStatistics(rows, status){
  }
  $('statisticsRows').replaceChildren(body);
 }
+let sampleKey='',sampleRevision=0,revealSamplePreview=false;
+async function refreshSamplePreview(view=settings(),files=viewFiles(view)){
+ if(!$('samplePanel').open)return;
+ const selection={
+  files:files.map(f=>f.id),
+  signals:view.signals.map(({name})=>({name})),
+  calculated_signals:view.calculated_signals.map(({name,formula})=>({name,formula})),
+  x:view.x,x_signal:view.x_signal,sample_filter:view.sample_filter
+ };
+ const key=JSON.stringify(selection);
+ if(key===sampleKey)return;
+ sampleKey=key;
+ const revision=++sampleRevision;
+ $('sampleExport').disabled=true;
+ $('sampleExportSelection').value='';
+ $('sampleStatus').textContent='Loading sample preview…';
+ $('sampleWarnings').textContent='';
+ $('sampleScroll').hidden=true;
+ $('sampleRows').replaceChildren();
+ try{
+  const {rows,total,missing}=await api('sample-preview',selection);
+  if(revision!==sampleRevision||!$('samplePanel').open)return;
+  const xy=view.x==='signal';
+  $('sampleX').hidden=!xy;
+  $('sampleX').textContent='X · '+view.x_signal;
+  const body=document.createDocumentFragment();
+  for(const row of rows){
+   const tr=el('tr');
+   const recording=el('td',row.recording);
+   recording.title='Recording ID: '+row.recording_id;
+   const x=el('td',String(row.x_value??''));
+   x.hidden=!xy;
+   tr.append(recording,el('td',String(row.sample)),el('td',row.utc),
+    el('td',String(row.elapsed_minutes)),x,
+    el('td',row.signal+(row.kind==='calculated'?' (calculated)':'')),el('td',String(row.value)));
+   body.append(tr);
+  }
+  $('sampleRows').replaceChildren(body);
+  $('sampleScroll').hidden=!rows.length;
+  $('sampleWarnings').textContent=missing.length?'Unavailable in selected recordings:\n'+missing.join('\n'):'';
+  $('sampleStatus').textContent=total
+   ?'Showing '+rows.length.toLocaleString()+' of '+total.toLocaleString()+' rows before chart zoom. CSV includes all '+total.toLocaleString()+'.'
+   :'No sample pairs. Check the selected recordings, signals and filter.';
+  $('sampleExport').disabled=!total;
+  $('sampleExportSelection').value=key;
+ }catch(error){
+  if(revision!==sampleRevision||!$('samplePanel').open)return;
+  sampleKey='';
+  $('sampleStatus').textContent='Sample preview unavailable. '+error.message;
+ }finally{
+  if(revision===sampleRevision&&$('samplePanel').open&&revealSamplePreview){
+   revealSamplePreview=false;
+   $('samplePanel').scrollIntoView({block:'nearest'});
+  }
+ }
+}
 function activeXContext(){
  return JSON.stringify([$('x').value,$('x').value==='signal'?xSignal:'']);
 }
@@ -321,7 +405,8 @@ async function plot(){
  const viewportRevision=axisRevision;
  if(includeStatistics)renderStatistics([],'Updating statistics…');
  plotBusy=true;cursorController.begin();$('plot').style.visibility='hidden';
- const files=view.mode==='overlay'?state.files.filter(f=>!hidden.has(f.id)):state.files.filter(f=>f.id===current);
+ const files=viewFiles(view);
+ void refreshSamplePreview(view,files);
  const ySignals=[...view.signals,...view.calculated_signals];
  for(const key of ['left2','right2']){
   const unused=!ySignals.some(signal=>signal.axis===key);
@@ -430,6 +515,24 @@ $('axisAuto').onclick=()=>{
 $('statisticsPanel').ontoggle=()=>{
  revealStatistics=$('statisticsPanel').open;
  if(revealStatistics)plot();
+};
+$('samplePanel').ontoggle=()=>{
+ revealSamplePreview=$('samplePanel').open;
+ if(revealSamplePreview){
+  void refreshSamplePreview();
+ }else{
+  sampleKey='';
+  sampleRevision++;
+ }
+};
+$('sampleDownloadTarget').onload=()=>{
+ const body=$('sampleDownloadTarget').contentDocument?.body;
+ if(!body?.textContent.trim())return;
+ try{
+  $('sampleWarnings').textContent='CSV download unavailable. '+JSON.parse(body.textContent).error;
+ }catch{
+  $('sampleWarnings').textContent='CSV download unavailable.';
+ }
 };
 $('filterForm').onsubmit=guard(event=>{
  event.preventDefault();

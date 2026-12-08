@@ -61,6 +61,10 @@ EAF-03 adds per-recording and per-signal summaries for time and X–Y plots, inc
 
 Signals can use two inner and two outer Y scales. Older two-axis settings retain their meaning. The axis editor shows outer settings after a signal is assigned, and the pin readout includes outer coordinates.
 
+## Sample preview and CSV in source — 2026-12-08
+
+EAF-06 adds **Sample data** below the chart and a CSV download for the active recording, signal and filter selection. Time and X–Y modes retain original sample order and UTC timestamps. See the [operator steps](USER_GUIDE.md#view-and-download-sample-data) and [validation](VALIDATION.md#eaf-06-sample-preview-and-csv--2026-12-08).
+
 ## Manual axis configuration in source — 2026-12-08
 
 EAF-04 adds saved bounds and tick spacing for X and both Y scales. Review the [operator steps](USER_GUIDE.md#set-manual-axis-bounds-and-tick-spacing) for UTC units and reset behavior.

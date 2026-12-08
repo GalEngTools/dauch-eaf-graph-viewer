@@ -13,6 +13,13 @@
 - Browser checks on the packaged build covered exact numeric bounds and ticks on all three axes, invalid bounds, zoom and Reset axes, automatic ranges, and saved-view restore. UTC values displayed the recorded clock on a Central-time machine, with numeric tick intervals converted from seconds. Both X mode and X tag changes cleared the old X formatting and kept applied Y settings.
 - These checks used generated recordings and a local build. The published Windows release remains v1.1.0.
 
+## EAF-06 sample preview and CSV — 2026-12-08
+
+- Twenty-four Python tests passed and two private-recording checks skipped. Generated fixtures covered a 100-row preview and 206-row CSV, time and X–Y modes, filter and nonfinite exclusions, calculated values, original sample order, gaps, millisecond UTC, spreadsheet text escaping and local origin enforcement. The JavaScript cursor suite and inline syntax check passed.
+- The fresh Windows ZIP extraction served frontend bytes matching source. Its HTTP routes returned a 100-row preview and 206-row time CSV, and a six-row filtered X–Y CSV with calculated values and decreasing X in recorded order.
+- The browser preview revealed the table when opened. A native download returned 206 rows in time mode and six filtered X–Y rows with recorded and calculated signals. File content was checked after each download.
+- The published Windows release remains v1.1.0.
+
 ## EAF-03 signal statistics — 2026-12-08
 
 - Seventeen Python tests passed. Two private-recording tests skipped. New checks cover filtered recorded and calculated signals, missing X/Y, the last valid value in recording order, and stable arithmetic for large and mixed-magnitude samples. The JavaScript cursor tests and inline syntax passed.

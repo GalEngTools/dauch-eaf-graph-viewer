@@ -52,6 +52,12 @@ Each recording evaluates the formula independently on original sample rows in fl
 
 When the table is open, the plot request sets `include_statistics`. The engine reports one summary per returned trace after the sample filter and finite X/Y checks. It excludes gap placeholders and uses the original sample order for the final valid value. Mean and population standard deviation use the eligible samples for that trace. The engine scales the arithmetic to keep finite results for very large calculated values. The frontend renders the summary for the same plot request before any display zoom.
 
+## Sample preview and CSV
+
+The preview and CSV reuse the plot's recording selection, sample rule, X mapping and Y evaluation. Both work from the original arrays before line-gap markers are added. The preview returns up to 100 rows and the full count. The CSV streams a UTF-8 attachment in batches, with one row per finite X/Y pair. It uses original sample indexes (one-based), millisecond UTC timestamps and unrounded numeric values. In time modes, the UTC/elapsed columns provide the time coordinates. In X–Y mode, the CSV also includes the raw X tag and value.
+
+The export uses a selected-recording snapshot, so it can finish if the user removes a recording after download starts. Its filename is constant. Recording names, X tags and Y tags or aliases are escaped for use as spreadsheet text. Both routes apply the existing comparison size guard.
+
 ## Manual axis settings
 
 Saved views can specify bounds and tick spacing for X and all four Y scales. Outer Y axes overlay the same plot and reserve space for their tick labels when active. The browser maps the settings to Plotly ranges and tick intervals, converting UTC tick seconds to milliseconds. Clearing the settings restores automatic axes. A change to the X mode or selected X signal clears the previous X bounds and tick spacing. Plot viewport revision tracks manual settings separately from the pin context.
@@ -82,5 +88,7 @@ All routes are relative to the random session URL. They are implementation detai
 | GET | `state` | Recording metadata, starter views, saved views and warnings. |
 | POST | `upload?name=...` | Raw RPH bytes. |
 | POST | `plot` | JSON settings and recording IDs. Returns traces, missing-tag notices and optional trace statistics. |
+| POST | `sample-preview` | JSON settings and recording IDs. Returns a bounded preview, eligible row count and missing-tag notices. |
+| POST | `samples.csv` | Form field `selection` containing JSON settings and recording IDs. Returns a streamed CSV attachment. |
 | POST | `save` | Validated named view JSON. |
 | POST | `remove` | Remove a recording ID from memory. |

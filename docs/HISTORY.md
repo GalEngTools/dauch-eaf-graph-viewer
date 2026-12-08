@@ -56,6 +56,10 @@ Added an on-demand chart table for sample count, minimum, maximum, mean, populat
 
 Added two optional outer scales for recorded and calculated signals. Saved views retain scale assignments and bounds. Pins capture coordinates for the visible scales.
 
+## Sample preview and CSV in source — 2026-12-08
+
+EAF-06 added a bounded sample preview and full CSV attachment for the current recording, signal and filter selection. The CSV includes one row per eligible time or X–Y sample pair, including calculated Y traces. The published v1.1.0 assets retain their original feature set.
+
 ## Manual axes in source — 2026-12-08
 
 Added optional manual bounds and tick spacing for all three axes. Settings persist in named and exported views. The X entry resets when the X mode or tag changes.
