@@ -51,7 +51,7 @@ The [shared comparison discussion](https://chatgpt.com/share/6b1819d0-bdb0-83ea-
 | --- | --- | --- | --- |
 | EAF-16 | Curve fitting and regression | Implemented in source | Add per-trace linear, quadratic, and cubic fits to X–Y views, with an eligible pair count and R² on each fitted curve. |
 | EAF-17 | Histograms | Implemented in source | Compare one Y signal's eligible sample counts across recordings with shared bins. |
-| EAF-18 | 3D and color-coded scatter plots | Open | Add a third recorded dimension as color or a 3D coordinate. Existing X–Y charts use two recorded dimensions. |
+| EAF-18 | 3D and color-coded scatter plots | Implemented in source | Plot three recorded signals as color-coded X–Y or rotating 3D scatter. The panel uses finite, filtered same-sample triplets per recording. |
 | EAF-19 | Correlation matrix | Open | Compute and display correlations across selected signals over a defined sample population. |
 | EAF-20 | Heatmap comparisons | Open | Add heatmap views for comparing recordings or signal relationships. |
 

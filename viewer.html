@@ -41,6 +41,13 @@ main:has(#samplePanel[open],#histogramPanel[open]) #graphCard{min-height:360px}
 #histogramSignal{max-width:min(300px,100%)}
 #histogramChart{height:320px}
 #histogramWarnings{white-space:pre-wrap}
+main:has(#threeSignalPanel[open]){overflow-y:auto}
+main:has(#threeSignalPanel[open]) #graphCard{min-height:360px}
+#threeSignalPanel summary{cursor:pointer;width:fit-content;font-weight:600}
+#threeSignalPanel .row{margin-top:6px}
+#threeSignalPanel select{max-width:min(220px,70vw)}
+#threeSignalPlot{height:410px}
+#threeSignalWarnings{white-space:pre-wrap}
 #samplePanel form{margin-top:6px}
 #sampleScroll{max-height:clamp(100px,28vh,270px);overflow:auto;margin-top:6px}
 #sampleTable{border-collapse:collapse;width:100%;font-size:12px}
@@ -221,6 +228,18 @@ main:has(#alignmentControls[open]:not([hidden]),#chartAppearance[open]) #graphCa
 <tbody id="statisticsRows"></tbody>
 </table></div>
 </details>
+<details id="threeSignalPanel" class="card">
+<summary>Three-signal scatter</summary>
+<div class="row">
+ <label>X signal <select id="threeSignalX"><option value="">Choose a signal…</option></select></label>
+ <label>Y signal <select id="threeSignalY"><option value="">Choose a signal…</option></select></label>
+ <label>Third signal <select id="threeSignalThird"><option value="">Choose a signal…</option></select></label>
+ <label>Display <select id="threeSignalMode"><option value="color">Color-coded X–Y</option><option value="3d">3D scatter</option></select></label>
+</div>
+<div id="threeSignalStatus" class="muted" role="status"></div>
+<div id="threeSignalWarnings" class="muted"></div>
+<div id="threeSignalPlot" role="img" aria-label="Three-signal scatter plot" hidden></div>
+</details>
 <details id="histogramPanel" class="card">
 <summary>Histogram</summary>
 <div class="row">
@@ -349,6 +368,7 @@ function renderFiles(){
 function renderSignals(){
  const all=[...new Set(state.files.flatMap(f=>f.signals))].sort((a,b)=>a.localeCompare(b));$('signalTitle').textContent=`All signals (${all.length})`;$('signalList').replaceChildren();const q=$('search').value.toLowerCase();
  fillSignalChoices('xSignal', all, xSignal);
+ for(const id of ['threeSignalX','threeSignalY','threeSignalThird'])fillSignalChoices(id,all,$(id).value);
  fillSignalChoices('alignmentSignal', all, $('alignmentSignal').value||alignment?.signal||'');
  renderFilterSignals(all);
  all.filter(n=>n.toLowerCase().includes(q)).forEach(name=>{const row=el('div',undefined,'signal-choice'),label=el('label'),cb=el('input'),xb=el('button','X','x-choice'+($('x').value==='signal'&&xSignal===name?' active':''));cb.type='checkbox';cb.setAttribute('aria-label','Plot '+name+' on Y');cb.checked=selected.some(s=>!s.formula&&s.name===name);cb.onchange=()=>{if(cb.checked)selected.push({name,axis:'left',color:colors[selected.length%colors.length]});else selected=selected.filter(s=>s.formula||s.name!==name);renderSignals();plot();};xb.setAttribute('aria-label','Use '+name+' on X');xb.title='Use '+name+' on X';xb.onclick=()=>setXSignal(name);label.append(cb,document.createTextNode(' '+name));row.append(label,xb);$('signalList').append(row);});
@@ -799,6 +819,8 @@ const cursorController=EafCursor.mount($('plot'),()=>{
  // Plotly resize and react both mutate renderer state; never run them together.
  renderQueue=renderQueue.catch(()=>{}).then(async()=>{
   if(!plotBusy&&$('plot')._fullLayout)await Plotly.Plots.resize($('plot'));
+  const threeSignal=$('threeSignalPlot');
+  if($('threeSignalPanel').open&&!threeSignal.hidden&&threeSignal._fullLayout)await Plotly.Plots.resize(threeSignal);
   const histogram=$('histogramChart');
   if($('histogramPanel').open&&!histogram.hidden&&histogram._fullLayout)await Plotly.Plots.resize(histogram);
  }).catch(()=>{});
@@ -806,6 +828,60 @@ const cursorController=EafCursor.mount($('plot'),()=>{
 // Plotly accepts markup in chart text. Treat display labels and units as text.
 function plotlyText(value){
  return value.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+}
+let threeSignalKey='',threeSignalRevision=0;
+async function refreshThreeSignal(view=settings(),files=viewFiles(view)){
+ if(!$('threeSignalPanel').open)return;
+ const chart=$('threeSignalPlot'),status=$('threeSignalStatus'),warnings=$('threeSignalWarnings');
+ const x=$('threeSignalX').value,y=$('threeSignalY').value,third=$('threeSignalThird').value;
+ const display=$('threeSignalMode').value,threeD=display==='3d';
+ const selection={files:files.map(file=>file.id),x_signal:x,y_signal:y,third_signal:third,sample_filter:view.sample_filter};
+ const key=JSON.stringify([selection,display]);
+ if(key===threeSignalKey)return;
+ threeSignalKey=key;
+ const revision=++threeSignalRevision;
+ chart.hidden=true;
+ warnings.textContent='';
+ if(!files.length||!x||!y||!third||new Set([x,y,third]).size!==3){
+  status.textContent='Select at least one recording and three different recorded signals.';
+  return;
+ }
+ status.textContent='Matching samples…';
+ try{
+  const {series,missing,total}=await api('three-signal-scatter',selection);
+  if(revision!==threeSignalRevision)return;
+  warnings.textContent=missing.length?'Unavailable in selected recordings:\n'+missing.join('\n'):'';
+  if(!total){status.textContent='No eligible samples. Check the signals and sample filter.';return;}
+  const symbols=['circle','square','diamond','cross','x','circle-open'];
+  const traces=series.map(recording=>({
+   type:threeD?'scatter3d':'scattergl',mode:'markers',name:plotlyText(recording.recording),
+   x:recording.x,y:recording.y,...(threeD?{z:recording.third}:{}),
+   customdata:recording.third.map((value,i)=>[value,recording.samples[i],recording.utc[i]]),
+   marker:{size:threeD?4:6,symbol:symbols[recording.style%symbols.length],
+    ...(threeD?{color:colors[recording.style%colors.length]}:{color:recording.third,coloraxis:'coloraxis'})},
+   hovertemplate:'X: %{x:.7g}<br>Y: %{y:.7g}<br>Third: %{customdata[0]:.7g}<br>Sample %{customdata[1]} · %{customdata[2]}<extra>%{fullData.name}</extra>'
+  }));
+  const xaxis={title:{text:plotlyText(x)}},yaxis={title:{text:plotlyText(y)}};
+  const axes=threeD?{scene:{xaxis,yaxis,zaxis:{title:{text:plotlyText(third)}}}}:{
+   xaxis:{...xaxis,automargin:true},yaxis:{...yaxis,automargin:true},
+   coloraxis:{colorscale:'Viridis',colorbar:{title:{text:plotlyText(third),side:'right'}}}
+  };
+  const render=renderQueue.catch(()=>{}).then(async()=>{
+   if(revision!==threeSignalRevision)return;
+   chart.hidden=false;
+   await Plotly.react(chart,traces,{...axes,margin:{t:12,b:58,l:60,r:12},
+    showlegend:true,legend:{orientation:'h',y:-.22},hovermode:'closest'},
+    {displaylogo:false,responsive:false});
+   if(revision===threeSignalRevision)status.textContent=total.toLocaleString()+(total===1?' eligible sample':' eligible samples');
+  });
+  renderQueue=render;
+  await render;
+ }catch(error){
+  if(revision!==threeSignalRevision)return;
+  threeSignalKey='';
+  chart.hidden=true;
+  status.textContent=error.message;
+ }
 }
 function fittedTraces(fits,traces,degree){
  const sources=new Map(traces.map(trace=>[trace.uid,trace]));
@@ -827,6 +903,7 @@ async function plot(){
  $('fitStatus').textContent='';
  const files=viewFiles(view);
  void refreshSamplePreview(view,files);
+ void refreshThreeSignal(view,files);
  void refreshHistogram(view,files);
  const ySignals=[...view.signals,...view.calculated_signals];
  for(const key of ['left2','right2']){
@@ -1073,6 +1150,16 @@ $('histogramPanel').ontoggle=()=>{
 };
 $('histogramSignal').onchange=()=>void refreshHistogram();
 $('histogramBins').onchange=()=>void refreshHistogram();
+$('threeSignalPanel').ontoggle=()=>{
+ if($('threeSignalPanel').open){
+  $('threeSignalPanel').scrollIntoView({block:'nearest'});
+  void refreshThreeSignal();
+ }else{
+  threeSignalKey='';
+  threeSignalRevision++;
+ }
+};
+for(const id of ['threeSignalX','threeSignalY','threeSignalThird','threeSignalMode'])$(id).onchange=()=>void refreshThreeSignal();
 $('samplePanel').ontoggle=()=>{
  revealSamplePreview=$('samplePanel').open;
  if(revealSamplePreview){

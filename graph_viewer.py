@@ -740,6 +740,37 @@ class Session:
         query = self.sample_query(request)
         return csv_chunks(row for _, group in self.sample_groups(query, []) for row in group)
 
+    def three_signal_scatter(self, request):
+        if not isinstance(request, dict):
+            raise ValueError("Scatter settings must be an object.")
+        x, y, third = (request.get(key) for key in ("x_signal", "y_signal", "third_signal"))
+        names = (x, y, third)
+        if any(not isinstance(name, str) or not name.strip() for name in names) or len(set(names)) != 3:
+            raise ValueError("Choose three different recorded signals.")
+        view, files, signals = self.sample_query({"x": "signal", "x_signal": x,
+                                                 "signals": [{"name": y}, {"name": third}],
+                                                 "files": request.get("files", []),
+                                                 "sample_filter": request.get("sample_filter")})
+        missing, series = [], []
+        total = 0
+        for _, file, columns, base_x, _ in recording_inputs(files, view, missing, {}):
+            paired_values = [values for _, values in selected_values(file, columns, signals, missing)]
+            if len(paired_values) != 2:
+                continue
+            y_values, third_values = paired_values
+            indices = np.flatnonzero(np.isfinite(base_x) & np.isfinite(y_values) & np.isfinite(third_values))
+            if not len(indices):
+                continue
+            total += len(indices)
+            if total > 25_000:
+                raise ValueError("Three-signal scatter supports up to 25,000 eligible points. Select fewer recordings or refine the sample filter.")
+            seconds = file["recording"].seconds
+            series.append({"recording": file["name"], "style": file["style"],
+                           "x": base_x[indices].tolist(), "y": y_values[indices].tolist(),
+                           "third": third_values[indices].tolist(), "samples": (indices + 1).tolist(),
+                           "utc": [format_utc(seconds[i]) for i in indices]})
+        return {"series": series, "missing": missing, "total": total}
+
     def histogram(self, request):
         view, files, signals = self.sample_query(request)
         if len(signals) != 1:
@@ -935,6 +966,8 @@ def make_server(session, port=0):
                 data = json.loads(raw)
                 if route == "plot":
                     self.send(session.data(data))
+                elif route == "three-signal-scatter":
+                    self.send(session.three_signal_scatter(data))
                 elif route == "sample-preview":
                     self.send(session.sample_preview(data))
                 elif route == "histogram":
