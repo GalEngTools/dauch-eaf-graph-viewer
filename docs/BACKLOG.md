@@ -1,6 +1,6 @@
 # Feature backlog
 
-The AMI Reporter comparison and follow-up discussion proposed EAF-01 through EAF-27. Their IDs, priorities and feature names follow that discussion. EAF-28 through EAF-31 track finalization. **Open** means the proposed capability has no verified implementation. **Partial** means part of the capability is available and the listed follow-up remains open. **Implemented in source** identifies capabilities on the main branch. See the [changelog](../CHANGELOG.md) for the version that includes each capability.
+The AMI Reporter comparison and follow-up discussion proposed EAF-01 through EAF-27. Their IDs, priorities and feature names follow that discussion. EAF-28 through EAF-32 track finalization. **Open** means the proposed capability has no verified implementation. **Partial** means part of the capability is available and the listed follow-up remains open. **Implemented in source** identifies capabilities on the main branch. See the [changelog](../CHANGELOG.md) for the version that includes each capability.
 
 The discussion reported saving a backlog to GitHub with acceptance criteria and effort estimates. No backlog file or matching GitHub issues were present in the audited repository. The shared discussion lists the items, but omits the original criteria and estimates. The remaining work below is based on the observed gaps.
 
@@ -75,5 +75,6 @@ The [shared comparison discussion](https://chatgpt.com/share/6b1819d0-bdb0-83ea-
 | EAF-29 | Final bug hunt | Planned | Exercise the release candidate through recording load, comparison, filters, saved views, annotations, and exports. Record reproducible issues and verify fixes in a fresh Windows package. |
 | EAF-30 | Full Dauch theming | Planned | Carry the Dauch visual identity through the Windows launcher, browser viewer, and image exports. Check chart readability and keyboard focus after applying the theme. |
 | EAF-31 | Daybreak security scan | Optional | Decide whether to run a Daybreak scan on the release candidate. If selected, review the findings and track confirmed fixes. |
+| EAF-32 | App tabbing and organization | Planned | Group recording, chart, analysis, and reporting workflows into clearly named tabs or sections. Keep recording and signal selections when switching views. Verify keyboard tab order, visible focus, and navigation on a small window. |
 
 The discussion proposed **EAF-01**, **EAF-02** and **EAF-03** as the initial feature sequence. EAF-25 is a separate compatibility investigation tied to the reported RPH open failure.
