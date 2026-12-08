@@ -60,5 +60,8 @@ The viewer opens supported binary RPH recordings, plots elapsed or UTC time tren
 | ID | Feature | Status | Current behavior and remaining work |
 | --- | --- | --- | --- |
 | EAF-28 | IIS intranet hosting | Deferred to finalization | Prototype the viewer on the existing closed IIS site after the desktop backlog and Windows acceptance checks are complete. Use existing site access restrictions without an app login. Verify that simultaneous browser sessions keep uploads and saved views separate. Check representative RPH uploads, cleanup, and rollback before deployment. |
+| EAF-29 | Final bug hunt | Planned | Exercise the release candidate through recording load, comparison, filters, saved views, annotations, and exports. Record reproducible issues and verify fixes in a fresh Windows package. |
+| EAF-30 | Full Dauch theming | Planned | Carry the Dauch visual identity through the Windows launcher, browser viewer, and image exports. Check chart readability and keyboard focus after applying the theme. |
+| EAF-31 | Daybreak security scan | Optional | Decide whether to run a Daybreak scan on the release candidate. If selected, review the findings and track confirmed fixes. |
 
 The discussion proposed **EAF-01**, **EAF-02** and **EAF-03** as the initial feature sequence. EAF-25 is a separate compatibility investigation tied to the reported RPH open failure.
