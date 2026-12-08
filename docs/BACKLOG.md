@@ -16,7 +16,7 @@ The [shared comparison discussion](https://chatgpt.com/share/6b1819d0-bdb0-83ea-
 | --- | --- |
 | RPH recordings, time trends, X–Y scatter and reusable views | Present in the viewer. EAF-21 and EAF-25 track file-format follow-up. |
 | Filtering, formulas, summary statistics, manual scales, four Y axes, and sample tables with CSV export | EAF-01 through EAF-06. |
-| Select recordings by date from a configured network folder | EAF-12. The current browser picker filters by modification date after the user chooses a folder. The configured network folder workflow remains open. |
+| Select recordings by date from a configured network folder | EAF-12. The viewer remembers a configured folder and checks it on request using inclusive local modification dates. The original AMI Reporter date basis is unverified. |
 | Polynomial curves, histograms, and 3D or color-coded plots | EAF-16 through EAF-18. |
 | Daily and monthly reports | EAF-23, within the reporting work tracked by EAF-22 through EAF-24. |
 
@@ -40,7 +40,7 @@ The [shared comparison discussion](https://chatgpt.com/share/6b1819d0-bdb0-83ea-
 | EAF-09 | Heat alignment | Implemented in source | Align elapsed-time plots to the first rising or falling threshold crossing on a recorded signal in each heat. Starting at the first sample remains the default. |
 | EAF-10 | Persistent annotations and measurements | Implemented in source | Save a named cursor point or the signed differences between two pins. Reopen the matching recordings and chart selection to recover them. |
 | EAF-11 | Improved file management | Implemented in source | Search loaded recordings by filename and include or exclude matching recordings from the overlay together. Individual cycling and session removal remain available. |
-| EAF-12 | Date-based file selection | Partial | The browser picker loads top-level RPH files by an inclusive range of local modification dates. Add automatic selection from a configured network folder. Confirm the AMI Reporter date basis from the manual or running app. |
+| EAF-12 | Date-based file selection | Implemented in source | Load top-level RPH files by an inclusive range of local modification dates from a remembered local or network folder, or choose a folder once. Confirm the original AMI Reporter date basis and validate site-share access with an operator. |
 | EAF-13 | Saved-view organization | Implemented in source | Optionally group named views and search by view or group name. Existing views stay available under Ungrouped. JSON export and import retain the group. |
 | EAF-14 | Chart styling and image exports | Implemented in source | Saved views can store grid and legend preferences. Export the current chart as PNG or JPEG at 1×, 2× or 3× resolution. Images contain the chart without cursor or annotation overlays. |
 | EAF-15 | Performance improvements | Implemented in source | Large-overlay trace conversion uses array masks and reuses the X mask across traces. The measured local plot response is faster, with identical samples, gaps and JSON output. Existing limits remain in place. |

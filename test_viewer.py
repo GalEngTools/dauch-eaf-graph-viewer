@@ -5,6 +5,7 @@ real-file checks are explicitly skipped when those private fixtures are absent.
 """
 import copy
 import csv
+from datetime import datetime
 import io
 import json
 import os
@@ -607,6 +608,100 @@ class ViewerTests(unittest.TestCase):
                 with self.assertRaises(HTTPError):urlopen(Request(url+'state',headers={'Origin':'https://example.org'}))
                 with self.assertRaises(HTTPError):urlopen(url.replace(url.split('/')[-2],'wrong'))
             finally:server.shutdown();server.server_close();thread.join()
+
+    def test_configured_folder_loads_fresh_top_level_matches_and_keeps_settings(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            folder = root / "Recordings Test"
+            folder.mkdir()
+            (folder / "nested").mkdir()
+            settings = root / "settings"
+
+            def recording(name, day, hour, raw):
+                path = folder / name
+                path.write_bytes(raw)
+                modified = datetime(2026, 11, day, hour).timestamp()
+                os.utime(path, (modified, modified))
+
+            recording("older.rph", 1, 23, fixture(delta=1))
+            recording("first.RPH", 2, 0, fixture(delta=2))
+            recording("last.rph", 3, 23, fixture(delta=3))
+            recording("invalid.rph", 2, 12, b"invalid")
+            recording("nested/ignore.rph", 2, 12, fixture(delta=4))
+            recording("ignore.csv", 2, 12, b"example")
+            session = Session(settings)
+            self.assertEqual(session.recording_folder(), "")
+            if os.name == "nt":
+                unc = r"\\example.invalid\recordings"
+                self.assertEqual(session.save_recording_folder(unc), str(Path(unc)))
+                with self.assertRaisesRegex(ValueError, "ordinary Windows folder"):
+                    session.save_recording_folder(r"\\.\C:\recordings")
+            session.save_recording_folder(str(folder))
+
+            reopened = Session(settings)
+            self.assertEqual(reopened.recording_folder(), str(folder))
+            self.assertFalse(reopened.files)
+            report = reopened.load_recording_folder("2026-11-02", "2026-11-03", str(folder))
+            self.assertEqual((report["matched"], report["added"]), (3, 2))
+            self.assertEqual(len(report["errors"]), 1)
+            self.assertIn("invalid.rph", report["errors"][0])
+            self.assertEqual({file["name"] for file in reopened.files.values()}, {"first.RPH", "last.rph"})
+            recording("new.rph", 3, 10, fixture(delta=5))
+            report = reopened.load_recording_folder("2026-11-03", "", str(folder))
+            self.assertEqual((report["matched"], report["added"]), (2, 1))
+            self.assertEqual(reopened.load_recording_folder("2026-12-01", "", str(folder))["matched"], 0)
+            with self.assertRaisesRegex(ValueError, "valid dates"):
+                reopened.load_recording_folder("2026-11-03", "2026-11-02", str(folder))
+            with self.assertRaisesRegex(ValueError, "valid dates"):
+                reopened.load_recording_folder("2026-02-30", "", str(folder))
+            with self.assertRaisesRegex(ValueError, "absolute folder path"):
+                session.save_recording_folder("relative/path")
+            session.save_recording_folder(str(root / "offline"))
+            with self.assertRaisesRegex(ValueError, "changed in another window"):
+                reopened.load_recording_folder("", "", str(folder))
+            with self.assertRaisesRegex(ValueError, "could not be opened"):
+                reopened.load_recording_folder("", "", str(root / "offline"))
+            session.save_recording_folder("")
+            self.assertEqual(reopened.recording_folder(), "")
+            (settings / "recording-folder.json").write_text("broken", encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "Original settings retained"):
+                reopened.save_recording_folder(str(folder))
+            self.assertEqual((settings / "recording-folder.json").read_text(encoding="utf-8"), "broken")
+
+    def test_configured_folder_routes_require_same_origin_json(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            folder = root / "recordings"
+            folder.mkdir()
+            (folder / "example.rph").write_bytes(fixture())
+            session = Session(root / "settings")
+            server, url = make_server(session)
+            thread = threading.Thread(target=server.serve_forever, daemon=True)
+            thread.start()
+            origin = url.rsplit("/", 2)[0]
+
+            def post(route, data, headers):
+                return urlopen(Request(url + route, data=json.dumps(data).encode(), headers=headers))
+
+            headers = {"Origin": origin, "Content-Type": "application/json"}
+            path = {"path": str(folder)}
+            dates = {"from": "", "through": "", **path}
+            try:
+                with post("save-recording-folder", path, headers) as response:
+                    self.assertEqual(json.load(response)["path"], str(folder))
+                for invalid in ({}, {"Origin": origin}, {**headers, "Origin": "https://example.org"}):
+                    with self.assertRaises(HTTPError) as error:
+                        post("load-recording-folder", dates, invalid)
+                    self.assertEqual(error.exception.code, 403)
+                self.assertFalse(session.files)
+                with urlopen(url + "state") as response:
+                    self.assertEqual(json.load(response)["recording_folder"], str(folder))
+                with post("load-recording-folder", dates, headers) as response:
+                    self.assertEqual(json.load(response)["added"], 1)
+            finally:
+                server.shutdown()
+                server.server_close()
+                thread.join()
 
     def test_sample_table_keeps_filter_pairing_and_recording_order(self):
         names = ("Drive", "Response", "Gate")

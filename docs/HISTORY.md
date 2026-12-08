@@ -116,6 +116,8 @@ EAF-11 adds filename search in the loaded recording list and bulk inclusion or e
 
 EAF-12 adds browser folder selection and inclusive local modification-date filtering for RPH recordings. Matched files load through the existing recording validation and deduplication.
 
+The EAF-12 follow-up adds a per-user saved path for local folders, mapped drives, and UNC shares. Selecting **Load matching files** checks the current contents using the same date rule.
+
 ## Chart presentation and image downloads in source — 2026-12-08
 
 EAF-14 adds saved grid and legend preferences and chart-only PNG or JPEG downloads at three resolutions.

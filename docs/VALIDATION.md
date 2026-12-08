@@ -45,6 +45,8 @@
 
 - Thirty Python tests and the Node cursor suite passed. Two private-recording tests skipped.
 - Edge testing against source and the extracted Windows package used generated recordings. It exercised the browser folder input, inclusive local-day boundaries over the Central daylight-saving transition, invalid and empty ranges, nested and non-RPH exclusion, and changing folders. A corrupt RPH was reported while the valid match loaded. The existing direct file picker also loaded a recording.
+- For the saved-folder follow-up, thirty-nine Python tests and the Node cursor suite passed. Two private-recording tests skipped. Tests covered per-user persistence, preserved damaged settings, stale paths across windows, and same-origin JSON requests. The UNC syntax check saved a placeholder path without contacting a share.
+- Edge against source and the freshly extracted Windows package verified that saving and restarting leave recordings unloaded until requested. The checks used generated local files and covered inclusive dates, detecting new files, deduplication, partial results, an unavailable folder, forgetting the path, and the one-time folder picker. Access to the site's network share and date parity with AMI Reporter remain unverified.
 
 ## GalEngTools release candidate — 2026-12-08
 
