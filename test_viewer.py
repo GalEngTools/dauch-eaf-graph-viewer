@@ -568,6 +568,46 @@ class ViewerTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "one signal"):
                 session.histogram({**view, "signals": [{"name": "Current1"}, {"name": "Current2"}]})
 
+    def test_three_signal_scatter_preserves_finite_filtered_triplets(self):
+        with tempfile.TemporaryDirectory() as folder:
+            session = Session(folder)
+            tags = ("Drive", "Response", "Heat", "Gate")
+            first = session.add("first.rph", sample_fixture(tags, [
+                (2, 10, 100, 1), (2, 30, 300, 1), (3, 90, 900, 0),
+                (1, 20, float("nan"), 1), (2, float("inf"), 400, 1), (float("nan"), 50, 500, 1),
+            ], [(1000 + i, 250) for i in range(6)]))
+            second = session.add("second.rph", sample_fixture(tags, [(1, 20, 200, 1)], [(2000, 0)]))
+            missing = session.add("missing.rph", sample_fixture(
+                ("Drive", "Response", "Gate"), [(1, 10, 1)], [(3000, 0)]))
+            view = {"files": [first["id"], second["id"], missing["id"]],
+                    "x_signal": "Drive", "y_signal": "Response", "third_signal": "Heat",
+                    "sample_filter": {"signal": "Gate", "operator": "ge", "threshold": 1}}
+
+            result = session.three_signal_scatter(view)
+            a, b = result["series"]
+            self.assertEqual((a["recording"], b["recording"]), ("first.rph", "second.rph"))
+            self.assertEqual(list(zip(a["x"], a["y"], a["third"])), [(2, 10, 100), (2, 30, 300)])
+            self.assertEqual(list(zip(b["x"], b["y"], b["third"])), [(1, 20, 200)])
+            self.assertEqual(a["samples"], [1, 2])
+            self.assertEqual(a["utc"], ["1970-01-01T00:16:40.250+00:00", "1970-01-01T00:16:41.250+00:00"])
+            self.assertEqual(result["missing"], ["missing.rph: Heat"])
+            for invalid in (None, "", "Drive"):
+                with self.subTest(third=invalid), self.assertRaisesRegex(ValueError, "three different recorded signals"):
+                    session.three_signal_scatter({**view, "third_signal": invalid})
+
+    def test_three_signal_scatter_bounds_eligible_points_without_reducing_them(self):
+        with tempfile.TemporaryDirectory() as folder:
+            session = Session(folder)
+            count = 25_001
+            recording = session.add("large.rph", sample_fixture(
+                ("X", "Y", "Third"), [(i, 2, 3) for i in range(count)], [(1000 + i, 0) for i in range(count)]))
+            view = {"files": [recording["id"]], "x_signal": "X", "y_signal": "Y", "third_signal": "Third"}
+            with self.assertRaisesRegex(ValueError, "25,000"):
+                session.three_signal_scatter(view)
+            result = session.three_signal_scatter({**view, "sample_filter": {"signal": "X", "operator": "gt", "threshold": 24_998}})
+            self.assertEqual(result["series"][0]["x"], [24_999, 25_000])
+            self.assertEqual(result["series"][0]["samples"], [25_000, 25_001])
+
     def test_four_y_axes_route_recorded_and_calculated_signals_and_roundtrip(self):
         with tempfile.TemporaryDirectory() as folder:
             session = Session(folder)

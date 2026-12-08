@@ -62,6 +62,10 @@ Recorded and calculated Y definitions may carry `label` and `unit` for chart and
 
 When the table is open, the plot request sets `include_statistics`. The engine reports one summary per returned trace after the sample filter and finite X/Y checks. It excludes gap placeholders and uses the original sample order for the final valid value. Mean and population standard deviation use the eligible samples for that trace. The engine scales the arithmetic to keep finite results for very large calculated values. The frontend renders the summary for the same plot request before any display zoom.
 
+## Three-signal scatter
+
+Three-signal scatter reuses the session recording selection and filter pipeline. It masks the three recorded columns together, preserves row provenance, and serializes at most 25,000 eligible triplets per request. The browser uses the same result shape for color-coded X–Y and 3D projection and discards responses for stale selections.
+
 ## Histograms
 
 The histogram uses the original eligible samples of one selected Y signal, evaluated with the same recording selection, X mapping and filter as the plot. Its common edges span the observed values across all selected recordings. Counts are computed per recording before any chart zoom. The browser requests compact bin counts only while the histogram panel is open and discards responses for stale selections.
@@ -118,6 +122,7 @@ All routes are relative to the random session URL. They are implementation detai
 | POST | `plot` | JSON settings and recording IDs. Returns traces, missing-tag notices and optional trace statistics. |
 | POST | `sample-preview` | JSON settings and recording IDs. Returns a bounded preview, eligible row count and missing-tag notices. |
 | POST | `histogram` | JSON settings for one selected Y signal, recording IDs, and optional bin count. Returns shared edges, per-recording counts and missing-tag notices. |
+| POST | `three-signal-scatter` | Three distinct recorded tags, recording IDs and an optional sample filter. Returns per-recording finite triplets, original sample numbers and UTC timestamps, and missing-tag notices. |
 | POST | `samples.csv` | Form field `selection` containing JSON settings and recording IDs. Returns a streamed CSV attachment. |
 | POST | `save` | Validated named view JSON. |
 | POST | `annotations`, `save-annotation`, `remove-annotation` | List, add or remove a chart-scoped saved point or measurement. |
