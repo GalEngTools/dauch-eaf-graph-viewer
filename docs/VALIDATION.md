@@ -6,6 +6,12 @@
 - Checked archive integrity, version, license and changelog entries, exclusions for recordings and local settings, and both ZIP checksums. The extracted engine loaded generated legacy and VisualKB recordings, returned both expected X–Y traces and linear fits, and served offline browser resources.
 - PowerShell rejected malformed versions and out-of-range numeric components. Manual Actions dispatch and artifact download are separate from the local build check. Updater installation and rollback remain separate acceptance checks.
 
+## EAF-25 RPH compatibility checks — 2026-12-08
+
+- Forty-eight Python tests and the Node cursor suite passed. Two older private-recording tests skipped. New assertions covered both header classifications, unchanged decoded readings and timestamps, and rejection without disturbing already loaded files.
+- The refreshed Windows package verifier passed generated legacy and VisualKB examples. Packaged Edge showed the recognized header on each filename, rendered a mixed overlay, and kept both valid recordings after rejecting an unrecognized file.
+- The packaged engine also passed all 644 signals on both axes, UTC timestamps, and truncated-file rejection for each of four local VisualKB recordings. Tests kept the original files local and untouched. Additional layouts still need examples.
+
 ## EAF-24 report PDFs — 2026-12-08
 
 - Forty-seven Python tests and the Node cursor suite passed. Two optional private-recording tests skipped. Heat summary and historical report regression checks passed against the freshly extracted Windows package.
@@ -255,3 +261,9 @@ Packaging smoke test passed with placeholder executables. Both archives contain 
 ## Combined sample filters (2026-12-08)
 
 The regression verifies inclusive bounds, elapsed minutes, AND conditions, per-file matches, chart gaps, statistics, CSV, and saved-view round trips. The Python suite passed 29 tests with two private-fixture skips. Node cursor and inline JavaScript syntax checks passed.
+
+## EAF-27 packaged settings recovery — 2026-12-08
+
+The recovery check passed with a freshly built and extracted Windows ZIP. It used generated RPH files, a temporary engine session and an isolated settings directory. The engine kept a valid recording and its plot after rejecting a truncated upload, accepted a later valid upload, preserved unreadable view, annotation and folder settings byte for byte, and reopened those settings after restoration from a copied backup. Forty-seven Python tests and the Node cursor suite passed. Two optional private-recording tests skipped.
+
+This run exercised the packaged engine on the development host. The [acceptance plan](OPERATIONS.md#eaf-27-acceptance-checks) tracks native mixed-file batches, clean Windows and browser coverage, installer rollback and operator sign-off.

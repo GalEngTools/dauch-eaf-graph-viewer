@@ -46,6 +46,14 @@ Starting with v1.0.1, packaging refreshes the Windows ZIP's local `README.md` fr
 
 ## Test the actual package
 
+To check one or more local recordings with either known RPH header, pass `--recording` once per file:
+
+```powershell
+.\.venv\Scripts\python.exe verify_graph_package.py '.\outputs\graph-extracted-release\Dauch EAF Graph Viewer\engine\EAFGraphEngine.exe' --recording 'D:\Private Recordings\example.rph'
+```
+
+The check compares the packaged engine's header classification, UTC times, gaps and every signal on both X and Y with the source reader. It verifies a truncated upload is rejected and leaves the supplied file untouched. Keep private examples out of Git and the ZIPs.
+
 With the private `Hoeganaes23217.rph` fixture available:
 
 ```powershell

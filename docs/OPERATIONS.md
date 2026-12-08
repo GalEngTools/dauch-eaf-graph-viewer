@@ -51,3 +51,20 @@ The service does not maintain a persistent activity log. For startup diagnostics
 First note the exact viewer release and error text. Record the producer version if available. Try one previously accepted recording in the same extracted viewer to distinguish an input-specific failure from a launcher or engine problem. Keep the rejected file unchanged in an approved private location.
 
 The viewer validates the binary layout before plotting. If only the newer file fails, use the error and a privately available sample to compare its header, counts, row widths, timestamp layout and footer with the [implemented format](ARCHITECTURE.md#observed-rph-layout). Confirm the format against an independent export or vendor reference before broadening the reader. The [published v1.1.0 Windows ZIP](https://github.com/TheIlluminate92/dauch-eaf-graph-viewer/releases/tag/v1.1.0) is the verified build for this comparison.
+
+## EAF-27 acceptance checks
+
+Start with the freshly extracted Windows ZIP. From the repository checkout, run the packaged-engine check with the development Python:
+
+```powershell
+.\.venv\Scripts\python.exe verify_graph_recovery.py '.\outputs\graph-extracted-release\Dauch EAF Graph Viewer\engine\EAFGraphEngine.exe'
+```
+
+The check uses generated recordings and a temporary settings folder. It loads a valid file, rejects a truncated file while keeping the original plot available, and loads another valid file. It verifies that views, annotations and the saved folder survive a restart. It then checks that the engine preserves unreadable JSON byte for byte, and that copying back the saved settings restores the same view, annotation and recording folder. The check reopens the recordings from the saved folder because the recording data lives outside the JSON settings.
+
+| Remaining check | Evidence to record |
+| --- | --- |
+| Native launcher mixed-file batch | Drop valid, corrupt, and valid generated files together. Confirm both good recordings become available, the failed filename is reported, and the file picker stays usable. The engine check sends uploads individually. |
+| Clean Windows and browser coverage | Start with a clean Windows profile on the team's supported Windows build. Extract the ZIP and exercise load, compare, save, reopen and export in Edge and any other browser the team supports. Record the actual OS/browser versions and each result. |
+| Installer rollback | Use two versioned packages and isolated settings on a disposable test system. Check failed verification or a blocked installation leaves the prior version runnable, and confirm a successful update and a rollback preserve the corresponding settings. |
+| Operator acceptance | Have Erik and Sergio repeat the recording and report workflow with an approved site recording. Record the app version, expected and actual results, and any reproducible failure. |

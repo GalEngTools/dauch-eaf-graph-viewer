@@ -63,9 +63,9 @@ The [shared comparison discussion](https://chatgpt.com/share/6b1819d0-bdb0-83ea-
 | EAF-22 | Individual heat summary reports | Implemented in source | Review one recording's original UTC range, duration, sample count and gaps alongside selected-signal statistics and the active selection scope. |
 | EAF-23 | Historical trend reports | Implemented in source | Compare daily or monthly counts and selected-signal statistics across loaded recordings grouped by first-sample UTC date. |
 | EAF-24 | PDF report exports | Implemented in source | Save heat summaries and historical trend tables through the browser's PDF destination. Exports include recording or date scope, active sample filters, and warnings. |
-| EAF-25 | Additional RPH format compatibility | Partial | VisualKB header support shipped in v1.3.0 and passed package checks with generated files and four real recordings. Broader format compatibility remains open. |
+| EAF-25 | Additional RPH format compatibility | Partial | The viewer identifies legacy and VisualKB headers, and the Windows package verifier accepts local examples of either. VisualKB shipped in v1.3.0. A representative file is needed for each additional header or sample layout. |
 | EAF-26 | Application versioning and update notifications | Partial | The launcher displays its version and opens the private release page for signed-in downloads. A manual Actions workflow builds and tests versioned Windows/source ZIPs and SHA-256 checksums from main. Automatic installation and rollback acceptance remain open. |
-| EAF-27 | Reliability and compatibility improvements | Partial | The release documents several fixes and checks. End-user acceptance, a clean-machine/browser matrix and recovery acceptance remain open. See [current handoff](HANDOFF.md#open-work-and-owners). |
+| EAF-27 | Reliability and compatibility improvements | Partial | The packaged engine check covers corrupt uploads, preservation of damaged settings and restoration from backup. Native launcher batch handling, clean Windows and browser environments, installer rollback and operator acceptance remain open. See the [acceptance plan](OPERATIONS.md#eaf-27-acceptance-checks). |
 
 ## Finalization
 

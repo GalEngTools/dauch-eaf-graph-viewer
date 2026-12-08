@@ -648,7 +648,7 @@ class Session:
         return {"id": key, "name": f["name"], "signals": r.names,
                 "rows": len(r.seconds), "minutes": (r.seconds[-1] - r.seconds[0]) / 60,
                 "start": datetime.fromtimestamp(r.seconds[0], timezone.utc).isoformat(),
-                "gaps": r.gaps, "nonfinite": int(np.sum(~np.isfinite(r.values)))}
+                "gaps": r.gaps, "nonfinite": int(np.sum(~np.isfinite(r.values))), "rph_layout": r.layout}
 
     def save(self, view):
         view = validate_view(view)

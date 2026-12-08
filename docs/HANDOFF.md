@@ -38,6 +38,8 @@ EAF-23 adds [daily and monthly historical reports](USER_GUIDE.md#compare-daily-o
 
 EAF-24 adds [PDF export](USER_GUIDE.md#save-a-report-as-pdf) for the heat summary and historical trend table through the browser's print destination.
 
+EAF-25 makes the recognized RPH header visible in the recording tooltip and adds [a packaged compatibility check](DEVELOPMENT.md#test-the-actual-package) for supplied legacy or VisualKB recordings. Additional layouts still need representative examples.
+
 ## Current implementation — v1.1.0
 
 Sergio clarified that X must be a chosen recorded variable and Y another variable. v1.1.0 adds that workflow: the sidebar X button or X signal dropdown selects one horizontal tag; checkboxes select Y variables with Y-L/Y-R scales. Views persist the X tag, tooltips retain sample timestamps, and pins label the chosen variable. Pairing is within each file and sample, without sorting or interpolation.
@@ -65,7 +67,7 @@ Use [the Sergio walkthrough](USER_GUIDE.md#walkthrough-sergios-first-comparison)
 | Sergio's end-user acceptance | Erik/Sergio: confirm real workflow and report exact release, symptoms and expected behavior. |
 | Clean-machine installation and broader Windows/browser support | Implementation owner: test a defined target and record exact environment. Current evidence covers the documented build machine. |
 | Code signing | Erik and implementation owner: decide distribution needs; signing is not established. |
-| Restore/rollback acceptance | Implementation owner: demonstrate view recovery and application rollback in isolated settings; current recovery instructions are procedures, not a completed restore receipt. |
+| Restore/rollback acceptance | Implementation owner: use the [packaged settings recovery check](OPERATIONS.md#eaf-27-acceptance-checks). The engine restored views, annotations and the saved folder from backup. Native batch loading, clean-machine compatibility, installer rollback and operator acceptance still need evidence. |
 | Additional RPH formats, units/scaling | Implementation owner with site/vendor evidence: validate formats and meanings before broadening claims. |
 | Future release packaging | Implementation owner: preserve notices, review the explicit root documentation list and exclude private fixtures; bind tests/hashes to the new revision. |
 

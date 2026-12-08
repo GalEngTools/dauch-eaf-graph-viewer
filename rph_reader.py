@@ -1,4 +1,4 @@
-"""Read the binary RPH layout observed in the supplied Hoeganaes export.
+"""Read the legacy and VisualKB headers of the observed binary RPH layout.
 
 RPH is not a renamed CSV. Validate every boundary before interpreting samples;
 unknown layouts fail explicitly instead of producing plausible-looking charts.
@@ -15,13 +15,15 @@ class Recording:
     values: np.ndarray
     seconds: np.ndarray
     gaps: int
+    layout: str
 
 
 def read_rph(raw: bytes) -> Recording:
-    if len(raw) < 27 or raw[:4] != b"\x81\x07\x0f\x2c":
-        raise ValueError("Unrecognized RPH format. This reader supports the supplied Hoeganaes layout.")
+    if raw[:4] != b"\x81\x07\x0f\x2c":
+        raise ValueError("Unrecognized file signature. The supported RPH headers are legacy and VisualKB.")
     # Some recordings place a length-prefixed VisualKB marker before the count.
-    count_offset = 29 if raw[20:29] == b"\x08VisualKB" else 21
+    visualkb = raw[20:29] == b"\x08VisualKB"
+    count_offset = 29 if visualkb else 21
     if len(raw) < count_offset + 2:
         raise ValueError("RPH signal count is truncated.")
     columns = struct.unpack_from("<H", raw, count_offset)[0]
@@ -66,4 +68,5 @@ def read_rph(raw: bytes) -> Recording:
     seconds = stamps["s"].astype(float) + stamps["ms"] / 1000
     if np.any(np.diff(seconds) <= 0):
         raise ValueError("RPH timestamps are duplicated or out of order.")
-    return Recording(names, values, seconds, int(np.sum(np.diff(seconds) > 5)))
+    return Recording(names, values, seconds, int(np.sum(np.diff(seconds) > 5)),
+                     "visualkb" if visualkb else "legacy")

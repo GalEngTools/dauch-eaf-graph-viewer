@@ -30,6 +30,8 @@ On 2026-12-08, EAF-23 added historical reports for one signal across loaded reco
 
 On 2026-12-08, EAF-24 added print-ready heat summaries and historical trend tables that the browser can save as PDF.
 
+On 2026-12-08, EAF-25 exposed the recognized legacy or VisualKB RPH header and extended the Windows package verifier to use local examples of either.
+
 ## Current handoff
 
 The primary product is the Windows RPH viewer. The entry point is `EAFGraphViewer.cs`; its service is `graph_viewer.py`. See DEVELOPMENT for source/build/test instructions and VALIDATION for the completed evidence. Runtime data remains local, saved views use the per-user application directory, and pins are session-only overlays.
@@ -141,3 +143,7 @@ EAF-14 adds saved grid and legend preferences and chart-only PNG or JPEG downloa
 ## Reusable Windows release build — 2026-12-08
 
 EAF-26 adds a manual GitHub Actions build for versioned Windows and source ZIPs. It tests the selected main revision with generated recordings and records the commit and SHA-256 checksums before making the assets available for review.
+
+## Packaged settings recovery check — 2026-12-08
+
+EAF-27 adds an isolated check that exercises the packaged engine through corrupt recording rejection, settings preservation and restoration from copied backups.
