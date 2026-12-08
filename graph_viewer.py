@@ -1,7 +1,7 @@
 """Local-only graph viewer service. The Windows launcher owns its lifetime.
 
 The browser supplies file bytes; the service keeps readings in memory and saves
-only named view settings to disk. A random URL protects each local session.
+named views and chart annotations to disk. A random URL protects each local session.
 """
 import argparse
 from contextlib import contextmanager
@@ -15,6 +15,7 @@ import json
 from math import fsum
 import os
 from pathlib import Path
+import re
 import secrets
 import sys
 import threading
@@ -31,6 +32,7 @@ MAX_FILE = 128 * 1024 * 1024
 MAX_SESSION = 512 * 1024 * 1024
 Y_AXIS_IDS = {"left": "y", "right": "y2", "left2": "y3", "right2": "y4"}
 MAX_SETTINGS = 2 * 1024 * 1024
+MAX_ANNOTATIONS = 300
 SAMPLE_PREVIEW_LIMIT = 100
 SAMPLE_FIELDS = ("recording", "recording_id", "sample", "utc", "elapsed_minutes",
                  "x_signal", "x_value", "signal", "kind", "value")
@@ -69,6 +71,54 @@ def views_lock(folder):
 
 def is_finite_number(value):
     return type(value) in (int, float) and -sys.float_info.max <= value <= sys.float_info.max
+
+
+def replace_settings(path, values, limit=None):
+    serialized = json.dumps(values, indent=2, allow_nan=False)
+    if limit is not None and len(serialized) > limit:
+        raise ValueError("Saved annotations exceed the storage limit. Remove an item before adding another.")
+    temp = path.with_name(f"{path.stem}-{secrets.token_hex(8)}.tmp")
+    try:
+        temp.write_text(serialized, encoding="utf-8", newline="\n")
+        os.replace(temp, path)
+    finally:
+        temp.unlink(missing_ok=True)
+
+
+def validate_annotation(entry):
+    if not isinstance(entry, dict):
+        raise ValueError("Invalid annotation.")
+    label = entry.get("label")
+    if not isinstance(label, str) or not 1 <= len(label.strip()) <= 120 or label.splitlines() != [label]:
+        raise ValueError("Enter an annotation name on one line, up to 120 characters.")
+    try:
+        label.encode("utf-8")
+    except UnicodeEncodeError as exc:
+        raise ValueError("The annotation name must be valid Unicode.") from exc
+    points = entry.get("points")
+    if not isinstance(points, list) or not 1 <= len(points) <= 2:
+        raise ValueError("Choose one pin for an annotation or two pins for a measurement.")
+    clean = []
+    for point in points:
+        if not isinstance(point, dict):
+            raise ValueError("Invalid annotation point.")
+        x, anchor, kind, x_label = (point.get(key) for key in ("x", "anchor", "type", "xLabel"))
+        if (not is_finite_number(x) or not isinstance(anchor, str) or anchor not in Y_AXIS_IDS or
+                kind not in ("linear", "date", "signal", "aligned") or
+                not isinstance(x_label, str) or len(x_label) > 255 or
+                (kind == "date" and abs(x) > 8_640_000_000_000_000)):
+            raise ValueError("Invalid annotation coordinates.")
+        y = {axis: point.get(axis) for axis in Y_AXIS_IDS if point.get(axis) is not None}
+        if anchor not in y or not all(is_finite_number(value) for value in y.values()):
+            raise ValueError("Invalid annotation coordinates.")
+        clean.append({"x": x, **y, "anchor": anchor, "type": kind, "xLabel": x_label})
+    if len(clean) == 2:
+        first, last = clean
+        common = ["x", *(axis for axis in Y_AXIS_IDS if axis in first and axis in last)]
+        if (first["type"] != last["type"] or first["xLabel"] != last["xLabel"] or
+                not all(is_finite_number(last[axis] - first[axis]) for axis in common)):
+            raise ValueError("Choose comparable pin coordinates for the measurement.")
+    return {"label": label.strip(), "points": clean}
 
 
 def validate_filter_condition(rule):
@@ -442,14 +492,72 @@ class Session:
             # Re-read under the shared lock so another window's saves survive.
             updated = self.read_views()
             updated[view["name"]] = view
-            temp = self.path / ("views-" + secrets.token_hex(8) + ".tmp")
-            try:
-                temp.write_text(json.dumps(list(updated.values()), indent=2), encoding="utf-8")
-                os.replace(temp, self.path / "views.json")
-            finally:
-                temp.unlink(missing_ok=True)
+            replace_settings(self.path / "views.json", list(updated.values()))
             self.views = updated
         return view
+
+    def annotation_scope(self, context):
+        if not isinstance(context, str) or len(context) > MAX_SETTINGS:
+            raise ValueError("Invalid annotation chart context.")
+        chart = json.loads(context)
+        if (not isinstance(chart, list) or len(chart) < 6 or
+                not isinstance(chart[0], list) or
+                not all(isinstance(key, str) and re.fullmatch(r"[a-f0-9]{24}", key) for key in chart[0])):
+            raise ValueError("Choose recordings before saving annotations.")
+        if not chart[0] or not all(key in self.files for key in chart[0]):
+            return None
+        chart[0] = sorted(set(chart[0]))
+        canonical = json.dumps(chart, sort_keys=True, allow_nan=False)
+        return hashlib.sha256(canonical.encode("ascii")).hexdigest()
+
+    def read_annotations(self):
+        saved = self.path / "annotations.json"
+        if not saved.exists():
+            return []
+        try:
+            if saved.stat().st_size > MAX_SETTINGS:
+                raise ValueError("Annotation file exceeds size limit.")
+            rows = json.loads(saved.read_text(encoding="utf-8"))
+            if not isinstance(rows, list) or len(rows) > MAX_ANNOTATIONS:
+                raise ValueError("Invalid annotations list.")
+            clean = [{"id": row["id"], "scope": row["scope"], **validate_annotation(row)} for row in rows]
+            ids = {row["id"] for row in clean}
+            if (len(ids) != len(clean) or any(not re.fullmatch(r"[a-f0-9]{32}", row["id"]) or
+                    not re.fullmatch(r"[a-f0-9]{64}", row["scope"]) for row in clean)):
+                raise ValueError("Invalid saved annotation identity.")
+            return clean
+        except (ValueError, TypeError, OSError, KeyError, AttributeError, RecursionError) as exc:
+            raise ValueError("Annotations could not be read. Original settings retained; fix or move annotations.json.") from exc
+
+    def list_annotations(self, context):
+        with self.lock, views_lock(self.path):
+            scope = self.annotation_scope(context)
+            if scope is None:
+                return []
+            return [{key: value for key, value in row.items() if key != "scope"}
+                    for row in self.read_annotations() if row["scope"] == scope]
+
+    def save_annotation(self, request):
+        annotation = {"id": secrets.token_hex(16), **validate_annotation(request)}
+        with self.lock, views_lock(self.path):
+            scope = self.annotation_scope(request.get("context"))
+            if scope is None:
+                raise ValueError("The annotation recordings are no longer loaded.")
+            rows = self.read_annotations()
+            if len(rows) >= MAX_ANNOTATIONS:
+                raise ValueError("300 annotations saved. Remove a saved item before adding another.")
+            rows.append({**annotation, "scope": scope})
+            replace_settings(self.path / "annotations.json", rows, MAX_SETTINGS)
+        return annotation
+
+    def remove_annotation(self, request):
+        with self.lock, views_lock(self.path):
+            scope = self.annotation_scope(request["context"])
+            rows = self.read_annotations()
+            kept = [row for row in rows if (row["scope"], row["id"]) != (scope, request["id"])]
+            if len(kept) != len(rows):
+                replace_settings(self.path / "annotations.json", kept)
+        return {"ok": True}
 
     def sample_query(self, request):
         if not isinstance(request, dict):
@@ -635,13 +743,19 @@ def make_server(session, port=0):
                     self.send(session.sample_preview(data))
                 elif route == "save":
                     self.send(session.save(data))
+                elif route == "annotations":
+                    self.send(session.list_annotations(data["context"]))
+                elif route == "save-annotation":
+                    self.send(session.save_annotation(data))
+                elif route == "remove-annotation":
+                    self.send(session.remove_annotation(data))
                 elif route == "remove":
                     with session.lock:
                         session.files.pop(data["id"], None)
                     self.send({"ok": True})
                 else:
                     self.send({"error": "Not found"}, 404)
-            except (ValueError, KeyError, TypeError, OSError) as exc:
+            except (ValueError, KeyError, TypeError, OSError, RecursionError) as exc:
                 self.send({"error": str(exc)}, 400)
 
         do_GET = handle_request

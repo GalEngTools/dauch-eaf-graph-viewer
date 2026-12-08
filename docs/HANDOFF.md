@@ -47,7 +47,7 @@ Use [the Sergio walkthrough](USER_GUIDE.md#walkthrough-sergios-first-comparison)
 | Additional RPH formats, units/scaling | Implementation owner with site/vendor evidence: validate formats and meanings before broadening claims. |
 | Future release packaging | Implementation owner: preserve notices, review the explicit root documentation list and exclude private fixtures; bind tests/hashes to the new revision. |
 
-Persisted annotations, pins in PNG exports and process-event heat alignment are proposals only. Preserve the existing session-only coordinate semantics until separately changed.
+Saved annotations and measurements preserve distinct cursor coordinates in the local settings folder. Pins in PNG exports and process-event heat alignment remain follow-up items.
 
 ## Continue safely
 

@@ -5,6 +5,11 @@
 - Thirty-one Python tests and the Node cursor suite passed. Two private-recording tests skipped. Generated recordings covered first rising and falling crossings, missing tags, invalid crossings through gaps and nonfinite samples, filtering, exports and saved-rule reload.
 - Edge against the extracted Windows package verified two aligned recordings with different event times, original UTC and sample values, aligned preview, saved-rule restoration, clearing the rule and switching to UTC.
 
+## EAF-10 annotations and measurements — 2026-12-08
+
+- Thirty-two Python tests passed and two private-recording tests skipped. The added source checks covered matching context after reopening recording contents in reverse order, distinct aligned context, two writer sessions, scoped removal, invalid inputs, and preserving damaged settings. The Node cursor suite covered signed UTC, elapsed and X–Y deltas including differing Y scales.
+- A generated recording in the freshly packaged Windows build passed an Edge smoke check for saving a named point and a measurement, restoring exact pins, switching X mode and hiding the saved items, returning them in a new engine session, and removing a saved point.
+
 ## EAF-08 synchronized charts — 2026-12-08
 
 - Thirty Python tests and the Node cursor suite passed. Two private-recording tests skipped. The new source check covers the default for older views, save/reload, invalid options and unchanged plot data.
