@@ -48,6 +48,10 @@ The viewer gained an optional per-sample threshold rule on a recorded tag. Time 
 
 Added arithmetic formulas on recorded tags. The engine computes each trace by sample and recording, preserves missing values and gaps, and stores the formula in the saved view.
 
+## Signal statistics in source — 2026-12-08
+
+Added an on-demand chart table for sample count, minimum, maximum, mean, population standard deviation and final valid value. The table respects sample filtering and reports each trace independently in recording order.
+
 ## AMI Reporter comparison and follow-up
 
 A later project discussion compared the viewer with an AMI Reporter archive described as a compiled Windows program, a DLL and a manual. The comparison identified overlapping RPH trend and X–Y plotting workflows and reusable configurations. It proposed adding several analysis and reporting capabilities. The archive and screenshots were unavailable for independent review, so the product comparison is based on the discussion summary.

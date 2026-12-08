@@ -183,6 +183,81 @@ class ViewerTests(unittest.TestCase):
                 {"name": " Same ", "formula": "Current2"},
             ]})
 
+    def test_statistics_follow_filtered_traces_by_recording_and_signal(self):
+        with tempfile.TemporaryDirectory() as folder:
+            session = Session(folder)
+            first = session.add("first.rph", fixture())
+            second = session.add("second.rph", fixture(delta=100))
+            view = {
+                "files": [first["id"], second["id"]],
+                "signals": [{"name": "Current2"}],
+                "calculated_signals": [{"name": "Ratio", "formula": "Current2 / Current1"}],
+                "sample_filter": {"signal": "Current1", "operator": "gt", "threshold": 0},
+            }
+
+            self.assertNotIn("statistics", session.data(view))
+            result = session.data({**view, "include_statistics": True})
+            rows = result.get("statistics", [])
+            self.assertEqual([(row["recording"], row["signal"]) for row in rows], [
+                ("first.rph", "Current2"), ("first.rph", "Ratio (calculated)"),
+                ("second.rph", "Current2"), ("second.rph", "Ratio (calculated)"),
+            ])
+            first_raw, first_calculated, second_raw, _ = rows
+            self.assertEqual(first_raw["count"], 2)
+            self.assertEqual((first_raw["min"], first_raw["max"], first_raw["final"]), (2, 3, 3))
+            self.assertAlmostEqual(first_raw["mean"], 2.5)
+            self.assertAlmostEqual(first_raw["stddev"], 0.5)
+            self.assertEqual(first_calculated["count"], 2)
+            self.assertEqual(first_calculated["final"], 1.5)
+            self.assertAlmostEqual(first_calculated["mean"], 1.75)
+            self.assertAlmostEqual(first_calculated["stddev"], 0.25)
+            self.assertEqual(second_raw["count"], 3)
+            self.assertAlmostEqual(second_raw["mean"], 102)
+            self.assertAlmostEqual(second_raw["stddev"], (2 / 3) ** 0.5)
+
+    def test_statistics_preserve_recorded_order_and_skip_invalid_xy_samples(self):
+        raw = bytearray(fixture(("Drive", "Response")))
+        start = 23 + sum(1 + len(name) for name in ("Drive", "Response")) + 4
+        for row, (x, y) in enumerate(((9, 8), (float("nan"), 100), (1, 4))):
+            struct.pack_into("<ff", raw, start + row * 10 + 2, x, y)
+        with tempfile.TemporaryDirectory() as folder:
+            session = Session(folder)
+            recording = session.add("drive.rph", bytes(raw))
+            view = {
+                "files": [recording["id"]], "x": "signal", "x_signal": "Drive",
+                "signals": [{"name": "Response"}], "include_statistics": True,
+                "calculated_signals": [{"name": "Undefined", "formula": "1 / 0"}],
+            }
+            rows = session.data(view).get("statistics", [])
+            self.assertEqual(len(rows), 2)
+            self.assertEqual(rows[0]["count"], 2)
+            self.assertEqual(rows[0]["min"], 4)
+            self.assertEqual(rows[0]["max"], 8)
+            self.assertEqual(rows[0]["final"], 4)
+            self.assertEqual(rows[1]["count"], 0)
+            self.assertTrue(all(rows[1][key] is None for key in ("min", "max", "mean", "stddev", "final")))
+
+    def test_statistics_are_finite_for_large_calculated_values(self):
+        with tempfile.TemporaryDirectory() as folder:
+            session = Session(folder)
+            recording = session.add("first.rph", fixture())
+            view = {
+                "files": [recording["id"]], "signals": [], "include_statistics": True,
+                "calculated_signals": [
+                    {"name": "Large range", "formula": "(Current1 - 1) * 1e308"},
+                    {"name": "Large constant", "formula": "1e308"},
+                    {"name": "Mixed magnitudes", "formula": "1 + 1e16 * (1 - Current1)"},
+                ],
+            }
+            result = session.data(view)
+            self.assertEqual(len(result.get("statistics", [])), 3)
+            varying, constant, mixed = result["statistics"]
+            json.dumps(result, allow_nan=False)
+            self.assertEqual((varying["min"], varying["max"], varying["mean"]), (-1e308, 1e308, 0))
+            self.assertAlmostEqual(varying["stddev"] / 1e308, (2 / 3) ** 0.5)
+            self.assertEqual((constant["mean"], constant["stddev"]), (1e308, 0))
+            self.assertAlmostEqual(mixed["mean"], 1 / 3)
+
     def test_missing_signal_and_view_roundtrip(self):
         with tempfile.TemporaryDirectory() as d:
             s=Session(d);a=s.add('first.rph',fixture())

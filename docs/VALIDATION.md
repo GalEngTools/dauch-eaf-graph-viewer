@@ -1,5 +1,12 @@
 # Validation and bug hunt — 2026-11-13
 
+## EAF-03 signal statistics — 2026-12-08
+
+- Seventeen Python tests passed. Two private-recording tests skipped. New checks cover filtered recorded and calculated signals, missing X/Y, the last valid value in recording order, and stable arithmetic for large and mixed-magnitude samples. The JavaScript cursor tests and inline syntax passed.
+- The fresh Windows ZIP extraction served frontend bytes matching source. Its engine passed HTTP checks for optional statistics, filtered X–Y overlays, calculated signals and a mixed-magnitude mean.
+- Browser checks on the extracted package covered opening and collapsing the table, filter refresh, calculated rows, X–Y, stable results through zoom, and a no-match filter. At 1280 × 720 the main pane scrolls with the statistics open and the chart retains plotting space.
+- These checks used generated recordings and a local build. The published Windows release remains v1.1.0.
+
 ## EAF-02 calculated variables — 2026-12-08
 
 - Fourteen Python tests passed. Two private-recording tests skipped. New coverage includes same-sample formula alignment, filter exclusions, nonfinite operands and intermediate results, missing inputs, invalid formulas and saved-view reload. The JavaScript cursor suite and inline script syntax passed.
