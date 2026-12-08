@@ -1,5 +1,10 @@
 # Validation and bug hunt — 2026-11-13
 
+## EAF-13 saved-view organization — 2026-12-08
+
+- Thirty-four Python tests and the Node cursor suite passed. Two private-recording tests skipped. Source checks covered legacy defaults, group validation, saving and reopening a group, and moving an existing view by name.
+- Edge against the extracted Windows package verified case-insensitive search, alphabetical choices, no matching views, export/import, moving a view between groups and reopening it. The existing one-chart smoke checks also passed.
+
 ## EAF-09 event alignment — 2026-12-08
 
 - Thirty-one Python tests and the Node cursor suite passed. Two private-recording tests skipped. Generated recordings covered first rising and falling crossings, missing tags, invalid crossings through gaps and nonfinite samples, filtering, exports and saved-rule reload.

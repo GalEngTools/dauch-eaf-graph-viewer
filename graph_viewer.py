@@ -269,6 +269,14 @@ def validate_view(view):
         raise ValueError("Give the view a name.")
     if len(view["name"]) > 100:
         raise ValueError("View names may contain at most 100 characters.")
+    group = view.get("group", "")
+    if (not isinstance(group, str) or len(group) > 60 or
+            any(ord(char) < 32 or char in "\x7f\x85\u2028\u2029" for char in group)):
+        raise ValueError("Use a single-line saved-view group name of at most 60 characters.")
+    try:
+        group.encode("utf-8")
+    except UnicodeEncodeError as exc:
+        raise ValueError("The saved-view group must be valid Unicode.") from exc
     signals = validate_signals(view.get("signals"))
     calculated = validate_signals(view.get("calculated_signals", []), calculated=True)
     # Older saved views have no width setting and inherit the finer default.
@@ -288,7 +296,7 @@ def validate_view(view):
     x_signal = view.get("x_signal", "") if x_mode == "signal" else ""
     if x_mode == "signal" and (not isinstance(x_signal, str) or not 1 <= len(x_signal) <= 255 or not x_signal.strip()):
         raise ValueError("Choose a recorded signal for the X axis.")
-    return {"name": view["name"].strip(), "signals": signals, "calculated_signals": calculated,
+    return {"name": view["name"].strip(), "group": group.strip(), "signals": signals, "calculated_signals": calculated,
             "width": width, "chart": chart, "chart_layout": view.get("chart_layout", "single"),
             "mode": "overlay" if view.get("mode") == "overlay" else "individual",
             "x": x_mode, "x_signal": x_signal,

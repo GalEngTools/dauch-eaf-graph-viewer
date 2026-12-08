@@ -93,7 +93,12 @@ main:has(#alignmentControls[open]:not([hidden])) #graphCard:not(.stacked){min-he
 <div id="annotationStatus" class="muted" role="status"></div><ul id="annotationList"></ul>
 </details>
 <h2>Standard views</h2><div id="presets"></div>
-<h2>My saved views</h2><div class="row"><select id="saved" class="wide"><option value="">Choose a saved view…</option></select></div><div class="row" style="margin-top:8px"><input id="viewname" placeholder="Name this view" maxlength="100"><button id="save">Save</button></div><div class="row" style="margin-top:8px"><button id="export">Export view</button><button id="import">Import view</button><input id="importInput" type="file" accept=".json" hidden></div>
+<h2>My saved views</h2>
+<input id="viewSearch" class="wide" type="search" aria-label="Search saved views" placeholder="Search views or groups…" style="margin-bottom:6px">
+<select id="saved" class="wide" aria-label="Choose a saved view"><option value="">Choose a saved view…</option></select>
+<div class="row" style="margin-top:8px"><input id="viewname" aria-label="View name" placeholder="Name this view" maxlength="100"><button id="save">Save</button></div>
+<input id="viewGroup" class="wide" aria-label="View group" placeholder="Group (optional)" maxlength="60" style="margin-top:6px">
+<div class="row" style="margin-top:8px"><button id="export">Export view</button><button id="import">Import view</button><input id="importInput" type="file" accept=".json" hidden></div>
 <h2 id="signalTitle">All signals</h2><div class="muted">Check variables for Y · click X for the horizontal variable.</div><input id="search" class="wide" type="search" placeholder="Find a signal…"><div id="signalList" class="signals"></div><h2>Selected Y signals</h2><div class="muted">Y-L and Y-R are the inner scales. Y-L2 and Y-R2 are the outer scales.</div><div id="selected"></div><button id="clear">Clear Y selection</button>
 <details id="calculationEditor">
 <summary>Calculated signals</summary>
@@ -204,7 +209,7 @@ async function api(route,body,raw=false){const r=await fetch(route,body===undefi
 function settings(){
  const signals=selected.filter(s=>!s.formula).map(s=>({...s}));
  const calculated_signals=selected.filter(s=>s.formula).map(s=>({...s}));
- return {name:$('viewname').value.trim()||activeName||'My view',signals,calculated_signals,
+ return {name:$('viewname').value.trim()||activeName||'My view',group:$('viewGroup').value.trim(),signals,calculated_signals,
   mode:$('mode').value,x:$('x').value,x_signal:$('x').value==='signal'?xSignal:'',
   lines:$('lines').value,width:Number($('width').value),chart:$('chart').value,chart_layout:$('chartLayout').value,
   sample_filter:sampleFilter,alignment,axes:axisSettings};
@@ -215,7 +220,27 @@ function viewFiles(view){
 function guard(action){return async(...args)=>{try{await action(...args);}catch(e){message(e.message);}};}
 async function refresh(){state=await api('state');if(!state.files.some(f=>f.id===current))current=state.files[0]?.id||null;renderFiles();renderSignals();renderSaved();renderPresets();if(state.warning)message(state.warning);}
 function renderPresets(){$('presets').replaceChildren();state.presets.forEach(v=>{const b=el('button',v.name,'preset'+(activeName===v.name?' active':''));b.onclick=()=>apply(v);$('presets').append(b);});}
-function renderSaved(){const old=$('saved').value;$('saved').replaceChildren(new Option('Choose a saved view…',''));state.views.forEach((v,i)=>$('saved').add(new Option(v.name,String(i))));$('saved').value=old;}
+function renderSaved(selectedName){
+ const picker=$('saved'),query=$('viewSearch').value.trim().toLowerCase();
+ if(selectedName===undefined)selectedName=picker.value?picker.selectedOptions[0].text:'';
+ const groups=new Map();
+ state.views.forEach((view,index)=>{
+  const group=view.group||'';
+  const label=group||'Ungrouped';
+  if(!view.name.toLowerCase().includes(query)&&!label.toLowerCase().includes(query))return;
+  if(!groups.has(group))groups.set(group,[]);
+  groups.get(group).push({view,index});
+ });
+ picker.replaceChildren(new Option(groups.size?'Choose a saved view…':state.views.length?'No matching views':'No saved views',''));
+ for(const group of [...groups.keys()].sort((a,b)=>a.localeCompare(b))){
+  const section=el('optgroup');
+  section.label=group||'Ungrouped';
+  for(const {view,index} of groups.get(group).sort((a,b)=>a.view.name.localeCompare(b.view.name))){
+   section.append(new Option(view.name,String(index),false,view.name===selectedName));
+  }
+  picker.append(section);
+ }
+}
 function matchingRecordings(){
  const query=$('recordingSearch').value.trim().toLowerCase();
  return state.files.filter(f=>f.name.toLowerCase().includes(query));
@@ -619,7 +644,7 @@ function axisLayout(settings,clock=false){
 }
 function updatePlotControls(){const scatter=$('chart').value==='scatter';$('width').disabled=scatter;$('lines').disabled=scatter;$('xyControls').hidden=$('x').value!=='signal';$('alignmentControls').hidden=$('x').value!=='elapsed';}
 function setXSignal(name){activeName='';description='';$('saved').value='';renderPresets();const entering=$('x').value!=='signal';xSignal=name;$('x').value='signal';if(entering)$('chart').value='scatter';selected=selected.filter(s=>s.formula||s.name!==name);resetXAxisSettings();updatePlotControls();renderSignals();plot();}
-function apply(v){selected=[...v.signals,...(v.calculated_signals??[])].map(s=>({...s}));showCalculationEditor(null);xSignal=v.x_signal||'';setSampleFilter(v.sample_filter??null);setAlignment(v.alignment??null);activeName=v.name;description=v.description||'Your saved signal selection and display settings.';$('viewname').value=v.name;['mode','x','lines'].forEach(id=>$(id).value=v[id]);loadAxisSettings(v.axes??{});if(Object.keys(axisSettings).length)axisRevision++;$('width').value=String(v.width??1);$('chart').value=v.chart||'lines';$('chartLayout').value=v.chart_layout??'single';const savedIndex=state.views.findIndex(t=>t.name===v.name);$('saved').value=savedIndex<0?'':String(savedIndex);updatePlotControls();renderPresets();renderFiles();renderSignals();plot();}
+function apply(v){selected=[...v.signals,...(v.calculated_signals??[])].map(s=>({...s}));showCalculationEditor(null);xSignal=v.x_signal||'';setSampleFilter(v.sample_filter??null);setAlignment(v.alignment??null);activeName=v.name;description=v.description||'Your saved signal selection and display settings.';$('viewname').value=v.name;$('viewGroup').value=v.group??'';['mode','x','lines'].forEach(id=>$(id).value=v[id]);loadAxisSettings(v.axes??{});if(Object.keys(axisSettings).length)axisRevision++;$('width').value=String(v.width??1);$('chart').value=v.chart||'lines';$('chartLayout').value=v.chart_layout??'single';renderSaved(v.name);updatePlotControls();renderPresets();renderFiles();renderSignals();plot();}
 // Render updates in order, using a snapshot of the requested view. An old
 // response cannot overwrite newer selections, and failed updates hide stale data.
 let renderQueue=Promise.resolve(),plotBusy=false,revealStatistics=false;
@@ -857,6 +882,7 @@ $('clearFilter').onclick=()=>{
 };
 function cycle(step){const i=state.files.findIndex(f=>f.id===current);if(state.files.length){current=state.files[(i+step+state.files.length)%state.files.length].id;renderFiles();plot();}}$('prev').onclick=()=>cycle(-1);$('next').onclick=()=>cycle(1);
 $('saved').onchange=()=>{if($('saved').value!=='')apply(state.views[Number($('saved').value)]);};
+$('viewSearch').oninput=()=>renderSaved();
 $('save').onclick=guard(async()=>{const v=settings();if(!$('viewname').value.trim())throw Error('Give this view a name.');if(state.views.some(t=>t.name===v.name)&&!confirm('Replace saved view “'+v.name+'”?'))return;await api('save',v);await refresh();message('Saved “'+v.name+'”. It will be available next time you open the app.');});
 $('export').onclick=()=>{const blob=new Blob([JSON.stringify(settings(),null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=el('a');a.href=url;a.download='Dauch-EAF-view.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
 $('import').onclick=()=>$('importInput').click();$('importInput').onchange=guard(async()=>{const f=$('importInput').files[0];if(!f)return;try{if(f.size>2*1024*1024)throw Error('View file is too large.');const v=JSON.parse(await f.text());if(state.views.some(t=>t.name===v.name)&&!confirm('Replace saved view “'+v.name+'”?'))return;const clean=await api('save',v);await refresh();apply(clean);}finally{$('importInput').value='';}});

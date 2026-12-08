@@ -7,6 +7,7 @@ The on-disk `views.json` root is a JSON list of view objects. Each object has th
 | Field | Accepted value | Default if omitted |
 |---|---|---|
 | name | Nonblank string, at most 100 characters before trimming | Required |
+| group | Optional single-line text up to 60 characters. Empty groups are shown under Ungrouped. | Empty string |
 | signals | List of at most 4096 signal objects; names unique within the view | Required |
 | width | Number: 0.5, 0.75, 1, 1.5, 2 or 3; booleans rejected | 1 |
 | chart | lines, scatter or both | lines |
@@ -25,6 +26,8 @@ An axis object accepts a `min` and `max` pair with a finite increasing span, and
 Calculated signal names are trimmed and can be up to 100 characters. Formulas can be up to 256 characters. The default axis and color match recorded signals. Older builds ignore this field and may strip formulas when saving to the shared settings file. Use a separate settings folder for rollback testing.
 
 v1.1.0 ignores sample filters and plots all samples. Saving any view in v1.1.0 can remove filter rules from the shared settings file. Back up the settings first and use a separate settings folder when testing rollback.
+
+The view name is unique across groups. Saving the same name with a different group moves that view. Older builds may drop the group when saving.
 
 Each signal object requires a string `name` of 1–255 characters. Optional `axis` is `left`, `right`, `left2` or `right2` (default left). Older builds reject views using an outer scale. Back up the settings before rolling back. Optional `color` is a seven-character hexadecimal color such as `#c8102e` (that value is the default). Unknown fields are not retained by validation.
 
