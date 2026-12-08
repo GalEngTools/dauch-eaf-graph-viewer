@@ -33,9 +33,14 @@ main:has(#statisticsPanel[open],#axisControls[open]) #graphCard{min-height:360px
 #statisticsTable th,#statisticsTable td{padding:6px 8px;text-align:left;border-bottom:1px solid #e2e4e9}
 #statisticsTable th{position:sticky;top:0;background:#f1f2f4;white-space:nowrap}
 #statisticsTable td:nth-child(n+3){text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
-main:has(#samplePanel[open]){overflow-y:auto}
-main:has(#samplePanel[open]) #graphCard{min-height:360px}
+main:has(#samplePanel[open],#histogramPanel[open]){overflow-y:auto}
+main:has(#samplePanel[open],#histogramPanel[open]) #graphCard{min-height:360px}
 #samplePanel summary{cursor:pointer;width:fit-content;font-weight:600}
+#histogramPanel summary{cursor:pointer;width:fit-content;font-weight:600}
+#histogramPanel .row{margin-top:6px}
+#histogramSignal{max-width:min(300px,100%)}
+#histogramChart{height:320px}
+#histogramWarnings{white-space:pre-wrap}
 #samplePanel form{margin-top:6px}
 #sampleScroll{max-height:clamp(100px,28vh,270px);overflow:auto;margin-top:6px}
 #sampleTable{border-collapse:collapse;width:100%;font-size:12px}
@@ -208,6 +213,16 @@ main:has(#alignmentControls[open]:not([hidden]),#chartAppearance[open]) #graphCa
 <thead><tr><th scope="col">Recording</th><th scope="col">Signal</th><th scope="col">Samples</th><th scope="col">Min</th><th scope="col">Max</th><th scope="col">Mean</th><th scope="col" title="Population standard deviation">Std dev</th><th scope="col">Final valid</th></tr></thead>
 <tbody id="statisticsRows"></tbody>
 </table></div>
+</details>
+<details id="histogramPanel" class="card">
+<summary>Histogram</summary>
+<div class="row">
+ <label>Signal <select id="histogramSignal" disabled></select></label>
+ <label>Bins <select id="histogramBins"><option>5</option><option>10</option><option selected>20</option><option>30</option><option>50</option></select></label>
+ <span id="histogramStatus" class="muted" role="status"></span>
+</div>
+<div id="histogramWarnings" class="muted"></div>
+<div id="histogramChart" role="img" aria-label="Histogram of sample counts by value range and recording" hidden></div>
 </details>
 </main></div>
 <script>
@@ -532,6 +547,86 @@ function renderStatistics(rows, status){
  }
  $('statisticsRows').replaceChildren(body);
 }
+let histogramKey='',histogramRevision=0;
+function histogramSignalKey(signal){return JSON.stringify([signal.name,!!signal.formula]);}
+async function refreshHistogram(view=settings(),files=viewFiles(view)){
+ if(!$('histogramPanel').open)return;
+ const choices=$('histogramSignal'),chart=$('histogramChart'),status=$('histogramStatus');
+ const previous=choices.value,signals=[...view.signals,...view.calculated_signals];
+ const options=signals.map(signal=>{
+  const option=el('option',signalLabel(signal));
+  option.value=histogramSignalKey(signal);
+  return option;
+ });
+ choices.replaceChildren(...options);
+ choices.disabled=!signals.length;
+ if(options.some(option=>option.value===previous))choices.value=previous;
+ const signal=signals.find(item=>histogramSignalKey(item)===choices.value);
+ if(!signal||!files.length){
+  histogramKey='';
+  histogramRevision++;
+  chart.hidden=true;
+  $('histogramWarnings').textContent='';
+  status.textContent='Select a recording and a Y signal to see its distribution.';
+  return;
+ }
+ const selection={
+  files:files.map(file=>file.id),signals:signal.formula?[]:[signal],calculated_signals:signal.formula?[signal]:[],
+  x:view.x,x_signal:view.x_signal,sample_filter:view.sample_filter,alignment:view.alignment,bins:Number($('histogramBins').value)
+ };
+ const key=JSON.stringify(selection);
+ if(key===histogramKey)return;
+ histogramKey=key;
+ const revision=++histogramRevision;
+ chart.hidden=true;
+ $('histogramWarnings').textContent='';
+ status.textContent='Counting samples…';
+ try{
+  const result=await api('histogram',selection);
+  if(revision!==histogramRevision)return;
+  const {edges,series,missing}=result;
+  $('histogramWarnings').textContent=missing.length?'Unavailable in selected recordings:\n'+missing.join('\n'):'';
+  if(!edges.length){
+   status.textContent='No eligible samples. Check the recordings, signal and filter.';
+   return;
+  }
+  const render=renderQueue.catch(()=>{}).then(async()=>{
+   if(revision!==histogramRevision)return;
+   const constant=edges[0]===edges.at(-1);
+   const indices=edges.slice(0,-1).map((_,i)=>i);
+   const ranges=indices.map(i=>constant
+    ?String(edges[i])
+    :'['+edges[i]+', '+edges[i+1]+(i===indices.length-1?']':')'));
+   const ticks=edges.map((edge,i)=>({edge,i}))
+    .filter(({i})=>constant?i===0:i===indices.length||i%Math.ceil(indices.length/5)===0);
+   const traces=series.map(({recording,style,counts})=>{
+    const count=counts.reduce((total,value)=>total+value,0);
+    return {type:'bar',x:indices,y:counts,customdata:ranges,
+     name:plotlyText(recording)+' ('+count.toLocaleString()+')',marker:{color:colors[style%colors.length]},
+     hovertemplate:'Value: %{customdata}<br>Samples: %{y}<extra>%{fullData.name}</extra>'};
+   });
+   chart.hidden=false;
+   await Plotly.react(chart,traces,{
+    barmode:'group',showlegend:true,legend:{orientation:'h',y:-.24},
+    margin:{t:8,b:90,l:58,r:12},paper_bgcolor:'white',plot_bgcolor:'#fafbfc',
+    xaxis:{type:'linear',title:{text:plotlyText(result.signal)},automargin:true,
+     range:[-.5,indices.length-.5],tickvals:ticks.map(({i})=>constant?0:i-.5),
+     ticktext:ticks.map(({edge})=>formatStatistic(edge)),fixedrange:true},
+    yaxis:{title:{text:'Sample count'},tickformat:',d',rangemode:'tozero',fixedrange:true},
+   },{displayModeBar:false,responsive:false});
+   if(revision===histogramRevision){
+    status.textContent=constant?'All eligible samples have the same value.':'Hover over a bar for the exact range and count. Recordings share bin boundaries.';
+   }
+  });
+  renderQueue=render;
+  await render;
+ }catch(error){
+  if(revision!==histogramRevision)return;
+  histogramKey='';
+  chart.hidden=true;
+  status.textContent='Histogram unavailable. '+error.message;
+ }
+}
 let sampleKey='',sampleRevision=0,revealSamplePreview=false;
 async function refreshSamplePreview(view=settings(),files=viewFiles(view)){
  if(!$('samplePanel').open)return;
@@ -695,7 +790,11 @@ async function downloadChart(){
 }
 const cursorController=EafCursor.mount($('plot'),()=>{
  // Plotly resize and react both mutate renderer state; never run them together.
- renderQueue=renderQueue.catch(()=>{}).then(async()=>{if(!plotBusy&&$('plot')._fullLayout)await Plotly.Plots.resize($('plot'));}).catch(()=>{});
+ renderQueue=renderQueue.catch(()=>{}).then(async()=>{
+  if(!plotBusy&&$('plot')._fullLayout)await Plotly.Plots.resize($('plot'));
+  const histogram=$('histogramChart');
+  if($('histogramPanel').open&&!histogram.hidden&&histogram._fullLayout)await Plotly.Plots.resize(histogram);
+ }).catch(()=>{});
 },api);
 // Plotly accepts markup in chart text. Treat display labels and units as text.
 function plotlyText(value){
@@ -721,6 +820,7 @@ async function plot(){
  $('fitStatus').textContent='';
  const files=viewFiles(view);
  void refreshSamplePreview(view,files);
+ void refreshHistogram(view,files);
  const ySignals=[...view.signals,...view.calculated_signals];
  for(const key of ['left2','right2']){
   const unused=!ySignals.some(signal=>signal.axis===key);
@@ -909,6 +1009,17 @@ $('statisticsPanel').ontoggle=()=>{
  revealStatistics=$('statisticsPanel').open;
  if(revealStatistics)plot();
 };
+$('histogramPanel').ontoggle=()=>{
+ if($('histogramPanel').open){
+  $('histogramPanel').scrollIntoView({block:'nearest'});
+  void refreshHistogram();
+ }else{
+  histogramKey='';
+  histogramRevision++;
+ }
+};
+$('histogramSignal').onchange=()=>void refreshHistogram();
+$('histogramBins').onchange=()=>void refreshHistogram();
 $('samplePanel').ontoggle=()=>{
  revealSamplePreview=$('samplePanel').open;
  if(revealSamplePreview){

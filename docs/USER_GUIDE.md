@@ -113,6 +113,12 @@ Open **Signal statistics** below the chart. The table shows one row per plotted 
 
 The table summarizes the current chart selection before zoom. Change the selected files, signals or sample filter to update the summary. A trace with no valid sample shows a count of zero and dashes for the other statistics.
 
+## View a signal histogram
+
+Open **Histogram** below the chart. Choose one of the selected Y signals and a number of **Bins**. The viewer groups eligible samples into value ranges and draws a bar for each recording in the current comparison. All recordings use the same bin boundaries. The legend shows the total eligible count for each recording, and hovering over a bar shows its exact range and count.
+
+The histogram follows the sample filter and uses finite X/Y pairs in X–Y mode, calculated signals included. It covers the complete selection before chart zoom. Each bin includes its lower boundary and excludes its upper boundary, except the last bin, which includes both. A signal with only one value uses a single bin. The histogram controls are session-only.
+
 ## View and download sample data
 
 Open **Sample data** below the chart to preview the first 100 eligible rows. The selection follows **Overlay files** or **One file at a time**, the selected X/Y signals and the active sample filter. It covers the full selection before chart zoom or manual axis bounds. Each row represents one Y signal at one original sample, with the recorded UTC timestamp, elapsed minutes and the paired X value in X–Y mode.
