@@ -1,5 +1,10 @@
 # Validation and bug hunt — 2026-11-13
 
+## EAF-16 X–Y curve fitting — 2026-12-08
+
+- Thirty-seven Python tests and the Node cursor suite passed. Two private-recording tests skipped. Source checks covered fit accuracy, per-recording isolation, filtering, unsupported settings, saved views, and unchanged sample traces and CSV output.
+- Edge against the freshly extracted Windows package verified linear, quadratic, and cubic overlays on generated recordings, including the fit range, sample count and R², repeated-X handling, saved view restoration, turning the fit off, and returning to UTC.
+
 ## EAF-14 chart styling and image export — 2026-12-08
 
 - Thirty-five Python tests and the Node cursor suite passed. Two private-recording tests skipped. The source test covered legacy style defaults, validation, save/reopen, and unchanged plot data.

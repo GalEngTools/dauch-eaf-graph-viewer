@@ -228,6 +228,44 @@ class ViewerTests(unittest.TestCase):
             with self.subTest(field=field, value=invalid), self.assertRaises(ValueError):
                 validate_view({**legacy, field: invalid})
 
+    def test_polynomial_fit_uses_only_eligible_pairs_and_preserves_samples(self):
+        with tempfile.TemporaryDirectory() as folder:
+            session = Session(folder)
+            names = ("Drive", "Response", "Gate")
+            rows = [(2, 11, 1), (0, 3, 1), (1, 6, 1), (2, 11, 1), (4, 999, 0),
+                    (float("nan"), 100, 1), (3, 18, 1), (1, float("inf"), 1)]
+            stamps = [(1000 + i, 0) for i in range(len(rows))]
+            rich = session.add("curve.rph", sample_fixture(names, rows, stamps))
+            repeated = session.add("repeated.rph", sample_fixture(names, [(1, i, 1) for i in range(len(rows))], stamps))
+            view = {"name": "Fit comparison", "files": [rich["id"], repeated["id"]],
+                    "x": "signal", "x_signal": "Drive", "signals": [{"name": "Response", "axis": "right"}],
+                    "sample_filter": {"signal": "Gate", "operator": "ge", "threshold": 1},
+                    "include_statistics": True}
+            baseline = session.data(view)
+            result = session.data({**view, "fit_degree": 2})
+            self.assertEqual(result["traces"], baseline["traces"])
+            self.assertEqual(result["statistics"], baseline["statistics"])
+            self.assertEqual(len(result["fits"]), 1)
+            fit = result["fits"][0]
+            self.assertEqual(fit["trace_uid"], baseline["traces"][0]["uid"])
+            self.assertEqual(fit["count"], 5)
+            self.assertAlmostEqual(fit["r_squared"], 1)
+            self.assertEqual([fit["x"][0], fit["x"][-1]], [0, 3])
+            self.assertAlmostEqual(fit["y"][0], 3)
+            self.assertAlmostEqual(fit["y"][-1], 18)
+            self.assertIn("repeated.rph", result["fit_warnings"][0])
+            normal = {**view, "x": "elapsed"}
+            self.assertEqual(session.data({**normal, "fit_degree": 2}), session.data(normal))
+            self.assertEqual(session.sample_preview({**view, "fit_degree": 2}), session.sample_preview(view))
+            self.assertEqual(b"".join(session.sample_download({**view, "fit_degree": 2})),
+                             b"".join(session.sample_download(view)))
+            self.assertAlmostEqual(session.data({**view, "fit_degree": 3})["fits"][0]["r_squared"], 1)
+            session.save({**view, "fit_degree": 2})
+            self.assertEqual(Session(folder).views["Fit comparison"]["fit_degree"], 2)
+            for invalid in (True, "1", 4):
+                with self.subTest(degree=invalid), self.assertRaises(ValueError):
+                    validate_view({**view, "fit_degree": invalid})
+
     def test_overlay_omits_nonfinite_pairs_without_shifting_samples(self):
         names = ("X tag", "Y tag", "Other Y")
         raw = sample_fixture(names, [

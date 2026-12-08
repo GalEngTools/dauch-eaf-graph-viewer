@@ -12,6 +12,7 @@ The on-disk `views.json` root is a JSON list of view objects. Each object has th
 | width | Number: 0.5, 0.75, 1, 1.5, 2 or 3; booleans rejected | 1 |
 | chart | lines, scatter or both | lines |
 | chart_layout | single or stacked. Stacked shows one synchronized panel per occupied Y axis. | single |
+| fit_degree | Integer 0 (off), 1 (linear), 2 (quadratic), or 3 (cubic). Applies to X–Y plots. | 0 |
 | show_grid | Boolean for chart grid lines | true |
 | legend | auto (Plotly default), show or hide | auto |
 | mode | individual or overlay | individual |

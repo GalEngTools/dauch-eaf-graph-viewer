@@ -70,6 +70,10 @@ The export uses a selected-recording snapshot, so it can finish if the user remo
 
 The plot, sample preview and CSV share the first qualifying threshold crossing per recording. Alignment subtracts that sample’s timestamp to set zero without shifting original timestamps or interpolating values. Crossing detection uses adjacent finite raw samples no more than five seconds apart and runs independently of the sample filter. Elapsed-time filter conditions remain relative to file start.
 
+## X–Y curve fitting
+
+The plot route computes an optional least-squares polynomial for each recording and Y trace using eligible finite pairs before gap markers are inserted. The response carries fitted lines separately from the sample traces. Fits are limited to each trace’s observed X range, and numerically rank-deficient inputs are reported as skipped. The sample preview, CSV, and statistics keep their original data contract.
+
 ## Manual axis settings
 
 Saved views can specify bounds and tick spacing for X and all four Y scales. Outer Y axes overlay the same plot and reserve space for their tick labels when active. The browser maps the settings to Plotly ranges and tick intervals, converting UTC tick seconds to milliseconds. Clearing the settings restores automatic axes. A change to the X mode or selected X signal clears the previous X bounds and tick spacing. Plot viewport revision tracks manual settings separately from the pin context.

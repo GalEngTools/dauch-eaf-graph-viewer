@@ -292,6 +292,9 @@ def validate_view(view):
     legend = view.get("legend", "auto")
     if legend not in ("auto", "show", "hide"):
         raise ValueError("Choose Automatic, Show, or Hide for the chart legend.")
+    fit_degree = view.get("fit_degree", 0)
+    if type(fit_degree) is not int or fit_degree not in (0, 1, 2, 3):
+        raise ValueError("Choose Off, Linear, Quadratic, or Cubic for curve fitting.")
     for field, default, choices in (("mode", "individual", ("individual", "overlay")),
                                      ("x", "elapsed", ("elapsed", "clock", "signal")),
                                      ("chart_layout", "single", ("single", "stacked")),
@@ -304,7 +307,7 @@ def validate_view(view):
         raise ValueError("Choose a recorded signal for the X axis.")
     return {"name": view["name"].strip(), "group": group.strip(), "signals": signals, "calculated_signals": calculated,
             "width": width, "chart": chart, "chart_layout": view.get("chart_layout", "single"),
-            "show_grid": show_grid, "legend": legend,
+            "show_grid": show_grid, "legend": legend, "fit_degree": fit_degree,
             "mode": "overlay" if view.get("mode") == "overlay" else "individual",
             "x": x_mode, "x_signal": x_signal,
             "axes": validate_axes(view.get("axes", {}), x_mode),
@@ -413,6 +416,31 @@ def plot_values(values, valid):
     for index in np.flatnonzero(~valid).tolist():
         result[index] = None
     return result
+
+
+def polynomial_fit(x, y, degree):
+    """Least-squares curve limited to the observed X domain."""
+    if len(x) <= degree:
+        raise ValueError("too few eligible samples")
+    low, high = x.min(), x.max()
+    if low == high:
+        raise ValueError("not enough distinct X values")
+    # Keep large calculated Y values in range during least squares and R².
+    scale = max(abs(y.min()), abs(y.max())) or 1.0
+    scaled = y / scale
+    model, (_, rank, _, _) = np.polynomial.Polynomial.fit(x, scaled, degree, domain=[low, high], full=True)
+    if rank <= degree:
+        raise ValueError("not enough numerically distinct X values")
+    steps = 2 if degree == 1 else min(96, max(16, len(x)))
+    curve_x = np.linspace(low, high, steps)
+    with np.errstate(over="ignore", invalid="ignore"):
+        curve_y = model(curve_x) * scale
+    if not np.isfinite(curve_y).all():
+        raise ValueError("the curve exceeds the numeric range")
+    total = np.sum((scaled - scaled.mean()) ** 2)
+    residual = np.sum((scaled - model(x)) ** 2)
+    r_squared = float(1 - residual / total) if total else None
+    return {"x": curve_x.tolist(), "y": curve_y.tolist(), "count": len(x), "r_squared": r_squared}
 
 
 def sample_rows(key, file, seconds, x_signal, include_x, base_x, series, eligible):
@@ -631,13 +659,15 @@ class Session:
         traces, missing, filter_matches = [], [], {}
         view, files, signals = self.sample_query(request)
         aligned = view["x"] == "elapsed" and view["alignment"] is not None
+        degree = view["fit_degree"] if view["x"] == "signal" else 0
+        fits, fit_warnings = [], []
         statistics = [] if request.get("include_statistics") is True else None
         # Retain one slot per sample so filtered rows and recording gaps break lines.
         for key, f, columns, base_x, keep in recording_inputs(files, view, missing, filter_matches):
             idx = f["style"]
             r = f["recording"]
             gaps = np.flatnonzero(np.diff(r.seconds) > 5) + 1
-            if statistics is not None:
+            if statistics is not None or degree:
                 valid_x = np.isfinite(base_x)
             padded_x = np.insert(base_x, gaps, np.nan)
             plotted_x_valid = np.isfinite(padded_x)
@@ -657,9 +687,18 @@ class Session:
                 trace_key = name if "formula" not in s else "\0" + name
                 trace_id = "t" + hashlib.sha256((key + "\0" + trace_key).encode()).hexdigest()[:24]
                 label = signal_display_text(s, calculated="formula" in s)
+                if statistics is not None or degree:
+                    eligible = valid_x & np.isfinite(values)
+                    samples = values[eligible]
                 if statistics is not None:
-                    samples = values[valid_x & np.isfinite(values)]
                     statistics.append({"recording": f["name"], "signal": label, **summarize_samples(samples)})
+                if degree:
+                    try:
+                        fit = polynomial_fit(base_x[eligible], samples, degree)
+                    except (ValueError, np.linalg.LinAlgError) as error:
+                        fit_warnings.append(f'{f["name"]} · {label}: {error}')
+                    else:
+                        fits.append({"trace_uid": trace_id, **fit})
                 trace = {"type": "scatter", "uid": trace_id, "mode": {"lines": "lines", "scatter": "markers", "both": "lines+markers"}[view["chart"]], "name": f'{f["name"]} · {label}',
                     "x": x, "y": plot_values(y, plotted_x_valid & np.isfinite(y)),
                     "yaxis": Y_AXIS_IDS[s["axis"]], "connectgaps": False,
@@ -676,6 +715,9 @@ class Session:
         result = {"traces": traces, "missing": missing, "filter_matches": filter_matches}
         if statistics is not None:
             result["statistics"] = statistics
+        if degree:
+            result["fits"] = fits
+            result["fit_warnings"] = fit_warnings
         return result
 
 
