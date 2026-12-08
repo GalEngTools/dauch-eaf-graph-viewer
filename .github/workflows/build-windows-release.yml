@@ -1,0 +1,80 @@
+name: Build Windows release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Windows version (X.Y.Z, without v)"
+        type: string
+        required: true
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/build-windows-release.yml'
+      - 'build_windows_release.ps1'
+      - 'verify_windows_release.py'
+      - 'build_graph_viewer.ps1'
+      - 'package_graph_viewer.py'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-2025
+    timeout-minutes: 20
+    steps:
+      - name: Require a main branch dispatch for release artifacts
+        if: github.event_name == 'workflow_dispatch'
+        shell: pwsh
+        env:
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          if ($env:DEFAULT_BRANCH -cne 'main' -or $env:GITHUB_REF -cne 'refs/heads/main') {
+            throw 'Run this release build from the default main branch.'
+          }
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405 # v6.2.0
+        with:
+          python-version: '3.12'
+          architecture: x64
+      - uses: actions/setup-node@6044e13b5dc448c55e2357c09f80417699197238 # v6.2.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Install build dependencies
+        shell: pwsh
+        run: |
+          python -m venv .venv
+          if ($LASTEXITCODE -ne 0) { throw 'Could not create the build environment.' }
+          .\.venv\Scripts\python.exe -m pip install -r requirements-graph.txt
+          if ($LASTEXITCODE -ne 0) { throw 'Could not install build dependencies.' }
+      - name: Test and package the checked-out commit
+        id: build
+        shell: pwsh
+        env:
+          RELEASE_VERSION: ${{ inputs.version }}
+        run: |
+          $commit = git rev-parse HEAD
+          if ($LASTEXITCODE -ne 0 -or $commit -cne $env:GITHUB_SHA) { throw 'Checkout differs from the triggering commit.' }
+          $version = if ($env:GITHUB_EVENT_NAME -eq 'pull_request') { '0.0.0' } else { $env:RELEASE_VERSION }
+          .\build_windows_release.ps1 -ReleaseVersion $version
+          "version=$version" >> $env:GITHUB_OUTPUT
+          "### Windows build v$version" >> $env:GITHUB_STEP_SUMMARY
+          "Tested commit: $commit" >> $env:GITHUB_STEP_SUMMARY
+          "" >> $env:GITHUB_STEP_SUMMARY
+          Get-Content SHA256SUMS.txt | ForEach-Object { "- $_" >> $env:GITHUB_STEP_SUMMARY }
+      - name: Upload tested release assets
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: Dauch-EAF-Graph-Viewer-v${{ steps.build.outputs.version }}-${{ github.sha }}
+          path: |
+            Dauch_EAF_Graph_Viewer_Windows.zip
+            Dauch_EAF_Graph_Viewer_Source.zip
+            SHA256SUMS.txt
+          if-no-files-found: error
+          compression-level: 0

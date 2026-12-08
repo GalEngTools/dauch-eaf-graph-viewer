@@ -1,5 +1,11 @@
 # Validation and bug hunt — 2026-11-13
 
+## EAF-26 Windows release build — 2026-12-08
+
+- Ran the reusable release build locally on Windows with test version `0.0.0`. Forty-seven Python tests and the Node cursor suite passed. Two optional private-fixture tests skipped.
+- Checked archive integrity, version, license and changelog entries, exclusions for recordings and local settings, and both ZIP checksums. The extracted engine loaded generated legacy and VisualKB recordings, returned both expected X–Y traces and linear fits, and served offline browser resources.
+- PowerShell rejected malformed versions and out-of-range numeric components. Manual Actions dispatch and artifact download are separate from the local build check. Updater installation and rollback remain separate acceptance checks.
+
 ## EAF-25 RPH compatibility checks — 2026-12-08
 
 - Forty-eight Python tests and the Node cursor suite passed. Two older private-recording tests skipped. New assertions covered both header classifications, unchanged decoded readings and timestamps, and rejection without disturbing already loaded files.
