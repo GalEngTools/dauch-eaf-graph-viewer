@@ -655,6 +655,40 @@ class Session:
         query = self.sample_query(request)
         return csv_chunks(row for _, group in self.sample_groups(query, []) for row in group)
 
+    def histogram(self, request):
+        view, files, signals = self.sample_query(request)
+        if len(signals) != 1:
+            raise ValueError("Choose one signal for the histogram.")
+        bins = request.get("bins", 20)
+        if type(bins) is not int or not 1 <= bins <= 50:
+            raise ValueError("Choose 1 to 50 histogram bins.")
+        signal, formula = signals[0]
+        missing, groups = [], []
+        for _, file, columns, base_x, _ in recording_inputs(files, view, missing, {}):
+            for _, values in selected_values(file, columns, signals, missing):
+                samples = values[np.isfinite(base_x) & np.isfinite(values)]
+                groups.append((file, samples))
+        result = {"signal": signal_display_text(signal, calculated=formula is not None),
+                  "edges": [], "series": [], "missing": missing}
+        nonempty = [samples for _, samples in groups if samples.size]
+        if not nonempty:
+            return result
+
+        low = min(float(samples.min()) for samples in nonempty)
+        high = max(float(samples.max()) for samples in nonempty)
+        if low == high:
+            edges = np.array([low, high])
+        elif np.isfinite(high - low):
+            edges = np.unique(np.linspace(low, high, bins + 1))
+        else:
+            # An opposite-sign pair can be finite even when the span overflows.
+            edges = np.linspace(low / 2, high / 2, bins + 1) * 2
+        result["edges"] = edges.tolist()
+        for file, samples in groups:
+            counts, _ = np.histogram(samples, bins=edges)
+            result["series"].append({"recording": file["name"], "style": file["style"], "counts": counts.tolist()})
+        return result
+
     def data(self, request):
         traces, missing, filter_matches = [], [], {}
         view, files, signals = self.sample_query(request)
@@ -807,6 +841,8 @@ def make_server(session, port=0):
                     self.send(session.data(data))
                 elif route == "sample-preview":
                     self.send(session.sample_preview(data))
+                elif route == "histogram":
+                    self.send(session.histogram(data))
                 elif route == "save":
                     self.send(session.save(data))
                 elif route == "annotations":

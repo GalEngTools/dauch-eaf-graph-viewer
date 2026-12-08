@@ -18,6 +18,8 @@ EAF-01 gained inclusive ranges and a second AND condition on 2026-12-08.
 
 On 2026-12-08, EAF-16 added linear, quadratic, and cubic fits to X–Y charts. Each fit uses the active filter and finite sample pairs from one recording and Y signal. The fit setting can be saved in a view.
 
+On 2026-12-08, EAF-17 added an optional histogram panel. It counts eligible samples for one Y signal with bin boundaries shared across recordings.
+
 ## Current handoff
 
 The primary product is the Windows RPH viewer. The entry point is `EAFGraphViewer.cs`; its service is `graph_viewer.py`. See DEVELOPMENT for source/build/test instructions and VALIDATION for the completed evidence. Runtime data remains local, saved views use the per-user application directory, and pins are session-only overlays.

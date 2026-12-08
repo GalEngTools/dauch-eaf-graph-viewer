@@ -60,6 +60,10 @@ Recorded and calculated Y definitions may carry `label` and `unit` for chart and
 
 When the table is open, the plot request sets `include_statistics`. The engine reports one summary per returned trace after the sample filter and finite X/Y checks. It excludes gap placeholders and uses the original sample order for the final valid value. Mean and population standard deviation use the eligible samples for that trace. The engine scales the arithmetic to keep finite results for very large calculated values. The frontend renders the summary for the same plot request before any display zoom.
 
+## Histograms
+
+The histogram uses the original eligible samples of one selected Y signal, evaluated with the same recording selection, X mapping and filter as the plot. Its common edges span the observed values across all selected recordings. Counts are computed per recording before any chart zoom. The browser requests compact bin counts only while the histogram panel is open and discards responses for stale selections.
+
 ## Sample preview and CSV
 
 The preview and CSV reuse the plot's recording selection, sample rule, X mapping and Y evaluation. Both work from the original arrays before line-gap markers are added. The preview returns up to 100 rows and the full count. The CSV streams a UTF-8 attachment in batches, with one row per finite X/Y pair. It uses original sample indexes (one-based), millisecond UTC timestamps and unrounded numeric values. In time modes, the UTC/elapsed columns provide the time coordinates. In X–Y mode, the CSV also includes the raw X tag and value.
@@ -111,6 +115,7 @@ All routes are relative to the random session URL. They are implementation detai
 | POST | `upload?name=...` | Raw RPH bytes. |
 | POST | `plot` | JSON settings and recording IDs. Returns traces, missing-tag notices and optional trace statistics. |
 | POST | `sample-preview` | JSON settings and recording IDs. Returns a bounded preview, eligible row count and missing-tag notices. |
+| POST | `histogram` | JSON settings for one selected Y signal, recording IDs, and optional bin count. Returns shared edges, per-recording counts and missing-tag notices. |
 | POST | `samples.csv` | Form field `selection` containing JSON settings and recording IDs. Returns a streamed CSV attachment. |
 | POST | `save` | Validated named view JSON. |
 | POST | `annotations`, `save-annotation`, `remove-annotation` | List, add or remove a chart-scoped saved point or measurement. |

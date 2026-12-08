@@ -515,6 +515,58 @@ class ViewerTests(unittest.TestCase):
             self.assertEqual((constant["mean"], constant["stddev"]), (1e308, 0))
             self.assertAlmostEqual(mixed["mean"], 1 / 3)
 
+    def test_histogram_uses_shared_bins_and_the_chart_sample_rules(self):
+        with tempfile.TemporaryDirectory() as folder:
+            session = Session(folder)
+            tags = ("Drive", "Response", "Gate")
+            first = session.add("first.rph", sample_fixture(tags, [
+                (0, 0, 1), (1, 1, 1), (float("nan"), 100, 1), (2, 100, 0), (2, 2, 1),
+            ], [(990, 0), (991, 0), (992, 0), (993, 0), (999, 0)]))
+            second = session.add("second.rph", sample_fixture(tags, [
+                (0, 2, 1), (1, 4, 1), (2, float("nan"), 1),
+            ], [(1000, 0), (1001, 0), (1002, 0)]))
+            view = {
+                "files": [first["id"], second["id"]], "x": "signal", "x_signal": "Drive", "signals": [],
+                "calculated_signals": [{"name": "Scaled", "formula": "2 * Response", "unit": "V"}],
+                "sample_filter": {"signal": "Gate", "operator": "ge", "threshold": 1},
+                "bins": 2,
+            }
+
+            chart = session.data({**view, "include_statistics": True})
+            result = session.histogram(view)
+            self.assertEqual(result["signal"], "Scaled (calculated) [V]")
+            self.assertEqual(result["edges"], [0, 4, 8])
+            self.assertEqual(result["missing"], [])
+            self.assertEqual([row["recording"] for row in result["series"]], ["first.rph", "second.rph"])
+            self.assertEqual([row["counts"] for row in result["series"]], [[2, 1], [0, 2]])
+            self.assertEqual([sum(row["counts"]) for row in result["series"]],
+                             [row["count"] for row in chart["statistics"]])
+
+    def test_histogram_handles_constant_empty_and_extreme_calculated_values(self):
+        with tempfile.TemporaryDirectory() as folder:
+            session = Session(folder)
+            recording = session.add("values.rph", fixture())
+            view = {"files": [recording["id"]], "bins": 2, "signals": []}
+
+            def distribution(formula):
+                return session.histogram({**view, "calculated_signals": [{"name": "Value", "formula": formula}]})
+
+            constant = distribution("1e308")
+            self.assertEqual(constant["edges"], [1e308, 1e308])
+            self.assertEqual(constant["series"][0]["counts"], [3])
+            empty = distribution("1 / 0")
+            self.assertEqual(empty["edges"], [])
+            self.assertEqual(empty["series"], [])
+            extreme = distribution("(Current1 - 1) * 1e308")
+            self.assertEqual(extreme["edges"], [-1e308, 0, 1e308])
+            self.assertEqual(extreme["series"][0]["counts"], [1, 2])
+            json.dumps(extreme, allow_nan=False)
+            for invalid in (0, 51, True, 2.5, "2"):
+                with self.subTest(bins=invalid), self.assertRaisesRegex(ValueError, "bins"):
+                    session.histogram({**view, "signals": [{"name": "Current1"}], "bins": invalid})
+            with self.assertRaisesRegex(ValueError, "one signal"):
+                session.histogram({**view, "signals": [{"name": "Current1"}, {"name": "Current2"}]})
+
     def test_four_y_axes_route_recorded_and_calculated_signals_and_roundtrip(self):
         with tempfile.TemporaryDirectory() as folder:
             session = Session(folder)
