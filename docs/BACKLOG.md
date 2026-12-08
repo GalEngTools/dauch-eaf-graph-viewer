@@ -65,7 +65,7 @@ The [shared comparison discussion](https://chatgpt.com/share/6b1819d0-bdb0-83ea-
 | EAF-24 | PDF report exports | Implemented in source | Save heat summaries and historical trend tables through the browser's PDF destination. Exports include recording or date scope, active sample filters, and warnings. |
 | EAF-25 | Additional RPH format compatibility | Partial | The viewer identifies legacy and VisualKB headers, and the Windows package verifier accepts local examples of either. VisualKB shipped in v1.3.0. A representative file is needed for each additional header or sample layout. |
 | EAF-26 | Application versioning and update notifications | Partial | The versioned launcher displays its version. The private-repository update check opened the release page in the signed-in browser during Windows package testing. Automatic installation, rollback and automated builds remain open. |
-| EAF-27 | Reliability and compatibility improvements | Partial | The release documents several fixes and checks. End-user acceptance, a clean-machine/browser matrix and recovery acceptance remain open. See [current handoff](HANDOFF.md#open-work-and-owners). |
+| EAF-27 | Reliability and compatibility improvements | Partial | The packaged engine check covers corrupt uploads, preservation of damaged settings and restoration from backup. Native launcher batch handling, clean Windows and browser environments, installer rollback and operator acceptance remain open. See the [acceptance plan](OPERATIONS.md#eaf-27-acceptance-checks). |
 
 ## Finalization
 

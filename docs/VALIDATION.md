@@ -255,3 +255,9 @@ Packaging smoke test passed with placeholder executables. Both archives contain 
 ## Combined sample filters (2026-12-08)
 
 The regression verifies inclusive bounds, elapsed minutes, AND conditions, per-file matches, chart gaps, statistics, CSV, and saved-view round trips. The Python suite passed 29 tests with two private-fixture skips. Node cursor and inline JavaScript syntax checks passed.
+
+## EAF-27 packaged settings recovery — 2026-12-08
+
+The recovery check passed with a freshly built and extracted Windows ZIP. It used generated RPH files, a temporary engine session and an isolated settings directory. The engine kept a valid recording and its plot after rejecting a truncated upload, accepted a later valid upload, preserved unreadable view, annotation and folder settings byte for byte, and reopened those settings after restoration from a copied backup. Forty-seven Python tests and the Node cursor suite passed. Two optional private-recording tests skipped.
+
+This run exercised the packaged engine on the development host. The [acceptance plan](OPERATIONS.md#eaf-27-acceptance-checks) tracks native mixed-file batches, clean Windows and browser coverage, installer rollback and operator sign-off.
