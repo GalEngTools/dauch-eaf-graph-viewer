@@ -72,3 +72,7 @@ Check right-only and dual-axis views, UTC and elapsed time, signal-based X (incl
 ## Publish a release
 
 Review staged files for recordings, generated output, secrets, and local paths. Commit source/docs, tag the tested revision, and upload the Windows ZIP, source ZIP and a SHA-256 manifest to a GitHub release under the authorized repository visibility. Verify the remote commit, release tag, uploaded sizes and downloaded checksum. Record any code-versus-runtime differences in the release notes. Keep original ZIPs for rollback.
+
+## Publish an updater-compatible release
+
+For a release tagged `vX.Y.Z`, build with `.\build_graph_viewer.ps1 -ReleaseVersion X.Y.Z` before running the packager. Upload the existing Windows ZIP name and `SHA256SUMS.txt` to the stable GitHub release. The manifest must include the Windows ZIP filename and its SHA-256. Windows update acceptance should exercise declining the prompt, checksum rejection, restart, saved views, and recovery after a locked installation.

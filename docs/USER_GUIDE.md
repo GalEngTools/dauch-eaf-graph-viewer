@@ -149,3 +149,7 @@ Use **Export view** to save the configuration JSON. On another PC, open the view
 Use the chart camera button for a PNG of the plotted data. It does not include the pin overlay or pin table. Keep a screenshot separately if the temporary readings must be retained.
 
 Close the launcher when finished. Next time, reopen the app, add the recordings, and select the saved view. Signal/display settings return; the previous recordings, zoom range and pins do not.
+
+## Update the Windows app
+
+In a versioned Windows release, click **Check for updates** in the launcher. Choose **OK** to install a newer compatible GitHub release and restart. Reopen your RPH files after restarting. Saved views remain in your Windows profile. The updater retains the previous app folder next to the installation, including any files you kept there. The installation folder and its parent must be writable.

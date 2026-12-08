@@ -13,6 +13,7 @@ using System.Windows.Forms;
 public class GraphViewer : Form {
     Label status = new Label();
     Button choose = new Button(), open = new Button();
+    Button update = new Button();
     Process engine;
     string url;
     bool busy;
@@ -31,6 +32,20 @@ public class GraphViewer : Form {
         var buttons=new FlowLayoutPanel {Width=650,Height=50};
         choose.Text="Add RPH files";choose.Size=new Size(190,42);choose.BackColor=Color.FromArgb(200,16,46);choose.ForeColor=Color.White;choose.FlatStyle=FlatStyle.Flat;
         open.Text="Open graph viewer";open.Size=new Size(200,42);open.Enabled=false;buttons.Controls.Add(choose);buttons.Controls.Add(open);body.Controls.Add(buttons);
+        var installDir = AppDomain.CurrentDomain.BaseDirectory;
+        var versionFile = Path.Combine(installDir, "VERSION.txt");
+        var updateScript = Path.Combine(installDir, "Update-GraphViewer.ps1");
+        if (File.Exists(versionFile) && File.Exists(updateScript)) {
+            Text += " " + File.ReadAllText(versionFile).Trim();
+            update.Text = "Check for updates";
+            update.Size = new Size(205, 42);
+            buttons.Controls.Add(update);
+            body.Resize += (s,e) => {
+                buttons.Width = Math.Max(400, body.ClientSize.Width - 60);
+                buttons.Height = buttons.Width < 620 ? 96 : 50;
+            };
+            update.Click += (s,e) => CheckForUpdate(updateScript, installDir);
+        }
         status.Size=new Size(650,75);status.Text="Starting viewer...";body.Controls.Add(status);
         body.Resize+=(s,e)=>{drop.Width=Math.Max(400,body.ClientSize.Width-60);status.Width=drop.Width;};
         choose.Click+=(s,e)=>{using(var d=new OpenFileDialog {Filter="RPH recordings (*.rph)|*.rph",Multiselect=true})if(d.ShowDialog()==DialogResult.OK)LoadFiles(d.FileNames);};
@@ -57,7 +72,41 @@ public class GraphViewer : Form {
         };
         // Terminate only the service created by this window, never another viewer session.
         FormClosed+=(s,e)=>{try{if(engine!=null&&!engine.HasExited)engine.Kill();}catch(InvalidOperationException){}finally{if(engine!=null)engine.Dispose();}};
-        FormClosing+=(s,e)=>{if(busy){e.Cancel=true;status.Text="Please wait for file loading to finish.";}};
+        FormClosing+=(s,e)=>{if(busy){e.Cancel=true;status.Text="Please wait for the current operation to finish.";}};
+    }
+    async void CheckForUpdate(string script, string installDir) {
+        if (busy) return;
+        busy = true;
+        update.Enabled = false;
+        choose.Enabled = false;
+        var previousStatus = status.Text;
+        bool restart = false;
+        status.Text = "Checking GitHub for an update…";
+        try {
+            int engineId = engine == null || engine.HasExited ? 0 : engine.Id;
+            string powershell = Path.Combine(Environment.SystemDirectory, @"WindowsPowerShell\v1.0\powershell.exe");
+            string arguments = "-NoProfile -ExecutionPolicy Bypass -File \"" + script +
+                "\" -InstallDir \"" + installDir.TrimEnd(Path.DirectorySeparatorChar) +
+                "\" -LauncherId " + Process.GetCurrentProcess().Id + " -EngineId " + engineId;
+            restart = await Task.Run(() => {
+                using (var process = Process.Start(new ProcessStartInfo(powershell, arguments) {
+                    UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = Path.GetTempPath()
+                })) {
+                    process.WaitForExit();
+                    if (process.ExitCode != 0 && process.ExitCode != 1 && process.ExitCode != 10)
+                        throw new InvalidOperationException("The update helper could not run.");
+                    return process.ExitCode == 10;
+                }
+            });
+        } catch (Exception ex) {
+            MessageBox.Show(this, ex.Message, "Viewer update");
+        } finally {
+            busy = false;
+            update.Enabled = true;
+            choose.Enabled = url != null;
+            status.Text = previousStatus;
+        }
+        if (restart) Close();
     }
     async void OpenViewer(){try{await Task.Run(()=>Process.Start(new ProcessStartInfo(url){UseShellExecute=true}));}catch(Exception e){MessageBox.Show(this,e.Message,"Open viewer");}}
     async void LoadFiles(string[] files){
