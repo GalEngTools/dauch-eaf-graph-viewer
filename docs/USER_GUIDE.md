@@ -110,6 +110,12 @@ Assign the signals you want to compare to different Y axes, then choose **Chart 
 
 Zoom or pan in any panel to move the shared horizontal range. Each panel keeps its own Y scale and manual settings. The vertical cursor follows the same X coordinate across the panels, and a pin records the Y coordinate of the panel you clicked. Switching the layout clears existing pins. Save the view to reuse the layout and signal assignments.
 
+## Compare daily or monthly history
+
+Load the recordings you want to compare, check their inclusion boxes, and add a Y signal. Open **Historical trend report**. Choose a recorded or calculated Y signal and group the report by **Day** or **Month**. The report uses the checked recordings even while the main chart is set to **One file at a time**.
+
+Optional **From UTC** and **Through UTC** dates include both boundary days. Each whole recording belongs to the day or month of its first UTC sample, including when the recording ends on a later day. The report shows how many recordings started in each period, how many contributed eligible samples, and the total number of those samples. The minimum, mean and maximum use finite values after the active sample filter and chart X eligibility, before zoom. The mean weights each eligible sample equally. A period with included recordings and no eligible samples shows zero samples and a dash for each statistic. Dates without included recordings have no row.
+
 ## Review a heat summary
 
 Open **Heat summary** below the chart. In **Overlay files** mode, select the recording you want to report on. Changing this selector leaves the main comparison as it was. In **One file at a time** mode, the summary follows the active recording.

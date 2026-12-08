@@ -62,6 +62,10 @@ Recorded and calculated Y definitions may carry `label` and `unit` for chart and
 
 When the table is open, the plot request sets `include_statistics`. The engine reports one summary per returned trace after the sample filter and finite X/Y checks. It excludes gap placeholders and uses the original sample order for the final valid value. Mean and population standard deviation use the eligible samples for that trace. The engine scales the arithmetic to keep finite results for very large calculated values. The frontend renders the summary for the same plot request before any display zoom.
 
+## Historical trend reports
+
+The historical report route receives one recorded or calculated Y signal and a selection of loaded recordings. It accepts daily or monthly grouping and optional inclusive UTC start-date bounds. The first original sample timestamp fixes the period for the whole recording. The route produces sorted rows with total and contributing recording counts, the minimum and maximum, and the sample-weighted mean. It reuses the chart's filter, X eligibility and signal evaluation, caps reports at 500 recordings within the requested range, and applies the existing comparison size guard. The browser only plots periods with valid means. The report is calculated from the local session.
+
 ## Heat summary
 
 The heat summary route selects one recording from the session and reports its original UTC bounds, duration, sample count and gaps. The overview remains available when the current chart selection yields no eligible rows. Selected signals reuse the chart's sample inputs and statistics calculation, with one count for filter matches and a separate count after X eligibility. Individual signal statistics omit nonfinite Y values and preserve the original sample order for the final valid value. Missing inputs produce explicit notices. The browser requests the summary only while the panel is open and discards responses for stale selections.
@@ -137,6 +141,7 @@ All routes are relative to the random session URL. They are implementation detai
 | POST | `three-signal-scatter` | Three distinct recorded tags, recording IDs and an optional sample filter. Returns per-recording finite triplets, original sample numbers and UTC timestamps, and missing-tag notices. |
 | POST | `correlation` | JSON sample selection for one recording and 2 to 12 selected Y signals. Returns labels, the Pearson coefficient and pair count for each cell, and missing-tag notices. |
 | POST | `heat-summary` | JSON sample selection for one recording. Returns original recording metadata, filter and eligibility counts, selected-signal statistics, and missing-input notices. |
+| POST | `historical-report` | JSON sample selection for one Y signal, plus daily or monthly grouping and optional inclusive UTC date bounds. Returns period statistics and recording/sample counts. |
 | POST | `samples.csv` | Form field `selection` containing JSON settings and recording IDs. Returns a streamed CSV attachment. |
 | POST | `save` | Validated named view JSON. |
 | POST | `annotations`, `save-annotation`, `remove-annotation` | List, add or remove a chart-scoped saved point or measurement. |

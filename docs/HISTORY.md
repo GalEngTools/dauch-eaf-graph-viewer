@@ -26,6 +26,8 @@ On 2026-12-08, EAF-19 added a Pearson correlation matrix with per-cell sample co
 
 On 2026-12-08, EAF-22 added an in-viewer summary for one recording, including the original recording bounds and signal statistics for the active sample selection.
 
+On 2026-12-08, EAF-23 added historical reports for one signal across loaded recordings, grouped by day or month of first UTC sample.
+
 ## Current handoff
 
 The primary product is the Windows RPH viewer. The entry point is `EAFGraphViewer.cs`; its service is `graph_viewer.py`. See DEVELOPMENT for source/build/test instructions and VALIDATION for the completed evidence. Runtime data remains local, saved views use the per-user application directory, and pins are session-only overlays.
