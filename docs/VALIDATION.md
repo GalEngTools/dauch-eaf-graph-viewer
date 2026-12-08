@@ -1,5 +1,12 @@
 # Validation and bug hunt — 2026-11-13
 
+## EAF-02 calculated variables — 2026-12-08
+
+- Fourteen Python tests passed. Two private-recording tests skipped. New coverage includes same-sample formula alignment, filter exclusions, nonfinite operands and intermediate results, missing inputs, invalid formulas and saved-view reload. The JavaScript cursor suite and inline script syntax passed.
+- The fresh Windows ZIP extraction served frontend bytes matching source. Synthetic HTTP checks covered overlays, missing formula inputs, X–Y timestamps, sample filtering and formula persistence. The source ZIP included the formula module.
+- Browser checks against the extracted package covered adding, editing, rejecting an invalid expression, saving, clearing and restoring a calculation. X–Y mode prompted for a recorded X when only a calculation was selected on Y.
+- These checks used generated recordings and a local build. The published Windows release remains v1.1.0.
+
 ## v1.0.0 release evidence
 
 The Windows runtime was tested as built, then zipped, freshly extracted and tested again. The shipped `viewer.html` and `cursor_tools.js` were byte-compared with the browser-tested sources. Runtime ZIP: approximately 51.1 MiB.

@@ -49,6 +49,10 @@ Read current source and changed guides, identify the affected contract, and pres
 
 EAF-01 adds a single recorded-signal threshold to time and X–Y plots. See the [operator steps](USER_GUIDE.md#filter-recorded-samples) and [saved-view fields](SAVED-VIEWS.md). The published Windows release is still v1.1.0.
 
+## Calculated variables in source — 2026-12-08
+
+EAF-02 adds named arithmetic formulas as Y traces. Saved views retain their formula and styling. The [operator guide](USER_GUIDE.md#plot-a-calculated-signal) covers supported syntax and missing-data behavior.
+
 ## Release and RPH follow-up — 2026-12-08
 
 GitHub has a [published v1.1.0 Windows ZIP](https://github.com/TheIlluminate92/dauch-eaf-graph-viewer/releases/tag/v1.1.0) with a matching checksum. The repository had local packaging scripts and no GitHub Actions build at audit time. One newer RPH was reported to fail. Obtain the exact error and a privately available sample before changing the reader. See the [review evidence](VALIDATION.md#release-and-compatibility-review--2026-12-08) and [diagnostic steps](OPERATIONS.md#newer-rph-fails-to-open).

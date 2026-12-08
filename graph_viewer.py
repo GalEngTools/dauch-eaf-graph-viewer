@@ -19,6 +19,7 @@ import webbrowser
 
 import numpy as np
 from plotly.offline import get_plotlyjs
+from calculated_signals import compile_formula, evaluate_formula, finite_or_nan
 from rph_reader import read_rph
 from standard_views import STANDARD_VIEWS
 
@@ -72,27 +73,41 @@ def validate_sample_filter(rule):
     return {"signal": signal, "operator": operator, "threshold": float(threshold)}
 
 
+def validate_signals(signals, *, calculated=False):
+    if not isinstance(signals, list) or len(signals) > (32 if calculated else 4096):
+        raise ValueError("Choose at most 32 calculated signals." if calculated else "Invalid signal selection.")
+    clean, seen = [], set()
+    for signal in signals:
+        if not isinstance(signal, dict) or not isinstance(signal.get("name"), str):
+            raise ValueError("Invalid signal name.")
+        name = signal["name"].strip() if calculated else signal["name"]
+        if not 1 <= len(name) <= (100 if calculated else 255):
+            raise ValueError("Invalid signal name.")
+        color = signal.get("color", "#c8102e")
+        if not isinstance(color, str) or len(color) != 7 or color[0] != "#" or any(c not in "0123456789abcdefABCDEF" for c in color[1:]):
+            raise ValueError("Invalid signal color.")
+        if name in seen:
+            raise ValueError("A signal was selected twice.")
+        seen.add(name)
+        axis = signal.get("axis", "left")
+        if axis not in ("left", "right"):
+            raise ValueError("Signal axis must be left or right.")
+        definition = {"name": name, "axis": axis, "color": color}
+        if calculated:
+            formula = signal.get("formula")
+            compile_formula(formula)
+            definition["formula"] = formula.strip()
+        clean.append(definition)
+    return clean
+
+
 def validate_view(view):
     if not isinstance(view, dict) or not isinstance(view.get("name"), str) or not view["name"].strip():
         raise ValueError("Give the view a name.")
     if len(view["name"]) > 100:
         raise ValueError("View names may contain at most 100 characters.")
-    signals = view.get("signals")
-    if not isinstance(signals, list) or len(signals) > 4096:
-        raise ValueError("Invalid signal selection.")
-    clean, seen = [], set()
-    for s in signals:
-        if not isinstance(s, dict) or not isinstance(s.get("name"), str) or not 1 <= len(s["name"]) <= 255:
-            raise ValueError("Invalid signal name.")
-        color = s.get("color", "#c8102e")
-        if not isinstance(color, str) or len(color) != 7 or color[0] != "#" or any(c not in "0123456789abcdefABCDEF" for c in color[1:]):
-            raise ValueError("Invalid signal color.")
-        if s["name"] in seen:
-            raise ValueError("A signal was selected twice.")
-        seen.add(s["name"])
-        if s.get("axis", "left") not in ("left", "right"):
-            raise ValueError("Signal axis must be left or right.")
-        clean.append({"name": s["name"], "axis": "right" if s.get("axis") == "right" else "left", "color": color})
+    signals = validate_signals(view.get("signals"))
+    calculated = validate_signals(view.get("calculated_signals", []), calculated=True)
     # Older saved views have no width setting and inherit the finer default.
     width = view.get("width", 1)
     if isinstance(width, bool) or not isinstance(width, (int, float)) or width not in (0.5, 0.75, 1, 1.5, 2, 3):
@@ -109,7 +124,8 @@ def validate_view(view):
     x_signal = view.get("x_signal", "") if x_mode == "signal" else ""
     if x_mode == "signal" and (not isinstance(x_signal, str) or not 1 <= len(x_signal) <= 255 or not x_signal.strip()):
         raise ValueError("Choose a recorded signal for the X axis.")
-    return {"name": view["name"].strip(), "signals": clean, "width": width, "chart": chart,
+    return {"name": view["name"].strip(), "signals": signals, "calculated_signals": calculated,
+            "width": width, "chart": chart,
             "mode": "overlay" if view.get("mode") == "overlay" else "individual",
             "x": x_mode, "x_signal": x_signal,
             "sample_filter": validate_sample_filter(view.get("sample_filter")),
@@ -194,9 +210,11 @@ class Session:
         ids = request.get("files", [])
         if not isinstance(ids, list) or any(not isinstance(i, str) for i in ids):
             raise ValueError("Invalid recording selection.")
+        plot_signals = [(signal, None) for signal in view["signals"]]
+        plot_signals.extend((signal, compile_formula(signal["formula"])) for signal in view["calculated_signals"])
         # Retain one slot per sample so filtered rows and recording gaps break lines.
         with self.lock:
-            points = sum(len(self.files[k]["recording"].seconds) for k in set(ids) if k in self.files) * len(view["signals"])
+            points = sum(len(self.files[k]["recording"].seconds) for k in set(ids) if k in self.files) * len(plot_signals)
             if points > 5_000_000:
                 raise ValueError("This comparison exceeds 5 million plotted samples. Select fewer signals or recordings; raw data has not been reduced.")
             for key in dict.fromkeys(ids):
@@ -235,16 +253,33 @@ class Session:
                     sample_times = r.seconds if keep is None else np.where(keep, r.seconds, np.nan)
                     stamps = np.insert(sample_times, gaps, np.nan)
                     sample_info = [[datetime.fromtimestamp(t, timezone.utc).isoformat(timespec="milliseconds"), float((t-r.seconds[0])/60)] if np.isfinite(t) else None for t in stamps]
-                for s in view["signals"]:
-                    if s["name"] not in r.names:
-                        missing.append(f'{f["name"]}: {s["name"]}')
-                        continue
-                    y = np.insert(r.values[:, r.names.index(s["name"])].astype(float), gaps, np.nan)
+                columns = {name: index for index, name in enumerate(r.names)}
+
+                def resolve_signal(name):
+                    samples = r.values[:, columns[name]].astype(float)
+                    return finite_or_nan(samples)
+
+                for s, formula in plot_signals:
+                    name = s["name"]
+                    if formula is None:
+                        if name not in columns:
+                            missing.append(f'{f["name"]}: {name}')
+                            continue
+                        values = r.values[:, columns[name]].astype(float)
+                    else:
+                        try:
+                            values = evaluate_formula(formula, resolve_signal, len(r.seconds))
+                        except KeyError as exc:
+                            missing.append(f'{f["name"]}: calculated {name} needs {exc.args[0]}')
+                            continue
+                    y = np.insert(values, gaps, np.nan)
                     # Plotly uses trace IDs in CSS selectors when traces change.
                     # Tags contain spaces, slashes and punctuation: hash them and
                     # start with a letter so every ID is a valid CSS identifier.
-                    trace_id = "t" + hashlib.sha256((key + "\0" + s["name"]).encode()).hexdigest()[:24]
-                    trace = {"type": "scatter", "uid": trace_id, "mode": {"lines": "lines", "scatter": "markers", "both": "lines+markers"}[view["chart"]], "name": f'{f["name"]} · {s["name"]}',
+                    trace_key = name if formula is None else "\0" + name
+                    trace_id = "t" + hashlib.sha256((key + "\0" + trace_key).encode()).hexdigest()[:24]
+                    label = name if formula is None else f"{name} (calculated)"
+                    trace = {"type": "scatter", "uid": trace_id, "mode": {"lines": "lines", "scatter": "markers", "both": "lines+markers"}[view["chart"]], "name": f'{f["name"]} · {label}',
                         "x": x, "y": [float(v) if np.isfinite(v) and x[i] is not None else None for i, v in enumerate(y)],
                         "yaxis": "y2" if s["axis"] == "right" else "y", "connectgaps": False,
                         "line": {"color": s["color"], "width": view["width"], "shape": view["lines"], "dash": ["solid", "dash", "dot", "dashdot", "longdash", "longdashdot"][idx % 6]},

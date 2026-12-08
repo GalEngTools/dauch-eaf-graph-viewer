@@ -8,6 +8,7 @@
 | `graph_viewer.py` | Local HTTP service, session recordings, trace construction, validation and saved views. |
 | `rph_reader.py` | Validates and decodes the observed binary RPH layout. |
 | `standard_views.py` | Five starter signal groupings and explanatory text. |
+| `calculated_signals.py` | Parses a limited formula grammar and evaluates it against recorded sample columns. |
 | `viewer.html` | Dauch interface, file/signal/view controls, serialized Plotly rendering. |
 | `cursor_tools.js` | Axis coordinate math, pin store, click/drag distinction and overlays. |
 
@@ -40,6 +41,12 @@ Current implementation limits columns to 1–4096 and rows to 1–65535. Nonfini
 An optional saved view rule compares one recorded tag per sample in each file. It accepts a finite numeric threshold and one of four comparison operators. Missing tag names skip the file with a notice. Nonfinite values fail the rule. The plot response reports matches by recording ID before X/Y availability is considered, and skips recordings with zero matches.
 
 Filtering replaces excluded sample coordinates and associated X–Y timestamp metadata with nulls, preserving sample order and existing gap markers. It leaves original recording arrays unchanged and retains the full-size plot guard. The active rule is part of chart context, so changing it clears old pins and zoom.
+
+## Calculated signals
+
+The engine accepts a bounded formula containing numeric literals, recorded tag references and arithmetic. It parses and checks the expression tree, then constructs a function using the specific arithmetic operations. It does not execute formula text as Python.
+
+Each recording evaluates the formula independently on original sample rows in float64. A missing source tag skips that calculated trace for the file. Nonfinite input and invalid intermediate results become null output. The trace shares X coordinates, filter exclusions, gap markers and sample timestamps with the recorded traces. Calculated entries count toward the plot size limit. Editing a formula changes chart context and clears old pins and zoom.
 
 ## Plot and pin state
 

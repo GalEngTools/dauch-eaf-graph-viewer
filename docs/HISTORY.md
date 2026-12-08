@@ -44,6 +44,10 @@ The bug hunt covered same-row pairing, nonmonotonic/duplicate X, missing/nonfini
 
 The viewer gained an optional per-sample threshold rule on a recorded tag. Time and X–Y plots preserve sample order and show gaps at excluded rows. Named and exported views carry the applied rule. See the [operator guide](USER_GUIDE.md#filter-recorded-samples).
 
+## Calculated variables in source — 2026-12-08
+
+Added arithmetic formulas on recorded tags. The engine computes each trace by sample and recording, preserves missing values and gaps, and stores the formula in the saved view.
+
 ## AMI Reporter comparison and follow-up
 
 A later project discussion compared the viewer with an AMI Reporter archive described as a compiled Windows program, a DLL and a manual. The comparison identified overlapping RPH trend and X–Y plotting workflows and reusable configurations. It proposed adding several analysis and reporting capabilities. The archive and screenshots were unavailable for independent review, so the product comparison is based on the discussion summary.
