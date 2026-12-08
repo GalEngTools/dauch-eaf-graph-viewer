@@ -20,6 +20,11 @@
 - Thirty Python tests and the Node cursor suite passed. Two private-recording tests skipped.
 - Edge checks against the source viewer and extracted Windows package used three generated recordings. Filename search left the current chart and individual cycling intact. In overlay mode the browser verified case-insensitive matching, empty results, bulk inclusion and exclusion scoped to the matches, cleared searches, and restoration of an overlay after excluding every recording.
 
+## EAF-12 folder date selection — 2026-12-08
+
+- Thirty Python tests and the Node cursor suite passed. Two private-recording tests skipped.
+- Edge testing against source and the extracted Windows package used generated recordings. It exercised the browser folder input, inclusive local-day boundaries over the Central daylight-saving transition, invalid and empty ranges, nested and non-RPH exclusion, and changing folders. A corrupt RPH was reported while the valid match loaded. The existing direct file picker also loaded a recording.
+
 ## GalEngTools release candidate — 2026-12-08
 
 - On Windows, 29 Python tests and the Node cursor suite passed. Two private-recording checks skipped because the fixtures were unavailable.

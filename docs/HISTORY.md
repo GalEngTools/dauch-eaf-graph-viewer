@@ -101,3 +101,7 @@ EAF-10 adds named points and measurements based on temporary chart pins. Stored 
 ## Recording management in source — 2026-12-08
 
 EAF-11 adds filename search in the loaded recording list and bulk inclusion or exclusion of matching files in overlay mode.
+
+## Folder date selection in source — 2026-12-08
+
+EAF-12 adds browser folder selection and inclusive local modification-date filtering for RPH recordings. Matched files load through the existing recording validation and deduplication.
