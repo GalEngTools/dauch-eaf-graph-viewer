@@ -1,0 +1,42 @@
+name: Build Windows v1.3.0
+on:
+  push:
+    branches: [release/windows-v1.3.0]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: c1e14f3b8add09234380b7b0154152110e8fd1d0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Test and package
+        shell: powershell
+        run: |
+          python -m venv .venv
+          .\.venv\Scripts\python.exe -m pip install -r requirements-graph.txt
+          if ($LASTEXITCODE) { throw 'Dependency installation failed' }
+          .\.venv\Scripts\python.exe -m unittest test_viewer
+          if ($LASTEXITCODE) { throw 'Python tests failed' }
+          node --test test_cursor_tools.cjs
+          if ($LASTEXITCODE) { throw 'Node tests failed' }
+          .\build_graph_viewer.ps1 -ReleaseVersion 1.3.0
+          .\.venv\Scripts\python.exe package_graph_viewer.py
+          if ($LASTEXITCODE) { throw 'Packaging failed' }
+          $files = @('Dauch_EAF_Graph_Viewer_Windows.zip', 'Dauch_EAF_Graph_Viewer_Source.zip')
+          $hashes = foreach ($name in $files) { (Get-FileHash -LiteralPath $name -Algorithm SHA256).Hash.ToLowerInvariant() + '  ' + $name }
+          Set-Content -LiteralPath SHA256SUMS.txt -Value $hashes -Encoding Ascii
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Dauch-EAF-Graph-Viewer-v1.3.0
+          path: |
+            Dauch_EAF_Graph_Viewer_Windows.zip
+            Dauch_EAF_Graph_Viewer_Source.zip
+            SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 14
