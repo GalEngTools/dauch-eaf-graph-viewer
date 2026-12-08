@@ -137,3 +137,7 @@ EAF-20 adds a time-by-recording heatmap with a shared color scale for one Y sign
 ## Chart presentation and image downloads in source — 2026-12-08
 
 EAF-14 adds saved grid and legend preferences and chart-only PNG or JPEG downloads at three resolutions.
+
+## Reusable Windows release build — 2026-12-08
+
+EAF-26 adds a manual GitHub Actions build for versioned Windows and source ZIPs. It tests the selected main revision with generated recordings and records the commit and SHA-256 checksums before making the assets available for review.

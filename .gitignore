@@ -10,6 +10,7 @@ reference/
 *.rph
 *.csv
 *.zip
+SHA256SUMS.txt
 *.exe
 *.dll
 *.spec

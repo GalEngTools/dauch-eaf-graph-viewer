@@ -71,6 +71,14 @@ Use an isolated `--views` folder and the packaged engine. Verify five-file overl
 
 Check right-only and dual-axis views, UTC and elapsed time, signal-based X (including a missing X), file navigation/filtering, empty selections, missing signals, and error messages. Rapidly change chart styles and filters to check stale-render handling. Deliberately exceed the plot limit and verify the old chart is hidden. Check no page overflow at the intended display size and inspect browser errors. Capture a screenshot locally; do not publish screenshots containing real plant data by default.
 
+## Build Windows release assets in GitHub Actions
+
+In the GalEngTools repository, open **Actions → Build Windows release → Run workflow**. Choose the default **main** branch and enter the intended version as `X.Y.Z`, without a leading `v`. The run builds the exact main commit selected at dispatch. After it succeeds, check **Summary** for the commit and checksums and download **Dauch-EAF-Graph-Viewer-vX.Y.Z-…** under **Artifacts**.
+
+The artifact contains `Dauch_EAF_Graph_Viewer_Windows.zip`, `Dauch_EAF_Graph_Viewer_Source.zip` and `SHA256SUMS.txt`. The workflow builds and tests the package without creating a tag or publishing a GitHub release. The workflow's narrow pull request check uses version `0.0.0` and keeps its output off the release artifact list.
+
+For the same build steps locally, start in a clean checkout with Python dependencies installed in `.venv` and Node on PATH. Run `.\build_windows_release.ps1 -ReleaseVersion X.Y.Z`. The script runs the source suite and Node cursor checks, builds the versioned launcher, verifies both ZIPs, and starts the extracted engine with generated legacy and VisualKB recordings. The two optional private-fixture tests skip in this path. The automated engine check complements the browser, native launcher, and clean-machine acceptance checks for a release.
+
 ## Publish a release
 
 Review staged files for recordings, generated output, secrets, and local paths. Commit source/docs, tag the tested revision, and upload the Windows ZIP, source ZIP and a SHA-256 manifest to a GitHub release under the authorized repository visibility. Verify the remote commit, release tag, uploaded sizes and downloaded checksum. Record any code-versus-runtime differences in the release notes. Keep original ZIPs for rollback.
