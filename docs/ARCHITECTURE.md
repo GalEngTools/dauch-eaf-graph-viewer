@@ -70,6 +70,10 @@ The historical report route receives one recorded or calculated Y signal and a s
 
 The heat summary route selects one recording from the session and reports its original UTC bounds, duration, sample count and gaps. The overview remains available when the current chart selection yields no eligible rows. Selected signals reuse the chart's sample inputs and statistics calculation, with one count for filter matches and a separate count after X eligibility. Individual signal statistics omit nonfinite Y values and preserve the original sample order for the final valid value. Missing inputs produce explicit notices. The browser requests the summary only while the panel is open and discards responses for stale selections.
 
+## Report PDFs
+
+The viewer opens a local blank tab from the report button, copies the current report text and table as DOM nodes, and invokes browser printing. The preview has its own print stylesheet, so long tables repeat their column headings and break between rows. The preview uses a blank URL and carries no application session link. Export controls stay disabled while results are incomplete or invalid.
+
 ## Three-signal scatter
 
 Three-signal scatter reuses the session recording selection and filter pipeline. It masks the three recorded columns together, preserves row provenance, and serializes at most 25,000 eligible triplets per request. The browser uses the same result shape for color-coded X–Y and 3D projection and discards responses for stale selections.

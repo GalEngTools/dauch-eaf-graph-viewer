@@ -62,7 +62,7 @@ The [shared comparison discussion](https://chatgpt.com/share/6b1819d0-bdb0-83ea-
 | EAF-21 | RDP and RPM file support | Open | Obtain format evidence and implement readers. The shipped reader handles one observed RPH layout. |
 | EAF-22 | Individual heat summary reports | Implemented in source | Review one recording's original UTC range, duration, sample count and gaps alongside selected-signal statistics and the active selection scope. |
 | EAF-23 | Historical trend reports | Implemented in source | Compare daily or monthly counts and selected-signal statistics across loaded recordings grouped by first-sample UTC date. |
-| EAF-24 | PDF report exports | Open | Add PDF export for reports once report content is defined. |
+| EAF-24 | PDF report exports | Implemented in source | Save heat summaries and historical trend tables through the browser's PDF destination. Exports include recording or date scope, active sample filters, and warnings. |
 | EAF-25 | Additional RPH format compatibility | Partial | VisualKB header support shipped in v1.3.0 and passed package checks with generated files and four real recordings. Broader format compatibility remains open. |
 | EAF-26 | Application versioning and update notifications | Partial | The versioned launcher displays its version. The private-repository update check opened the release page in the signed-in browser during Windows package testing. Automatic installation, rollback and automated builds remain open. |
 | EAF-27 | Reliability and compatibility improvements | Partial | The release documents several fixes and checks. End-user acceptance, a clean-machine/browser matrix and recovery acceptance remain open. See [current handoff](HANDOFF.md#open-work-and-owners). |

@@ -28,6 +28,8 @@ On 2026-12-08, EAF-22 added an in-viewer summary for one recording, including th
 
 On 2026-12-08, EAF-23 added historical reports for one signal across loaded recordings, grouped by day or month of first UTC sample.
 
+On 2026-12-08, EAF-24 added print-ready heat summaries and historical trend tables that the browser can save as PDF.
+
 ## Current handoff
 
 The primary product is the Windows RPH viewer. The entry point is `EAFGraphViewer.cs`; its service is `graph_viewer.py`. See DEVELOPMENT for source/build/test instructions and VALIDATION for the completed evidence. Runtime data remains local, saved views use the per-user application directory, and pins are session-only overlays.

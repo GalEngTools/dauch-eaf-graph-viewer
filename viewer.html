@@ -274,8 +274,9 @@ main:has(#heatmapPanel[open]) #graphCard:not(.stacked){min-height:360px}
  <label>Group by <select id="historyGrouping"><option value="day">Day</option><option value="month">Month</option></select></label>
  <label>From UTC <input id="historyFrom" type="date"></label>
  <label>Through UTC <input id="historyThrough" type="date"></label>
+ <button id="historyPdf" type="button" disabled>Save as PDF</button>
 </div>
-<p class="muted">Recordings checked for overlay are grouped by their first UTC sample. Each mean uses all eligible samples in the period.</p>
+<p id="historyBasis" class="muted">Recordings checked for overlay are grouped by their first UTC sample. Each mean uses all eligible samples in the period.</p>
 <p id="historyStatus" class="muted" role="status"></p>
 <p id="historyWarnings" class="muted"></p>
 <div id="historyChart" role="img" aria-label="Mean by UTC period" hidden></div>
@@ -288,7 +289,7 @@ main:has(#heatmapPanel[open]) #graphCard:not(.stacked){min-height:360px}
 </details>
 <details id="heatSummaryPanel" class="card">
 <summary>Heat summary</summary>
-<div class="row"><label>Recording <select id="heatSummaryRecording" disabled></select></label><span id="heatSummaryStatus" class="muted" role="status"></span></div>
+<div class="row"><label>Recording <select id="heatSummaryRecording" disabled></select></label><button id="heatSummaryPdf" type="button" disabled>Save as PDF</button><span id="heatSummaryStatus" class="muted" role="status"></span></div>
 <div id="heatSummaryContent" hidden>
  <dl id="heatSummaryDetails"></dl>
  <p id="heatSummaryScope" class="muted"></p>
@@ -351,6 +352,27 @@ main:has(#heatmapPanel[open]) #graphCard:not(.stacked){min-height:360px}
 <div id="heatmapChart" role="img" aria-label="Heatmap of mean signal values by time and recording" hidden></div>
 </details>
 </main></div>
+<template id="reportPrintStyles">
+ <style>
+  @page {margin:14mm}
+  html {color:#24292e;background:#fff;color-scheme:light}
+  body {box-sizing:border-box;margin:0 auto;padding:24px;max-width:900px;font:10pt/1.45 'Segoe UI',sans-serif;overflow-wrap:anywhere}
+  header {border-bottom:2px solid #a9102a;margin-bottom:12pt;padding-bottom:5pt;break-after:avoid}
+  header p {color:#59616a;margin:0}
+  h1 {margin:3pt 0 0;font-size:20pt;line-height:1.2}
+  p {margin:0 0 6pt;white-space:pre-line}
+  dl {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6pt 10pt;margin:0 0 10pt;break-inside:avoid}
+  dt {font-weight:600}
+  dd {margin:0}
+  table {width:100%;border-collapse:collapse;table-layout:fixed;font-size:9pt;font-variant-numeric:tabular-nums}
+  thead {display:table-header-group}
+  tr {break-inside:avoid}
+  th,td {padding:4pt;text-align:right;border-bottom:1px solid #c1c7ce;vertical-align:top}
+  th:first-child {width:20%;text-align:left}
+  thead th {background:#eef0f2;color:#25292d;print-color-adjust:exact}
+  @media print {body {padding:0}}
+ </style>
+</template>
 <script>
 'use strict';
 // Session state stays separate from reusable views: a saved view never binds to a heat.
@@ -730,6 +752,20 @@ async function refreshCorrelation(view=settings(),files=viewFiles(view)){
  }
 }
 const statisticCells=row=>[el('td',row.count.toLocaleString()),...['min','max','mean','stddev','final'].map(key=>el('td',formatStatistic(row[key])))];
+function printReport(title,parts){
+ const preview=window.open('','_blank');
+ if(!preview)throw Error('Allow pop-ups for the local viewer to save this report as PDF.');
+ preview.opener=null;
+ const doc=preview.document;
+ doc.documentElement.lang='en';
+ doc.title='Dauch EAF - '+title;
+ doc.head.append($('reportPrintStyles').content.cloneNode(true));
+ const header=el('header');
+ header.append(el('p','Dauch EAF Graph Viewer'),el('h1',title));
+ doc.body.replaceChildren(header,...parts.filter(part=>part?.textContent.trim()).map(part=>part.cloneNode(true)));
+ preview.focus();
+ preview.print();
+}
 function renderHeatSummary(report,view){
  const {recording,filter_matches:matches,eligible_samples:eligible,statistics,missing}=report;
  const details=[
@@ -762,6 +798,7 @@ function renderHeatSummary(report,view){
   :view.signals.length||view.calculated_signals.length?'No selected signals have report rows for this recording.'
   :'Select Y signals to include signal statistics.';
  $('heatSummaryContent').hidden=false;
+ $('heatSummaryPdf').disabled=false;
 }
 let historyKey='',historyRevision=0;
 async function refreshHistory(view=settings()){
@@ -784,6 +821,7 @@ async function refreshHistory(view=settings()){
  const revision=++historyRevision;
  chart.hidden=true;
  $('historyScroll').hidden=true;
+ $('historyPdf').disabled=true;
  $('historyWarnings').textContent='';
  if(!files.length||!signal){
   status.textContent='Include recordings and select a Y signal.';
@@ -813,6 +851,11 @@ async function refreshHistory(view=settings()){
    :'No sample filter.';
   status.textContent=result.signal+' · '+scope+
    (view.x==='signal'?' Finite X required for '+view.x_signal+'.':view.x==='elapsed'&&view.alignment?' Event alignment applies.':'');
+  const range=el('p','Recording start dates (UTC): '+(from_date||'Any start')+' through '+(through_date||'any end')+'.');
+  $('historyPdf').onclick=guard(()=>printReport('Historical trend report',[
+   status,range,$('historyBasis'),$('historyWarnings'),$('historyTable'),
+  ]));
+  $('historyPdf').disabled=false;
   const plotted=periods.filter(period=>period.mean!==null);
   if(!plotted.length)return;
   const render=renderQueue.catch(()=>{}).then(async()=>{
@@ -835,6 +878,7 @@ async function refreshHistory(view=settings()){
   if(revision!==historyRevision)return;
   historyKey='';
   chart.hidden=true;
+  $('historyPdf').disabled=true;
   status.textContent='Historical report unavailable. '+error.message;
  }
 }
@@ -849,6 +893,7 @@ async function refreshHeatSummary(view=settings(),files=viewFiles(view)){
   heatSummaryKey='';
   heatSummaryRevision++;
   $('heatSummaryContent').hidden=true;
+  $('heatSummaryPdf').disabled=true;
   status.textContent='Choose a recording to view its heat summary.';
   return;
  }
@@ -859,6 +904,7 @@ async function refreshHeatSummary(view=settings(),files=viewFiles(view)){
  heatSummaryKey=key;
  const revision=++heatSummaryRevision;
  $('heatSummaryContent').hidden=true;
+ $('heatSummaryPdf').disabled=true;
  status.textContent='Preparing heat summary…';
  try{
   const report=await api('heat-summary',selection);
@@ -1539,6 +1585,10 @@ $('heatSummaryPanel').ontoggle=()=>{
  }
 };
 $('heatSummaryRecording').onchange=()=>void refreshHeatSummary();
+$('heatSummaryPdf').onclick=guard(()=>printReport('Heat summary',[
+ $('heatSummaryDetails'),$('heatSummaryScope'),$('heatSummaryWarnings'),
+ $('heatSummaryScroll').hidden?$('heatSummaryStatus'):$('heatSummaryTable'),
+]));
 $('correlationPanel').ontoggle=()=>{
  if($('correlationPanel').open){
   $('correlationPanel').scrollIntoView({block:'nearest'});

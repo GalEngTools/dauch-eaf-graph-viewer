@@ -36,6 +36,8 @@ EAF-22 adds a [heat summary](USER_GUIDE.md#review-a-heat-summary) for one record
 
 EAF-23 adds [daily and monthly historical reports](USER_GUIDE.md#compare-daily-or-monthly-history) with recording counts, eligible sample counts and sample-weighted trends for one selected signal.
 
+EAF-24 adds [PDF export](USER_GUIDE.md#save-a-report-as-pdf) for the heat summary and historical trend table through the browser's print destination.
+
 ## Current implementation — v1.1.0
 
 Sergio clarified that X must be a chosen recorded variable and Y another variable. v1.1.0 adds that workflow: the sidebar X button or X signal dropdown selects one horizontal tag; checkboxes select Y variables with Y-L/Y-R scales. Views persist the X tag, tooltips retain sample timestamps, and pins label the chosen variable. Pairing is within each file and sample, without sorting or interpolation.
