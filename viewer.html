@@ -61,6 +61,19 @@ main:has(#heatSummaryPanel[open]) #graphCard:not(.stacked){min-height:360px}
 #heatSummaryTable thead th{position:sticky;top:0;background:#f1f2f4;white-space:nowrap}
 #heatSummaryTable th{text-align:left}
 #heatSummaryTable td{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+main:has(#historyPanel[open]){overflow-y:auto}
+main:has(#historyPanel[open]) #graphCard:not(.stacked){min-height:360px}
+#historyPanel summary{cursor:pointer;width:fit-content;font-weight:600}
+#historyPanel .row{margin:6px 0}
+#historySignal{max-width:min(320px,100%)}
+#historyWarnings{max-height:6em;overflow:auto;white-space:pre-wrap}
+#historyChart{height:280px}
+#historyScroll{max-height:clamp(100px,28vh,280px);overflow:auto}
+#historyTable{width:100%;border-collapse:collapse;font-size:12px}
+#historyTable th,#historyTable td{padding:6px 8px;border-bottom:1px solid #e2e4e9}
+#historyTable thead th{position:sticky;top:0;background:#f1f2f4}
+#historyTable th{text-align:left;white-space:nowrap}
+#historyTable td{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 main:has(#samplePanel[open],#histogramPanel[open]){overflow-y:auto}
 main:has(#samplePanel[open],#histogramPanel[open]) #graphCard{min-height:360px}
 #samplePanel summary{cursor:pointer;width:fit-content;font-weight:600}
@@ -253,6 +266,25 @@ main:has(#heatmapPanel[open]) #graphCard:not(.stacked){min-height:360px}
 <thead><tr><th scope="col">Recording</th><th scope="col">Sample</th><th scope="col">Time (UTC)</th><th scope="col">Elapsed (min)</th><th scope="col" id="sampleX">X</th><th scope="col">Y signal</th><th scope="col">Y value</th></tr></thead>
 <tbody id="sampleRows"></tbody>
 </table></div>
+</details>
+<details id="historyPanel" class="card">
+<summary>Historical trend report</summary>
+<div class="row">
+ <label>Signal <select id="historySignal" disabled></select></label>
+ <label>Group by <select id="historyGrouping"><option value="day">Day</option><option value="month">Month</option></select></label>
+ <label>From UTC <input id="historyFrom" type="date"></label>
+ <label>Through UTC <input id="historyThrough" type="date"></label>
+</div>
+<p class="muted">Recordings checked for overlay are grouped by their first UTC sample. Each mean uses all eligible samples in the period.</p>
+<p id="historyStatus" class="muted" role="status"></p>
+<p id="historyWarnings" class="muted"></p>
+<div id="historyChart" role="img" aria-label="Mean by UTC period" hidden></div>
+<div id="historyScroll" role="region" aria-label="Historical trend report results" tabindex="0" hidden>
+ <table id="historyTable" aria-label="Historical trend report results">
+  <thead><tr><th scope="col" id="historyPeriod">UTC day</th><th scope="col">Recordings</th><th scope="col">Contributing</th><th scope="col">Samples</th><th scope="col">Min</th><th scope="col">Mean</th><th scope="col">Max</th></tr></thead>
+  <tbody id="historyRows"></tbody>
+ </table>
+</div>
 </details>
 <details id="heatSummaryPanel" class="card">
 <summary>Heat summary</summary>
@@ -731,6 +763,81 @@ function renderHeatSummary(report,view){
   :'Select Y signals to include signal statistics.';
  $('heatSummaryContent').hidden=false;
 }
+let historyKey='',historyRevision=0;
+async function refreshHistory(view=settings()){
+ if(!$('historyPanel').open)return;
+ const files=state.files.filter(file=>!hidden.has(file.id));
+ const picker=$('historySignal'),status=$('historyStatus'),chart=$('historyChart');
+ const previous=picker.value,signals=[...view.signals,...view.calculated_signals];
+ const choices=signals.map(signal=>new Option(signalLabel(signal),signalSelectionKey(signal)));
+ picker.replaceChildren(...choices);
+ if(choices.some(choice=>choice.value===previous))picker.value=previous;
+ picker.disabled=!signals.length;
+ const signal=signals.find(item=>signalSelectionKey(item)===picker.value);
+ const group_by=$('historyGrouping').value,from_date=$('historyFrom').value,through_date=$('historyThrough').value;
+ const selection={files:files.map(file=>file.id),signals:signal&&!signal.formula?[signal]:[],
+  calculated_signals:signal?.formula?[signal]:[],group_by,from_date,through_date,
+  x:view.x,x_signal:view.x_signal,sample_filter:view.sample_filter,alignment:view.alignment};
+ const key=JSON.stringify(selection);
+ if(key===historyKey)return;
+ historyKey=key;
+ const revision=++historyRevision;
+ chart.hidden=true;
+ $('historyScroll').hidden=true;
+ $('historyWarnings').textContent='';
+ if(!files.length||!signal){
+  status.textContent='Include recordings and select a Y signal.';
+  return;
+ }
+ status.textContent='Preparing historical report…';
+ try{
+  const result=await api('historical-report',selection);
+  if(revision!==historyRevision)return;
+  const periods=result.periods;
+  if(!periods.length){
+   status.textContent='No included recordings started in this UTC date range.';
+   return;
+  }
+  $('historyPeriod').textContent=group_by==='month'?'UTC month':'UTC day';
+  $('historyRows').replaceChildren(...periods.map(period=>{
+   const tr=el('tr'),heading=el('th',period.period);
+   heading.scope='row';
+   tr.append(heading,...[period.recordings,period.contributing_recordings,period.samples].map(value=>el('td',value.toLocaleString())),
+    ...[period.min,period.mean,period.max].map(value=>el('td',formatStatistic(value))));
+   return tr;
+  }));
+  $('historyWarnings').textContent=result.missing.join('\n');
+  $('historyScroll').hidden=false;
+  const scope=view.sample_filter
+   ?'Sample filter: '+[view.sample_filter,view.sample_filter.and].filter(Boolean).map(filterDescription).join(' AND ')+'.'
+   :'No sample filter.';
+  status.textContent=result.signal+' · '+scope+
+   (view.x==='signal'?' Finite X required for '+view.x_signal+'.':view.x==='elapsed'&&view.alignment?' Event alignment applies.':'');
+  const plotted=periods.filter(period=>period.mean!==null);
+  if(!plotted.length)return;
+  const render=renderQueue.catch(()=>{}).then(async()=>{
+   if(revision!==historyRevision)return;
+   chart.hidden=false;
+   await Plotly.react(chart,[{
+    type:'scatter',mode:'markers',x:plotted.map(period=>group_by==='month'?period.period+'-01':period.period),
+    y:plotted.map(period=>period.mean),marker:{color:'#c8102e',size:9},
+    customdata:plotted.map(period=>[period.period,period.contributing_recordings,period.samples]),
+    hovertemplate:'%{customdata[0]} UTC<br>Mean: %{y:.7g}<br>Contributing recordings: %{customdata[1]}<br>Samples: %{customdata[2]}<extra></extra>',
+   }],{
+    showlegend:false,margin:{t:12,b:48,l:62,r:18},paper_bgcolor:'white',plot_bgcolor:'#fafbfc',
+    xaxis:{type:'date',tickformat:group_by==='month'?'%Y-%m':'%Y-%m-%d',automargin:true},
+    yaxis:{title:{text:plotlyText(result.signal)},automargin:true},
+   },{displayModeBar:false,responsive:false});
+  });
+  renderQueue=render;
+  await render;
+ }catch(error){
+  if(revision!==historyRevision)return;
+  historyKey='';
+  chart.hidden=true;
+  status.textContent='Historical report unavailable. '+error.message;
+ }
+}
 let heatSummaryKey='',heatSummaryRevision=0;
 async function refreshHeatSummary(view=settings(),files=viewFiles(view)){
  if(!$('heatSummaryPanel').open)return;
@@ -774,20 +881,20 @@ function renderStatistics(rows, status){
  $('statisticsRows').replaceChildren(body);
 }
 let histogramKey='',histogramRevision=0;
-function histogramSignalKey(signal){return JSON.stringify([signal.name,!!signal.formula]);}
+function signalSelectionKey(signal){return JSON.stringify([signal.name,!!signal.formula]);}
 async function refreshHistogram(view=settings(),files=viewFiles(view)){
  if(!$('histogramPanel').open)return;
  const choices=$('histogramSignal'),chart=$('histogramChart'),status=$('histogramStatus');
  const previous=choices.value,signals=[...view.signals,...view.calculated_signals];
  const options=signals.map(signal=>{
   const option=el('option',signalLabel(signal));
-  option.value=histogramSignalKey(signal);
+  option.value=signalSelectionKey(signal);
   return option;
  });
  choices.replaceChildren(...options);
  choices.disabled=!signals.length;
  if(options.some(option=>option.value===previous))choices.value=previous;
- const signal=signals.find(item=>histogramSignalKey(item)===choices.value);
+ const signal=signals.find(item=>signalSelectionKey(item)===choices.value);
  if(!signal||!files.length){
   histogramKey='';
   histogramRevision++;
@@ -1024,6 +1131,8 @@ const cursorController=EafCursor.mount($('plot'),()=>{
   if($('heatmapPanel').open&&!heatmap.hidden&&heatmap._fullLayout)await Plotly.Plots.resize(heatmap);
   const histogram=$('histogramChart');
   if($('histogramPanel').open&&!histogram.hidden&&histogram._fullLayout)await Plotly.Plots.resize(histogram);
+  const history=$('historyChart');
+  if($('historyPanel').open&&!history.hidden&&history._fullLayout)await Plotly.Plots.resize(history);
  }).catch(()=>{});
 },api);
 // Plotly accepts markup in chart text. Treat display labels and units as text.
@@ -1109,6 +1218,7 @@ async function plot(){
  void refreshHistogram(view,files);
  void refreshCorrelation(view,files);
  void refreshHeatSummary(view,files);
+ void refreshHistory(view);
  const ySignals=[...view.signals,...view.calculated_signals];
  for(const key of ['left2','right2']){
   const unused=!ySignals.some(signal=>signal.axis===key);
@@ -1409,6 +1519,16 @@ $('axisAuto').onclick=()=>{
  loadAxisSettings({});
  return plot();
 };
+$('historyPanel').ontoggle=()=>{
+ if($('historyPanel').open){
+  $('historyPanel').scrollIntoView({block:'nearest'});
+  void refreshHistory();
+ }else{
+  historyKey='';
+  historyRevision++;
+ }
+};
+for(const id of ['historySignal','historyGrouping','historyFrom','historyThrough'])$(id).onchange=()=>void refreshHistory();
 $('heatSummaryPanel').ontoggle=()=>{
  if($('heatSummaryPanel').open){
   $('heatSummaryPanel').scrollIntoView({block:'nearest'});

@@ -1,5 +1,10 @@
 # Validation and bug hunt — 2026-11-13
 
+## EAF-23 historical trend reports — 2026-12-08
+
+- Forty-seven Python tests and the Node cursor suite passed. Two optional private-recording tests skipped. Generated inputs verified UTC midnight and year rollover, sample-weighted aggregation, recorded and calculated signals, finite X and sample filtering, duplicate recording selection, empty periods, missing inputs and date bounds.
+- Edge against a fresh Windows extraction verified daily and monthly results, recording inclusion independent of main chart mode, changing date ranges and signal selections, eligible mean points, zero-count periods, literal labels and clearing stale results for a reversed range.
+
 ## EAF-22 heat summary — 2026-12-08
 
 - Forty-six Python tests and the Node cursor suite passed. Two optional private-recording tests skipped. Generated inputs verified original UTC bounds, duration and gap counts, active filtering, X–Y eligibility, exact agreement with the chart's recorded and calculated statistics, missing filter inputs, and invalid recording selections.

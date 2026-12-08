@@ -101,7 +101,7 @@ def validate_recording_folder(value):
     return str(folder)
 
 
-def parse_folder_date(value):
+def parse_date_bound(value):
     if value == "":
         return None
     if not isinstance(value, str) or not re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", value):
@@ -602,7 +602,7 @@ class Session:
         return path
 
     def load_recording_folder(self, start, end, expected_path):
-        start, end = parse_folder_date(start), parse_folder_date(end)
+        start, end = parse_date_bound(start), parse_date_bound(end)
         if start and end and start > end:
             raise ValueError("Enter valid dates with Modified from on or before Modified through.")
         path = self.recording_folder()
@@ -757,6 +757,49 @@ class Session:
             seconds = file["recording"].seconds
             yield int(np.count_nonzero(eligible)), sample_rows(
                 key, file, seconds, view["x_signal"], include_x, base_x, series, eligible)
+
+    def historical_report(self, request):
+        view, files, signals = self.sample_query(request)
+        if len(signals) != 1:
+            raise ValueError("Choose one signal for the historical report.")
+        grouping = request.get("group_by", "day")
+        if grouping not in ("day", "month"):
+            raise ValueError("Choose Daily or Monthly history.")
+        start = parse_date_bound(request.get("from_date", ""))
+        end = parse_date_bound(request.get("through_date", ""))
+        if start and end and start > end:
+            raise ValueError("The first UTC date must be on or before the last UTC date.")
+
+        groups, periods_by_file, scoped_files = {}, {}, []
+        for key, file in files:
+            day = datetime.fromtimestamp(file["recording"].seconds[0], timezone.utc).date()
+            if (start and day < start) or (end and day > end):
+                continue
+            period = day.isoformat() if grouping == "day" else day.isoformat()[:7]
+            periods_by_file[key] = period
+            group = groups.setdefault(period, {"recordings": 0, "samples": []})
+            group["recordings"] += 1
+            scoped_files.append((key, file))
+        if len(scoped_files) > 500:
+            raise ValueError("Historical reports support up to 500 recordings. Narrow the UTC date range.")
+
+        missing = []
+        for key, file, columns, base_x, _ in recording_inputs(scoped_files, view, missing, {}):
+            for _, values in selected_values(file, columns, signals, missing):
+                samples = values[np.isfinite(base_x) & np.isfinite(values)]
+                if samples.size:
+                    groups[periods_by_file[key]]["samples"].append(samples)
+
+        periods = []
+        for period, group in sorted(groups.items()):
+            slices = group["samples"]
+            stats = summarize_samples(np.concatenate(slices) if slices else np.empty(0))
+            periods.append({
+                "period": period, "recordings": group["recordings"], "contributing_recordings": len(slices),
+                "samples": stats["count"], "min": stats["min"], "mean": stats["mean"], "max": stats["max"],
+            })
+        signal, formula = signals[0]
+        return {"signal": signal_display_text(signal, calculated=formula is not None), "periods": periods, "missing": missing}
 
     def heat_summary(self, request):
         view, files, signals = self.sample_query(request)
@@ -1101,6 +1144,8 @@ def make_server(session, port=0):
                     self.send(session.correlation(data))
                 elif route == "heat-summary":
                     self.send(session.heat_summary(data))
+                elif route == "historical-report":
+                    self.send(session.historical_report(data))
                 elif route == "save":
                     self.send(session.save(data))
                 elif route == "save-recording-folder":

@@ -5,7 +5,7 @@ real-file checks are explicitly skipped when those private fixtures are absent.
 """
 import copy
 import csv
-from datetime import datetime
+from datetime import datetime, timezone
 import io
 import json
 import os
@@ -506,6 +506,64 @@ class ViewerTests(unittest.TestCase):
             self.assertEqual(second_raw["count"], 3)
             self.assertAlmostEqual(second_raw["mean"], 102)
             self.assertAlmostEqual(second_raw["stddev"], (2 / 3) ** 0.5)
+
+    def test_historical_report_uses_recording_start_utc_and_finite_weighted_samples(self):
+        with tempfile.TemporaryDirectory() as d:
+            session = Session(d)
+
+            def recording(name, month, day, hour, minute, second, rows, names=("A", "Gate", "XAxis")):
+                year = 2026 if month == 12 else 2027
+                start = int(datetime(year, month, day, hour, minute, second, tzinfo=timezone.utc).timestamp())
+                stamps = [(start + i, 250) for i in range(len(rows))]
+                return session.add(name, sample_fixture(names, rows, stamps))["id"]
+
+            across_midnight = recording("late.rph", 12, 31, 23, 59, 59,
+                                        [[2, 1, 1], [4, 1, 3], [10, 0, 4]])
+            earlier = recording("early.rph", 12, 31, 12, 0, 0, [[8, 1, 5]])
+            ineligible = recording("ineligible.rph", 1, 1, 1, 0, 0, [[10, 1, np.nan], [12, 0, 3]])
+            later = recording("later.rph", 1, 3, 1, 0, 0, [[20, 1, 1]])
+            missing = recording("missing.rph", 1, 3, 2, 0, 0, [[30, 1, 1]], ("B", "Gate", "XAxis"))
+            query = {
+                "files": [later, earlier, ineligible, across_midnight, missing, earlier],
+                "group_by": "day", "signals": [{"name": "A", "label": "Drive", "unit": "A"}],
+                "x": "signal", "x_signal": "XAxis",
+                "sample_filter": {"signal": "Gate", "operator": "ge", "threshold": 1},
+            }
+            report = session.historical_report(query)
+            self.assertEqual(report["signal"], "Drive [A]")
+            self.assertEqual(report["missing"], ["missing.rph: A"])
+            dec, empty, jan = report["periods"]
+            self.assertEqual(dec, {
+                "period": "2026-12-31", "recordings": 2, "contributing_recordings": 2,
+                "samples": 3, "min": 2, "mean": 14 / 3, "max": 8,
+            })
+            self.assertEqual(empty, {
+                "period": "2027-01-01", "recordings": 1, "contributing_recordings": 0,
+                "samples": 0, "min": None, "mean": None, "max": None,
+            })
+            self.assertEqual(jan, {
+                "period": "2027-01-03", "recordings": 2, "contributing_recordings": 1,
+                "samples": 1, "min": 20, "mean": 20, "max": 20,
+            })
+
+            monthly = session.historical_report({
+                **query, "group_by": "month", "signals": [],
+                "calculated_signals": [{"name": "Double A", "formula": "A * 2"}],
+            })
+            self.assertEqual(monthly["signal"], "Double A (calculated)")
+            self.assertEqual(monthly["periods"][0], {**dec, "period": "2026-12", "min": 4, "mean": 28 / 3, "max": 16})
+            self.assertEqual(monthly["periods"][1], {**jan, "period": "2027-01", "recordings": 3,
+                                                     "min": 40, "mean": 40, "max": 40})
+            same_day = session.historical_report({**query, "from_date": "2026-12-31", "through_date": "2026-12-31"})
+            self.assertEqual(same_day["periods"], [dec])
+            self.assertEqual(same_day["missing"], [])
+            after = session.historical_report({**query, "from_date": "2027-01-04"})
+            self.assertEqual(after["periods"], [])
+            for invalid in ({"group_by": "week"}, {"from_date": "2026-02-30"},
+                            {"from_date": "2027-01-04", "through_date": "2027-01-03"},
+                            {"signals": []}, {"signals": [{"name": "A"}, {"name": "B"}]}):
+                with self.assertRaises(ValueError):
+                    session.historical_report({**query, **invalid})
 
     def test_heat_summary_preserves_recording_bounds_and_uses_eligible_statistics(self):
         with tempfile.TemporaryDirectory() as d:
