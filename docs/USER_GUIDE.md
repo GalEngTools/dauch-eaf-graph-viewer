@@ -42,6 +42,15 @@ Scatter is usually easiest to read for this comparison. If you choose Lines or L
 
 Crosshairs and pins show the chosen X variable's value, plus the visible Y coordinates. These cursor coordinates can fall between actual samples. Changing X clears old pins and zoom. To return to a time plot, choose **Minutes from file start** or **Recorded time (UTC)** under **X axis**, or select a standard view.
 
+## Customize a Y signal's label and unit
+
+1. Select a recorded Y signal or add a calculated signal.
+2. In the sidebar, open **Signal labels and units** and choose the signal by its original name.
+3. Enter a **Display label**, a **Unit**, or both. Click **Apply label and unit**. To restore the original name or remove a unit, clear its field and apply again.
+4. Name and **Save** the view to reuse the settings, or use **Export view** to transfer them.
+
+The chart legend, hover details, and **Signal statistics** use the display label and unit. A Y axis with one signal shows them in its title. Use the recorded tag when choosing X, building formulas, or setting a sample filter. Enter a unit that matches the scale of the plotted values. The viewer uses that unit as display text and keeps the values on their original scale.
+
 ## Plot a calculated signal
 
 Open **Calculated signals** below the Y selection. Enter a name, then enter a formula such as `Current1 - Current2` and click **Add calculation**. Use recorded tags, numbers, parentheses and the operators `+`, `-`, `*` and `/`. For a tag with spaces or punctuation, use `signal("tag name")`. Match the recorded tag's spelling and case.

@@ -36,6 +36,7 @@ Python and an internet connection are not required for the packaged program. The
 | Review heats individually | Choose **One file at a time**, then Previous/Next. |
 | Save a setup | Name your signal/display configuration and click **Save**. |
 | Share a setup | Use **Export view** and **Import view** for a configuration JSON. |
+| Edit a Y label or unit | Open **Signal labels and units**. See the [Y label and unit steps](PROGRAM-GUIDE.md#customize-a-y-signals-label-and-unit). |
 | Change the graph | Choose Lines, Scatter, or Lines + points; adjust thickness and line shape. |
 | Inspect a smaller interval | Mouse wheel to zoom, drag a region, double-click to reset. |
 | Keep readings visible | Click the chart to pin up to ten numbered coordinate readings. |

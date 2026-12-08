@@ -86,6 +86,18 @@ def validate_sample_filter(rule):
     return {"signal": signal, "operator": operator, "threshold": float(threshold)}
 
 
+def validate_signal_display(signal):
+    display = {}
+    for field, title, limit in (("label", "Display label", 100), ("unit", "Unit", 40)):
+        value = signal.get(field, "")
+        if not isinstance(value, str) or len(value) > limit or any(
+                ord(char) < 32 or char in "\x7f\x85\u2028\u2029" for char in value):
+            raise ValueError(f"{title} must be single-line text of at most {limit} characters.")
+        if value.strip():
+            display[field] = value.strip()
+    return display
+
+
 def validate_signals(signals, *, calculated=False):
     if not isinstance(signals, list) or len(signals) > (32 if calculated else 4096):
         raise ValueError("Choose at most 32 calculated signals." if calculated else "Invalid signal selection.")
@@ -114,6 +126,7 @@ def validate_signals(signals, *, calculated=False):
             formula = signal.get("formula")
             compile_formula(formula)
             definition["formula"] = formula.strip()
+        definition.update(validate_signal_display(signal))
         clean.append(definition)
     return clean
 
@@ -177,6 +190,15 @@ def validate_view(view):
             "axes": validate_axes(view.get("axes", {}), x_mode),
             "sample_filter": validate_sample_filter(view.get("sample_filter")),
             "lines": "hv" if view.get("lines") == "hv" else "linear"}
+
+
+def signal_display_text(signal, *, calculated):
+    label = signal.get("label", signal["name"])
+    if calculated:
+        label += " (calculated)"
+    if unit := signal.get("unit"):
+        label += f" [{unit}]"
+    return label
 
 
 def summarize_samples(samples):
@@ -430,7 +452,7 @@ class Session:
                 # start with a letter so every ID is a valid CSS identifier.
                 trace_key = name if "formula" not in s else "\0" + name
                 trace_id = "t" + hashlib.sha256((key + "\0" + trace_key).encode()).hexdigest()[:24]
-                label = name if "formula" not in s else f"{name} (calculated)"
+                label = signal_display_text(s, calculated="formula" in s)
                 if statistics is not None:
                     samples = values[valid_x & np.isfinite(values)]
                     statistics.append({"recording": f["name"], "signal": label, **summarize_samples(samples)})

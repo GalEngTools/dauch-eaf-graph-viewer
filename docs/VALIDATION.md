@@ -34,6 +34,12 @@
 - Browser checks against the extracted package covered adding, editing, rejecting an invalid expression, saving, clearing and restoring a calculation. X–Y mode prompted for a recorded X when only a calculation was selected on Y.
 - These checks used generated recordings and a local build. The published Windows release remains v1.1.0.
 
+## EAF-07 signal labels and units — 2026-12-08
+
+- Twenty-three Python tests passed. Two private-recording tests skipped. Generated tests cover optional fields, Unicode unit text, saved-view reload, legacy defaults, and unchanged trace IDs, sample pairs, filter counts and statistics. The JavaScript cursor suite passed.
+- A fresh Windows ZIP extraction served the same viewer HTML as the source. An isolated Edge browser check used a generated RPH and covered literal chart and hover text with punctuation, statistics, named-view save and restore, JSON export and import, and clearing each field. The recorded tag remained selectable for filters and values retained their original scale.
+- These checks used a local build. The published Windows release remains v1.1.0.
+
 ## v1.0.0 release evidence
 
 The Windows runtime was tested as built, then zipped, freshly extracted and tested again. The shipped `viewer.html` and `cursor_tools.js` were byte-compared with the browser-tested sources. Runtime ZIP: approximately 51.1 MiB.
