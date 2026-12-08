@@ -157,3 +157,7 @@ The overlay regression verifies that two recordings both use solid lines while p
 Windows launch, install, restart, and rollback acceptance require two versioned Windows packages. These checks remain open.
 
 Packaging smoke test passed with placeholder executables. Both archives contain the updater script, and the Windows archive contains the specified version. The Python suite passed 28 tests with two private-fixture skips, and the Node cursor suite passed.
+
+## Combined sample filters (2026-12-08)
+
+The regression verifies inclusive bounds, elapsed minutes, AND conditions, per-file matches, chart gaps, statistics, CSV, and saved-view round trips. The Python suite passed 29 tests with two private-fixture skips. Node cursor and inline JavaScript syntax checks passed.

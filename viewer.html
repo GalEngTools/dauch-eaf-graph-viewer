@@ -77,9 +77,17 @@ main:has(#samplePanel[open]) #graphCard{min-height:360px}
 <details id="filterControls">
 <summary>Sample filter</summary>
 <form id="filterForm" class="row">
-<label>Signal <select id="filterSignal" required><option value="">Choose a signal…</option></select></label>
-<label>Comparison <select id="filterOperator"><option value="gt">&gt;</option><option value="ge">≥</option><option value="lt">&lt;</option><option value="le">≤</option></select></label>
+<div class="row"><label>Signal <select id="filterSignal" required><option value="">Choose a signal…</option></select></label>
+<label>Comparison <select id="filterOperator"><option value="gt">&gt;</option><option value="ge">≥</option><option value="lt">&lt;</option><option value="le">≤</option><option value="between">Between</option></select></label>
 <label>Threshold <input id="filterThreshold" type="number" step="any" required></label>
+<label id="filterUpperLabel" hidden>Maximum <input id="filterUpper" type="number" step="any" disabled></label>
+</div>
+<label><input id="filterAnd" type="checkbox"> Add an AND condition</label>
+<div id="filterSecond" class="row" hidden><label>Signal <select id="andFilterSignal" required><option value="">Choose a signal…</option></select></label>
+<label>Comparison <select id="andFilterOperator"><option value="gt">&gt;</option><option value="ge">≥</option><option value="lt">&lt;</option><option value="le">≤</option><option value="between">Between</option></select></label>
+<label>Threshold <input id="andFilterThreshold" type="number" step="any" required></label>
+<label id="andFilterUpperLabel" hidden>Maximum <input id="andFilterUpper" type="number" step="any" disabled></label>
+</div>
 <button type="submit">Apply filter</button><button id="clearFilter" type="button" disabled>Clear filter</button>
 </form></details>
 <details id="axisControls">
@@ -164,7 +172,7 @@ function renderFiles(){
 function renderSignals(){
  const all=[...new Set(state.files.flatMap(f=>f.signals))].sort((a,b)=>a.localeCompare(b));$('signalTitle').textContent=`All signals (${all.length})`;$('signalList').replaceChildren();const q=$('search').value.toLowerCase();
  fillSignalChoices('xSignal', all, xSignal);
- fillSignalChoices('filterSignal', all, $('filterSignal').value || sampleFilter?.signal || '');
+ renderFilterSignals(all);
  all.filter(n=>n.toLowerCase().includes(q)).forEach(name=>{const row=el('div',undefined,'signal-choice'),label=el('label'),cb=el('input'),xb=el('button','X','x-choice'+($('x').value==='signal'&&xSignal===name?' active':''));cb.type='checkbox';cb.setAttribute('aria-label','Plot '+name+' on Y');cb.checked=selected.some(s=>!s.formula&&s.name===name);cb.onchange=()=>{if(cb.checked)selected.push({name,axis:'left',color:colors[selected.length%colors.length]});else selected=selected.filter(s=>s.formula||s.name!==name);renderSignals();plot();};xb.setAttribute('aria-label','Use '+name+' on X');xb.title='Use '+name+' on X';xb.onclick=()=>setXSignal(name);label.append(cb,document.createTextNode(' '+name));row.append(label,xb);$('signalList').append(row);});
  $('selected').replaceChildren();
  selected.forEach(s=>{
@@ -281,15 +289,54 @@ function fillSignalChoices(id, names, value){
  names.forEach(name=>control.add(new Option(name,name)));
  control.value=value;
 }
+const elapsedFilter = '\u0000elapsed';
+const filterPrefixes = ['filter', 'andFilter'];
+const comparisonLabels={lt:'<',le:'≤',gt:'>',ge:'≥'};
+function fillFilterSignals(prefix, names, value){
+ const id=prefix+'Signal';
+ fillSignalChoices(id, [...names,elapsedFilter],value);
+ $(id).options[$(id).options.length-1].text='Minutes from file start';
+}
+function filterSignalValue(rule){
+ return rule?.source==='elapsed' ? elapsedFilter : rule?.signal??'';
+}
+function renderFilterSignals(names){
+ filterPrefixes.forEach((prefix,index)=>{
+  fillFilterSignals(prefix,names,$(prefix+'Signal').value || filterSignalValue(index ? sampleFilter?.and : sampleFilter));
+ });
+}
+function updateFilterFields(){
+ const second=$('filterAnd').checked;
+ $('filterSecond').hidden=!second;
+ filterPrefixes.forEach((prefix,index)=>{
+  const enabled=!index||second;
+  const between=$(prefix+'Operator').value==='between';
+  ['Signal','Operator','Threshold'].forEach(field=>$(prefix+field).disabled=!enabled);
+  $(prefix+'UpperLabel').hidden=!between;
+  $(prefix+'Upper').disabled=!enabled||!between;
+  $(prefix+'Upper').required=between;
+ });
+}
 function setSampleFilter(rule){
  sampleFilter=rule;
- $('filterSignal').value=rule?.signal??'';
- $('filterOperator').value=rule?.operator??'gt';
- $('filterThreshold').value=rule?.threshold??'';
+ $('filterAnd').checked=Boolean(rule?.and);
+ filterPrefixes.forEach((prefix,index)=>{
+  const condition=index ? rule?.and : rule;
+  $(prefix+'Signal').value=filterSignalValue(condition);
+  $(prefix+'Operator').value=condition?.operator??'gt';
+  $(prefix+'Threshold').value=condition?.threshold??'';
+  $(prefix+'Upper').value=condition?.upper??'';
+ });
+ updateFilterFields();
  $('clearFilter').disabled=!rule;
  if(rule)$('filterControls').open=true;
 }
-const comparisonLabels={lt:'<',le:'≤',gt:'>',ge:'≥'};
+function filterDescription(rule){
+ const signal=rule.source==='elapsed'?'Minutes from file start':rule.signal;
+ return rule.operator==='between'
+  ? signal+' between '+rule.threshold+' and '+rule.upper
+  : signal+' '+comparisonLabels[rule.operator]+' '+rule.threshold;
+}
 function recordingCaption(files, rule, matches){
  const descriptions=files.map(file=>{
   const details=file.name+': '+file.rows.toLocaleString()+' samples · '+file.minutes.toFixed(1)+' min · '+file.gaps+' recording gaps'+(file.nonfinite?' · '+file.nonfinite+' missing values':'');
@@ -298,7 +345,7 @@ function recordingCaption(files, rule, matches){
   const count=matches[file.id];
   return details+' · '+count.toLocaleString()+' filter '+(count===1?'match':'matches');
  });
- const condition=rule?'Filter: '+rule.signal+' '+comparisonLabels[rule.operator]+' '+rule.threshold:'';
+ const condition=rule?'Filter: '+[rule,rule.and].filter(Boolean).map(filterDescription).join(' AND '):'';
  return [condition,...descriptions].filter(Boolean).join(' | ');
 }
 const statisticsFormat=new Intl.NumberFormat(undefined,{maximumSignificantDigits:7});
@@ -595,11 +642,27 @@ $('sampleDownloadTarget').onload=()=>{
   $('sampleWarnings').textContent='CSV download unavailable.';
  }
 };
+function readFilterCondition(prefix){
+ const signal=$(prefix+'Signal').value;
+ const operator=$(prefix+'Operator').value;
+ const threshold=$(prefix+'Threshold').valueAsNumber;
+ if(!Number.isFinite(threshold))throw Error('Enter a finite sample filter threshold.');
+ const condition=signal===elapsedFilter?{source:'elapsed',operator,threshold}:{signal,operator,threshold};
+ if(operator==='between'){
+  const upper=$(prefix+'Upper').valueAsNumber;
+  if(!Number.isFinite(upper)||upper<threshold)throw Error('Enter a maximum at least as large as the minimum.');
+  condition.upper=upper;
+ }
+ return condition;
+}
+$('filterAnd').onchange=updateFilterFields;
+filterPrefixes.forEach(prefix=>$(prefix+'Operator').onchange=updateFilterFields);
+updateFilterFields();
 $('filterForm').onsubmit=guard(event=>{
  event.preventDefault();
- const threshold=$('filterThreshold').valueAsNumber;
- if(!Number.isFinite(threshold))throw Error('Enter a finite sample filter threshold.');
- setSampleFilter({signal:$('filterSignal').value,operator:$('filterOperator').value,threshold});
+ const rule=readFilterCondition('filter');
+ if($('filterAnd').checked)rule.and=readFilterCondition('andFilter');
+ setSampleFilter(rule);
  return plot();
 });
 $('clearFilter').onclick=()=>{

@@ -40,7 +40,7 @@ Current implementation limits columns to 1–4096 and rows to 1–65535. Nonfini
 
 ## Sample filtering
 
-An optional saved view rule compares one recorded tag per sample in each file. It accepts a finite numeric threshold and one of four comparison operators. Missing tag names skip the file with a notice. Nonfinite values fail the rule. The plot response reports matches by recording ID before X/Y availability is considered, and skips recordings with zero matches.
+A saved view can filter each file by a recorded tag or elapsed minutes, using a threshold comparison or inclusive bounds. An optional second condition intersects the two sample masks. Missing tag names skip the file with a notice. Nonfinite values fail the rule. The plot response reports matches by recording ID before X/Y availability is considered, and skips recordings with zero matches.
 
 Filtering replaces excluded sample coordinates and associated X–Y timestamp metadata with nulls, preserving sample order and existing gap markers. It leaves original recording arrays unchanged and retains the full-size plot guard. The active rule is part of chart context, so changing it clears old pins and zoom.
 

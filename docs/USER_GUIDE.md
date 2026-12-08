@@ -61,6 +61,8 @@ Save or export the view to keep its formulas. Formula inputs, X and the filter s
 
 ## Filter recorded samples
 
+Choose **Between** to include both endpoints of a range. Enable **Add an AND condition** to keep only samples that satisfy both conditions. **Minutes from file start** can be used for either condition regardless of the chart’s X axis. Charts, statistics, and CSV exports use the same filter.
+
 Open **Sample filter**, choose a recorded signal, select a comparison and enter a numeric threshold in the signal's recorded units. Click **Apply filter**. For example, **MWTot > 10** keeps samples whose recorded MWTot exceeds 10, even if MWTot is absent from the plotted signals.
 
 The caption shows the active rule and the match count for each selected recording. A recording without the filter signal is skipped and identified. Missing filter values are excluded, and lines break across excluded rows and existing recording gaps. Time and X–Y charts keep their original sample positions. Use Scatter or Lines + points to see isolated matches. Applying or clearing the rule resets chart zoom and pins.
