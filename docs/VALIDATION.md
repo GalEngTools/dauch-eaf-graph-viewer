@@ -1,5 +1,10 @@
 # Validation and bug hunt — 2026-11-13
 
+## EAF-22 heat summary — 2026-12-08
+
+- Forty-six Python tests and the Node cursor suite passed. Two optional private-recording tests skipped. Generated inputs verified original UTC bounds, duration and gap counts, active filtering, X–Y eligibility, exact agreement with the chart's recorded and calculated statistics, missing filter inputs, and invalid recording selections.
+- Edge against a fresh Windows extraction confirmed the one-file report switches correctly in overlay and individual modes, renders literal display text, shows per-signal statistics and filter counts, and retains original recording metadata when no samples match. Switching the report recording left the main chart traces unchanged.
+
 ## EAF-17 histograms — 2026-12-08
 
 - Thirty-nine Python tests and the Node cursor suite passed. Two private-recording tests skipped. Generated recordings confirmed shared bin boundaries, inclusion of the upper edge of the final bin, agreement with eligible sample counts from the chart, and handling of constant, empty and very large calculated signals.

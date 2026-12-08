@@ -758,6 +758,31 @@ class Session:
             yield int(np.count_nonzero(eligible)), sample_rows(
                 key, file, seconds, view["x_signal"], include_x, base_x, series, eligible)
 
+    def heat_summary(self, request):
+        view, files, signals = self.sample_query(request)
+        if len(files) != 1:
+            raise ValueError("Choose one recording for the heat summary.")
+        key, file = files[0]
+        recording = file["recording"]
+        first, last = recording.seconds[0], recording.seconds[-1]
+        metadata = {
+            "name": file["name"], "start_utc": format_utc(first), "end_utc": format_utc(last),
+            "duration_seconds": float(last - first), "samples": len(recording.seconds), "gaps": recording.gaps,
+        }
+        missing, matches, statistics = [], {}, []
+        eligible_samples = 0
+        for _, file, columns, base_x, _ in recording_inputs(files, view, missing, matches):
+            valid_x = np.isfinite(base_x)
+            eligible_samples = int(np.count_nonzero(valid_x))
+            for signal, values in selected_values(file, columns, signals, missing):
+                label = signal_display_text(signal, calculated="formula" in signal)
+                samples = values[valid_x & np.isfinite(values)]
+                statistics.append({"recording": file["name"], "signal": label, **summarize_samples(samples)})
+        return {
+            "recording": metadata, "filter_matches": matches.get(key) if view["sample_filter"] else metadata["samples"],
+            "eligible_samples": eligible_samples, "statistics": statistics, "missing": missing,
+        }
+
     def correlation(self, request):
         view, files, signals = self.sample_query(request)
         if len(files) != 1:
@@ -1074,6 +1099,8 @@ def make_server(session, port=0):
                     self.send(session.histogram(data))
                 elif route == "correlation":
                     self.send(session.correlation(data))
+                elif route == "heat-summary":
+                    self.send(session.heat_summary(data))
                 elif route == "save":
                     self.send(session.save(data))
                 elif route == "save-recording-folder":

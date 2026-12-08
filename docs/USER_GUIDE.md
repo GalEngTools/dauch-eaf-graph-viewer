@@ -110,6 +110,12 @@ Assign the signals you want to compare to different Y axes, then choose **Chart 
 
 Zoom or pan in any panel to move the shared horizontal range. Each panel keeps its own Y scale and manual settings. The vertical cursor follows the same X coordinate across the panels, and a pin records the Y coordinate of the panel you clicked. Switching the layout clears existing pins. Save the view to reuse the layout and signal assignments.
 
+## Review a heat summary
+
+Open **Heat summary** below the chart. In **Overlay files** mode, select the recording you want to report on. Changing this selector leaves the main comparison as it was. In **One file at a time** mode, the summary follows the active recording.
+
+The first and last UTC sample times, duration, original sample count and recording gaps describe the whole file. The scope underneath shows the current sample filter and the number of eligible rows before checking each Y signal. Each selected recorded or calculated Y signal has a count, minimum, maximum, mean, population standard deviation and final valid value. The statistics follow the chart's filter, X eligibility and event alignment before zoom. The file overview stays visible when no samples match or no Y signals are selected.
+
 ## View signal statistics
 
 Open **Signal statistics** below the chart. The table shows one row per plotted signal and recording, including calculated signals. **Samples** counts finite plotted X/Y pairs after the sample filter. **Std dev** is population standard deviation. **Final valid** is the last included value in recording order, including for X–Y charts.
