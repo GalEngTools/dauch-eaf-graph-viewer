@@ -54,10 +54,17 @@ main:has(#alignmentControls[open]:not([hidden])) #graphCard:not(.stacked){min-he
 #annotations{margin-top:8px}#annotationForm{display:grid;gap:6px;margin:8px 0}
 #annotationStatus{margin:6px 0}#annotationList{padding:0;margin:0;list-style:none;max-height:230px;overflow:auto}
 .annotation-entry{border-top:1px solid #e2e4e9;padding:6px 0;overflow-wrap:anywhere}.annotation-entry button{padding:4px 6px;font-size:12px}
+#recordingSearch,#recordingOverlayControls,#recordingListStatus{margin-top:6px}
+#recordingOverlayControls button{padding:5px;font-size:12px}
 </style></head><body>
 <header><strong>DAUCH</strong><span>EAF Graph Viewer</span><span class="small" style="margin-left:auto">Local files · SmartArc review</span></header>
 <div class="shell"><aside>
-<h2>Recordings</h2><div id="drop"><button id="choose" class="primary">Add RPH files</button><div class="muted">or drop one or several anywhere here</div><input id="filesInput" type="file" accept=".rph" multiple hidden></div><div id="fileList"></div>
+<h2>Recordings</h2><div id="drop"><button id="choose" class="primary">Add RPH files</button><div class="muted">or drop one or several anywhere here</div><input id="filesInput" type="file" accept=".rph" multiple hidden></div>
+<input id="recordingSearch" class="wide" type="search" aria-label="Find loaded recordings" placeholder="Find loaded recordings…" disabled>
+<div id="recordingOverlayControls" class="row" hidden>
+<button id="includeRecordings" type="button">Include shown</button><button id="excludeRecordings" type="button">Exclude shown</button>
+</div>
+<div id="recordingListStatus" class="muted" role="status"></div><div id="fileList"></div>
 <h2>Pinned points <span id="pinCount">0 / 10</span></h2><div class="muted">Click the chart to pin coordinates. Pins belong to the current files and signal axes.</div><div id="pinControls" class="row"><button id="liveCursor" disabled>Live cursor</button><button id="clearPins" disabled>Clear pins</button></div><div id="pinNotice" role="status"></div><div id="pinList"></div>
 <details id="annotations"><summary>Annotations and measurements</summary>
 <form id="annotationForm">
@@ -192,12 +199,69 @@ function guard(action){return async(...args)=>{try{await action(...args);}catch(
 async function refresh(){state=await api('state');if(!state.files.some(f=>f.id===current))current=state.files[0]?.id||null;renderFiles();renderSignals();renderSaved();renderPresets();if(state.warning)message(state.warning);}
 function renderPresets(){$('presets').replaceChildren();state.presets.forEach(v=>{const b=el('button',v.name,'preset'+(activeName===v.name?' active':''));b.onclick=()=>apply(v);$('presets').append(b);});}
 function renderSaved(){const old=$('saved').value;$('saved').replaceChildren(new Option('Choose a saved view…',''));state.views.forEach((v,i)=>$('saved').add(new Option(v.name,String(i))));$('saved').value=old;}
+function matchingRecordings(){
+ const query=$('recordingSearch').value.trim().toLowerCase();
+ return state.files.filter(f=>f.name.toLowerCase().includes(query));
+}
+function updateOverlayControls(matches){
+ const overlay=$('mode').value==='overlay';
+ $('recordingOverlayControls').hidden=!overlay||!state.files.length;
+ $('includeRecordings').disabled=!matches.some(f=>hidden.has(f.id));
+ $('excludeRecordings').disabled=!matches.some(f=>!hidden.has(f.id));
+ if(overlay)$('counter').textContent=`${state.files.filter(f=>!hidden.has(f.id)).length} files overlaid`;
+}
+function renderRecordingList(){
+ const matches=matchingRecordings();
+ $('recordingSearch').disabled=!state.files.length;
+ $('recordingListStatus').textContent=state.files.length
+  ?(matches.length?`${matches.length} of ${state.files.length} recordings shown`:'No matching recordings.')
+  :'';
+ const list=$('fileList');
+ list.replaceChildren();
+ for(const f of matches){
+  const row=el('div',undefined,'file'),check=el('input');
+  check.type='checkbox';
+  check.id='recording-'+f.id;
+  check.checked=!hidden.has(f.id);
+  check.setAttribute('aria-label','Include '+f.name+' in overlay');
+  check.title='Include in overlay';
+  check.onchange=()=>{
+   if(check.checked)hidden.delete(f.id);else hidden.add(f.id);
+   updateOverlayControls(matchingRecordings());
+   plot();
+  };
+  const label=el('label',f.name);
+  label.htmlFor=check.id;
+  label.title=`${f.rows.toLocaleString()} samples · ${f.minutes.toFixed(1)} min · ${f.signals.length} signals`;
+  const remove=el('button','×');
+  remove.setAttribute('aria-label','Remove '+f.name+' from session');
+  remove.title='Remove recording';
+  remove.onclick=guard(async()=>{await api('remove',{id:f.id});hidden.delete(f.id);await refresh();await plot();});
+  row.append(check,label,remove);
+  list.append(row);
+ }
+ updateOverlayControls(matches);
+}
+function setMatchingInclusion(include){
+ for(const f of matchingRecordings()){
+  if(include)hidden.delete(f.id);else hidden.add(f.id);
+ }
+ renderRecordingList();
+ plot();
+}
+$('recordingSearch').oninput=renderRecordingList;
+$('includeRecordings').onclick=()=>setMatchingInclusion(true);
+$('excludeRecordings').onclick=()=>setMatchingInclusion(false);
 function renderFiles(){
- $('fileList').replaceChildren();$('activeFile').replaceChildren();state.files.forEach(f=>{
-  const row=el('div',undefined,'file'),check=el('input');check.type='checkbox';check.checked=!hidden.has(f.id);check.title='Include in overlay';check.onchange=()=>{check.checked?hidden.delete(f.id):hidden.add(f.id);renderFiles();plot();};
-  const label=el('label',f.name);label.title=`${f.rows.toLocaleString()} samples · ${f.minutes.toFixed(1)} min · ${f.signals.length} signals`;
-  const remove=el('button','×');remove.title='Remove recording';remove.onclick=guard(async()=>{await api('remove',{id:f.id});hidden.delete(f.id);await refresh();await plot();});row.append(check,label,remove);$('fileList').append(row);$('activeFile').add(new Option(f.name,f.id));
- });$('activeFile').value=current||'';const overlay=$('mode').value==='overlay';$('activeFile').disabled=overlay;['prev','next'].forEach(id=>$(id).disabled=overlay||state.files.length<2);$('counter').textContent=overlay?`${state.files.filter(f=>!hidden.has(f.id)).length} files overlaid`:`${current?state.files.findIndex(f=>f.id===current)+1:0} of ${state.files.length}`;
+ const picker=$('activeFile');
+ picker.replaceChildren();
+ for(const f of state.files)picker.add(new Option(f.name,f.id));
+ picker.value=current||'';
+ const overlay=$('mode').value==='overlay';
+ picker.disabled=overlay;
+ for(const id of ['prev','next'])$(id).disabled=overlay||state.files.length<2;
+ if(!overlay)$('counter').textContent=`${current?state.files.findIndex(f=>f.id===current)+1:0} of ${state.files.length}`;
+ renderRecordingList();
 }
 function renderSignals(){
  const all=[...new Set(state.files.flatMap(f=>f.signals))].sort((a,b)=>a.localeCompare(b));$('signalTitle').textContent=`All signals (${all.length})`;$('signalList').replaceChildren();const q=$('search').value.toLowerCase();
