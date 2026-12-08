@@ -68,6 +68,8 @@ class ViewerTests(unittest.TestCase):
         tagged = raw[:20] + b"\x08VisualKB" + raw[21:]
         expected = read_rph(raw)
         actual = read_rph(tagged)
+        self.assertEqual(expected.layout, "legacy")
+        self.assertEqual(actual.layout, "visualkb")
         self.assertEqual(actual.names, expected.names)
         np.testing.assert_array_equal(actual.values, expected.values)
         np.testing.assert_array_equal(actual.seconds, expected.seconds)
@@ -75,6 +77,19 @@ class ViewerTests(unittest.TestCase):
         for bad in (tagged[:29], tagged[:30], tagged[:-1]):
             with self.assertRaises(ValueError):
                 read_rph(bad)
+
+    def test_rph_layout_metadata_only_for_valid_recordings(self):
+        raw = fixture()
+        tagged = raw[:20] + b"\x08VisualKB" + raw[21:]
+        with tempfile.TemporaryDirectory() as folder:
+            session = Session(Path(folder))
+            legacy = session.add("legacy.rph", raw)
+            visualkb = session.add("tagged.rph", tagged)
+            self.assertEqual(legacy["rph_layout"], "legacy")
+            self.assertEqual(session.metadata(visualkb["id"])["rph_layout"], "visualkb")
+            with self.assertRaisesRegex(ValueError, "supported RPH headers"):
+                session.add("foreign.rph", b"CSV!" + raw[4:])
+            self.assertEqual(len(session.files), 2)
 
     def test_corrupt_files_rejected(self):
         raw=fixture()

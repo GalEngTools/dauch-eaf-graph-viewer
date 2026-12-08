@@ -1,5 +1,11 @@
 # Validation and bug hunt — 2026-11-13
 
+## EAF-25 RPH compatibility checks — 2026-12-08
+
+- Forty-eight Python tests and the Node cursor suite passed. Two older private-recording tests skipped. New assertions covered both header classifications, unchanged decoded readings and timestamps, and rejection without disturbing already loaded files.
+- The refreshed Windows package verifier passed generated legacy and VisualKB examples. Packaged Edge showed the recognized header on each filename, rendered a mixed overlay, and kept both valid recordings after rejecting an unrecognized file.
+- The packaged engine also passed all 644 signals on both axes, UTC timestamps, and truncated-file rejection for each of four local VisualKB recordings. Tests kept the original files local and untouched. Additional layouts still need examples.
+
 ## EAF-24 report PDFs — 2026-12-08
 
 - Forty-seven Python tests and the Node cursor suite passed. Two optional private-recording tests skipped. Heat summary and historical report regression checks passed against the freshly extracted Windows package.

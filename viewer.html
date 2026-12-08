@@ -456,7 +456,8 @@ function renderRecordingList(){
   };
   const label=el('label',f.name);
   label.htmlFor=check.id;
-  label.title=`${f.rows.toLocaleString()} samples · ${f.minutes.toFixed(1)} min · ${f.signals.length} signals`;
+  const layout={legacy:'Legacy RPH',visualkb:'VisualKB RPH'}[f.rph_layout]??'RPH';
+  label.title=`${layout} · ${f.rows.toLocaleString()} samples · ${f.minutes.toFixed(1)} min · ${f.signals.length} signals`;
   const remove=el('button','×');
   remove.setAttribute('aria-label','Remove '+f.name+' from session');
   remove.title='Remove recording';

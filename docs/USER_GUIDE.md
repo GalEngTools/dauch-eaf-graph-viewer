@@ -10,6 +10,8 @@ Use **Find loaded recordings** to narrow the sidebar by filename. In **Overlay f
 
 **Minutes from file start** aligns each file's first sample at zero. This is not automatic alignment to power-on, a process event, or an equivalent heat stage. **Recorded time (UTC)** compares absolute timestamps. Gaps longer than five seconds remain blank rather than being connected.
 
+Hover over a loaded recording's filename to see whether the viewer recognized a legacy or VisualKB RPH header. If a recording opens in the original software but the viewer rejects it, keep the original file for compatibility investigation.
+
 ## Add recordings by modification date
 
 In **Recordings**, open **Add files by date** and select a **Folder source**.
