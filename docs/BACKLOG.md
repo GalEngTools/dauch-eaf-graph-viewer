@@ -29,7 +29,7 @@ The viewer opens supported binary RPH recordings, plots elapsed or UTC time tren
 | EAF-10 | Persistent annotations and measurements | Implemented in source | Save a named cursor point or the signed differences between two pins. Reopen the matching recordings and chart selection to recover them. |
 | EAF-11 | Improved file management | Implemented in source | Search loaded recordings by filename and include or exclude matching recordings from the overlay together. Individual cycling and session removal remain available. |
 | EAF-12 | Date-based file selection | Implemented in source | Choose a local folder in the browser and load top-level RPH files by an inclusive range of local file modification dates. |
-| EAF-13 | Saved-view organization | Partial | Named views and JSON sharing are available. Define organization for larger collections. |
+| EAF-13 | Saved-view organization | Implemented in source | Optionally group named views and search by view or group name. Existing views stay available under Ungrouped. JSON export and import retain the group. |
 | EAF-14 | Chart styling and image exports | Partial | Plot mode, line shape, width, signal colors and PNG export ship. Define additional styling and export options, including whether to include annotation overlays. |
 | EAF-15 | Performance improvements | Partial | Rendering is serialized and bounded by upload and plot limits. Measure slow workloads and improve large-file and overlay responsiveness while preserving raw values and gaps. |
 

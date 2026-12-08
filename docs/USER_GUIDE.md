@@ -36,6 +36,8 @@ Give the view a name and click **Save**. Choose it under **My saved views** next
 
 Saved settings live in `%LOCALAPPDATA%\Dauch\EAF Graph Viewer\views.json`. Recordings must be reopened in each new launcher session.
 
+Use the optional **Group** field to organize views. Enter the same group name for views you want together, or leave the field empty to list the view under **Ungrouped**. Search by view or group name under **My saved views**. To move a view, select it, change or clear its group, and save under the same name. Export and import carry the group to the other PC.
+
 ## Plot one variable against another (X–Y)
 
 1. Search **All signals** for the horizontal variable, such as `MWTot`, and click its **X** button. The viewer switches to **Recorded signal (X–Y)** and initially selects **Scatter**.

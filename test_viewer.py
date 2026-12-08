@@ -209,6 +209,22 @@ class ViewerTests(unittest.TestCase):
                 with self.subTest(bad=bad), self.assertRaises(ValueError):
                     validate_view({**STANDARD_VIEWS[0], "sample_filter": bad})
 
+    def test_saved_view_groups_roundtrip_and_preserve_name_identity(self):
+        legacy = {"name": "Comparison", "signals": [{"name": "Current1"}]}
+        self.assertEqual(validate_view(legacy).get("group"), "")
+        grouped = {**legacy, "group": "  Heat comparison  "}
+        with tempfile.TemporaryDirectory() as folder:
+            session = Session(folder)
+            saved = session.save(grouped)
+            self.assertEqual(saved["group"], "Heat comparison")
+            self.assertEqual(Session(folder).views["Comparison"]["group"], "Heat comparison")
+            session.save({**saved, "group": "Shift review"})
+            self.assertEqual(list(session.views), ["Comparison"])
+            self.assertEqual(session.views["Comparison"]["group"], "Shift review")
+        for invalid in (None, [], "Wrong\nGroup", "x" * 61, "\ud800"):
+            with self.subTest(group=invalid), self.assertRaises(ValueError):
+                validate_view({**legacy, "group": invalid})
+
     def test_chart_layout_roundtrips_without_changing_plot_data(self):
         legacy = {"name": "Comparison", "signals": [{"name": "Current1"}, {"name": "Current2", "axis": "right"}]}
         stacked = {**legacy, "chart_layout": "stacked"}
