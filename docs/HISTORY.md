@@ -137,3 +137,7 @@ EAF-20 adds a time-by-recording heatmap with a shared color scale for one Y sign
 ## Chart presentation and image downloads in source — 2026-12-08
 
 EAF-14 adds saved grid and legend preferences and chart-only PNG or JPEG downloads at three resolutions.
+
+## Packaged settings recovery check — 2026-12-08
+
+EAF-27 adds an isolated check that exercises the packaged engine through corrupt recording rejection, settings preservation and restoration from copied backups.

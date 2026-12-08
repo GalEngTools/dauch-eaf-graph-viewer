@@ -65,7 +65,7 @@ Use [the Sergio walkthrough](USER_GUIDE.md#walkthrough-sergios-first-comparison)
 | Sergio's end-user acceptance | Erik/Sergio: confirm real workflow and report exact release, symptoms and expected behavior. |
 | Clean-machine installation and broader Windows/browser support | Implementation owner: test a defined target and record exact environment. Current evidence covers the documented build machine. |
 | Code signing | Erik and implementation owner: decide distribution needs; signing is not established. |
-| Restore/rollback acceptance | Implementation owner: demonstrate view recovery and application rollback in isolated settings; current recovery instructions are procedures, not a completed restore receipt. |
+| Restore/rollback acceptance | Implementation owner: use the [packaged settings recovery check](OPERATIONS.md#eaf-27-acceptance-checks). The engine restored views, annotations and the saved folder from backup. Native batch loading, clean-machine compatibility, installer rollback and operator acceptance still need evidence. |
 | Additional RPH formats, units/scaling | Implementation owner with site/vendor evidence: validate formats and meanings before broadening claims. |
 | Future release packaging | Implementation owner: preserve notices, review the explicit root documentation list and exclude private fixtures; bind tests/hashes to the new revision. |
 
