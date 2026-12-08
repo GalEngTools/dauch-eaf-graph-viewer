@@ -88,3 +88,11 @@ aa813c5466a54981945a6b5d312567dad0294b990f0fefebeec8833f3b97da6f
 ```
 
 The source archive and release manifest bind this dated source/documentation snapshot. The final packaging pass refreshed only local documentation/notices; runtime entries were byte-compared with the tested extraction.
+
+## Release and compatibility review — 2026-12-08
+
+- GitHub's latest release is [v1.1.0](https://github.com/TheIlluminate92/dauch-eaf-graph-viewer/releases/tag/v1.1.0). Its tag resolves to source commit **1ba2b564b71e16055eb52ab0b4ec16cd0f07fc46**, which was also the head of main at review time.
+- Downloaded the Windows ZIP and its checksum manifest from the release. The ZIP's SHA-256 matched the manifest and the dated v1.1.0 digest above.
+- The audited source includes local build and packaging scripts. The source tree had no GitHub Actions workflows and GitHub listed no Actions runs. The published release is the verified download. An automated Windows build could not be verified.
+- A newer RPH failed to open according to a project discussion. The exact error, producer build and file bytes were unavailable for this review. The producer change is a possible explanation. The source still validates the single observed layout in the [format notes](ARCHITECTURE.md#observed-rph-layout).
+- This review verified the release download and inspected source and repository history. The packaged and browser tests recorded above are historical. The newer recording and clean-machine acceptance remain unverified.
