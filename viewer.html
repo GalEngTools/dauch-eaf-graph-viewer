@@ -45,6 +45,22 @@ main:has(#correlationPanel[open]) #graphCard:not(.stacked){min-height:360px}
 #statisticsTable th,#statisticsTable td{padding:6px 8px;text-align:left;border-bottom:1px solid #e2e4e9}
 #statisticsTable th{position:sticky;top:0;background:#f1f2f4;white-space:nowrap}
 #statisticsTable td:nth-child(n+3){text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+main:has(#heatSummaryPanel[open]){overflow-y:auto}
+main:has(#heatSummaryPanel[open]) #graphCard:not(.stacked){min-height:360px}
+#heatSummaryPanel summary{cursor:pointer;width:fit-content;font-weight:600}
+#heatSummaryPanel .row{margin:6px 0}
+#heatSummaryRecording{max-width:min(320px,100%)}
+#heatSummaryDetails{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(12em,100%),1fr));gap:8px;margin:8px 0}
+#heatSummaryDetails dt{font-weight:600}
+#heatSummaryDetails dd{margin:2px 0 0;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+#heatSummaryScope,#heatSummaryWarnings{margin:6px 0}
+#heatSummaryWarnings{max-height:6em;overflow:auto;white-space:pre-wrap}
+#heatSummaryScroll{max-height:clamp(100px,24vh,250px);overflow:auto}
+#heatSummaryTable{width:100%;border-collapse:collapse;font-size:12px}
+#heatSummaryTable th,#heatSummaryTable td{padding:6px 8px;border-bottom:1px solid #e2e4e9}
+#heatSummaryTable thead th{position:sticky;top:0;background:#f1f2f4;white-space:nowrap}
+#heatSummaryTable th{text-align:left}
+#heatSummaryTable td{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 main:has(#samplePanel[open],#histogramPanel[open]){overflow-y:auto}
 main:has(#samplePanel[open],#histogramPanel[open]) #graphCard{min-height:360px}
 #samplePanel summary{cursor:pointer;width:fit-content;font-weight:600}
@@ -237,6 +253,21 @@ main:has(#heatmapPanel[open]) #graphCard:not(.stacked){min-height:360px}
 <thead><tr><th scope="col">Recording</th><th scope="col">Sample</th><th scope="col">Time (UTC)</th><th scope="col">Elapsed (min)</th><th scope="col" id="sampleX">X</th><th scope="col">Y signal</th><th scope="col">Y value</th></tr></thead>
 <tbody id="sampleRows"></tbody>
 </table></div>
+</details>
+<details id="heatSummaryPanel" class="card">
+<summary>Heat summary</summary>
+<div class="row"><label>Recording <select id="heatSummaryRecording" disabled></select></label><span id="heatSummaryStatus" class="muted" role="status"></span></div>
+<div id="heatSummaryContent" hidden>
+ <dl id="heatSummaryDetails"></dl>
+ <p id="heatSummaryScope" class="muted"></p>
+ <p id="heatSummaryWarnings" class="muted"></p>
+ <div id="heatSummaryScroll" role="region" aria-label="Heat summary signal statistics" tabindex="0" hidden>
+  <table id="heatSummaryTable" aria-label="Heat summary signal statistics">
+   <thead><tr><th scope="col">Signal</th><th scope="col">Samples</th><th scope="col">Min</th><th scope="col">Max</th><th scope="col">Mean</th><th scope="col">Population std dev</th><th scope="col">Final valid</th></tr></thead>
+   <tbody id="heatSummaryRows"></tbody>
+  </table>
+ </div>
+</div>
 </details>
 <details id="correlationPanel" class="card">
 <summary>Correlation matrix</summary>
@@ -666,14 +697,78 @@ async function refreshCorrelation(view=settings(),files=viewFiles(view)){
   status.textContent='Correlation unavailable. '+error.message;
  }
 }
+const statisticCells=row=>[el('td',row.count.toLocaleString()),...['min','max','mean','stddev','final'].map(key=>el('td',formatStatistic(row[key])))];
+function renderHeatSummary(report,view){
+ const {recording,filter_matches:matches,eligible_samples:eligible,statistics,missing}=report;
+ const details=[
+  ['Recording',recording.name],['First sample (UTC)',recording.start_utc],['Last sample (UTC)',recording.end_utc],
+  ['Recorded duration',recording.duration_seconds.toLocaleString(undefined,{maximumFractionDigits:3})+' s'],
+  ['Original samples',recording.samples.toLocaleString()],['Recording gaps',recording.gaps.toLocaleString()],
+ ];
+ $('heatSummaryDetails').replaceChildren(...details.map(([name,value])=>{
+  const field=el('div');
+  field.append(el('dt',name),el('dd',value));
+  return field;
+ }));
+ const scope=[view.sample_filter
+  ?'Sample filter: '+[view.sample_filter,view.sample_filter.and].filter(Boolean).map(filterDescription).join(' AND ')+
+    (matches===null?'. Match count unavailable.':'. Matching rows: '+matches.toLocaleString()+'.')
+  :'No sample filter.'];
+ if(view.x==='signal')scope.push('X–Y requires finite values for '+view.x_signal+'.');
+ if(view.x==='elapsed'&&view.alignment)scope.push('Elapsed time aligned on '+view.alignment.signal+' ('+view.alignment.direction+' crossing).');
+ scope.push('Eligible rows before checking each Y signal: '+eligible.toLocaleString()+'.');
+ $('heatSummaryScope').textContent=scope.join(' ');
+ $('heatSummaryWarnings').textContent=missing.join('\n');
+ $('heatSummaryScroll').hidden=!statistics.length;
+ $('heatSummaryRows').replaceChildren(...statistics.map(row=>{
+  const tr=el('tr'),heading=el('th',row.signal);
+  heading.scope='row';
+  tr.append(heading,...statisticCells(row));
+  return tr;
+ }));
+ $('heatSummaryStatus').textContent=statistics.length?'Statistics cover eligible samples before chart zoom.'
+  :view.signals.length||view.calculated_signals.length?'No selected signals have report rows for this recording.'
+  :'Select Y signals to include signal statistics.';
+ $('heatSummaryContent').hidden=false;
+}
+let heatSummaryKey='',heatSummaryRevision=0;
+async function refreshHeatSummary(view=settings(),files=viewFiles(view)){
+ if(!$('heatSummaryPanel').open)return;
+ const picker=$('heatSummaryRecording'),status=$('heatSummaryStatus'),previous=picker.value;
+ picker.replaceChildren(...files.map(file=>new Option(file.name,file.id)));
+ if(files.some(file=>file.id===previous))picker.value=previous;
+ picker.disabled=files.length<2;
+ if(!picker.value){
+  heatSummaryKey='';
+  heatSummaryRevision++;
+  $('heatSummaryContent').hidden=true;
+  status.textContent='Choose a recording to view its heat summary.';
+  return;
+ }
+ const selection={files:[picker.value],signals:view.signals,calculated_signals:view.calculated_signals,
+  x:view.x,x_signal:view.x_signal,sample_filter:view.sample_filter,alignment:view.alignment};
+ const key=JSON.stringify(selection);
+ if(key===heatSummaryKey)return;
+ heatSummaryKey=key;
+ const revision=++heatSummaryRevision;
+ $('heatSummaryContent').hidden=true;
+ status.textContent='Preparing heat summary…';
+ try{
+  const report=await api('heat-summary',selection);
+  if(revision===heatSummaryRevision)renderHeatSummary(report,view);
+ }catch(error){
+  if(revision!==heatSummaryRevision)return;
+  heatSummaryKey='';
+  status.textContent='Heat summary unavailable. '+error.message;
+ }
+}
 function renderStatistics(rows, status){
  $('statisticsStatus').textContent=status;
  $('statisticsScroll').hidden=!rows.length;
  const body=document.createDocumentFragment();
  for(const row of rows){
   const tr=el('tr');
-  tr.append(el('td',row.recording),el('td',row.signal),el('td',row.count.toLocaleString()));
-  for(const key of ['min','max','mean','stddev','final'])tr.append(el('td',formatStatistic(row[key])));
+  tr.append(el('td',row.recording),el('td',row.signal),...statisticCells(row));
   body.append(tr);
  }
  $('statisticsRows').replaceChildren(body);
@@ -1013,6 +1108,7 @@ async function plot(){
  void refreshThreeSignal(view,files);
  void refreshHistogram(view,files);
  void refreshCorrelation(view,files);
+ void refreshHeatSummary(view,files);
  const ySignals=[...view.signals,...view.calculated_signals];
  for(const key of ['left2','right2']){
   const unused=!ySignals.some(signal=>signal.axis===key);
@@ -1313,6 +1409,16 @@ $('axisAuto').onclick=()=>{
  loadAxisSettings({});
  return plot();
 };
+$('heatSummaryPanel').ontoggle=()=>{
+ if($('heatSummaryPanel').open){
+  $('heatSummaryPanel').scrollIntoView({block:'nearest'});
+  void refreshHeatSummary();
+ }else{
+  heatSummaryKey='';
+  heatSummaryRevision++;
+ }
+};
+$('heatSummaryRecording').onchange=()=>void refreshHeatSummary();
 $('correlationPanel').ontoggle=()=>{
  if($('correlationPanel').open){
   $('correlationPanel').scrollIntoView({block:'nearest'});

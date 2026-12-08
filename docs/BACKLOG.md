@@ -60,7 +60,7 @@ The [shared comparison discussion](https://chatgpt.com/share/6b1819d0-bdb0-83ea-
 | ID | Feature | Status | Current behavior and remaining work |
 | --- | --- | --- | --- |
 | EAF-21 | RDP and RPM file support | Open | Obtain format evidence and implement readers. The shipped reader handles one observed RPH layout. |
-| EAF-22 | Individual heat summary reports | Open | Generate a report for one recording inside the viewer. |
+| EAF-22 | Individual heat summary reports | Implemented in source | Review one recording's original UTC range, duration, sample count and gaps alongside selected-signal statistics and the active selection scope. |
 | EAF-23 | Historical trend reports | Open | Add multi-heat reporting, including the daily and monthly workflows discussed in the comparison. |
 | EAF-24 | PDF report exports | Open | Add PDF export for reports once report content is defined. |
 | EAF-25 | Additional RPH format compatibility | Partial | VisualKB header support shipped in v1.3.0 and passed package checks with generated files and four real recordings. Broader format compatibility remains open. |

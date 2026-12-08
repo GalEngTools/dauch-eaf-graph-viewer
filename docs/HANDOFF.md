@@ -32,6 +32,8 @@ EAF-18 adds [three-signal scatter](USER_GUIDE.md#compare-three-recorded-signals)
 
 EAF-11 adds [recording search and bulk overlay controls](USER_GUIDE.md#open-and-compare-recordings) for files already loaded into the session.
 
+EAF-22 adds a [heat summary](USER_GUIDE.md#review-a-heat-summary) for one recording with original UTC metadata and filtered statistics for selected recorded or calculated signals.
+
 ## Current implementation — v1.1.0
 
 Sergio clarified that X must be a chosen recorded variable and Y another variable. v1.1.0 adds that workflow: the sidebar X button or X signal dropdown selects one horizontal tag; checkboxes select Y variables with Y-L/Y-R scales. Views persist the X tag, tooltips retain sample timestamps, and pins label the chosen variable. Pairing is within each file and sample, without sorting or interpolation.

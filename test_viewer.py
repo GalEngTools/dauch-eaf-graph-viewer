@@ -507,6 +507,60 @@ class ViewerTests(unittest.TestCase):
             self.assertAlmostEqual(second_raw["mean"], 102)
             self.assertAlmostEqual(second_raw["stddev"], (2 / 3) ** 0.5)
 
+    def test_heat_summary_preserves_recording_bounds_and_uses_eligible_statistics(self):
+        with tempfile.TemporaryDirectory() as d:
+            session = Session(d)
+            first = session.add("heat-one.rph", sample_fixture(
+                ("A", "Gate", "XAxis"),
+                [[10, 1, 1], [20, 1, np.nan], [30, 1, 3], [100, 0, 4]],
+                [(1000, 250), (1001, 250), (1010, 250), (1015, 750)]))
+            other = session.add("heat-two.rph", fixture(("A", "Gate", "XAxis"), delta=100))
+            query = {
+                "files": [first["id"]],
+                "signals": [{"name": "A", "label": "Drive", "unit": "A"}],
+                "calculated_signals": [{"name": "Double A", "formula": "A * 2"}],
+                "x": "signal", "x_signal": "XAxis",
+                "sample_filter": {"signal": "Gate", "operator": "ge", "threshold": 1},
+            }
+            report = session.heat_summary(query)
+            self.assertEqual(report["recording"], {
+                "name": "heat-one.rph", "start_utc": "1970-01-01T00:16:40.250+00:00",
+                "end_utc": "1970-01-01T00:16:55.750+00:00", "duration_seconds": 15.5,
+                "samples": 4, "gaps": 2,
+            })
+            self.assertEqual(report["filter_matches"], 3)
+            self.assertEqual(report["eligible_samples"], 2)
+            self.assertEqual(report["statistics"], session.data({
+                **query, "include_statistics": True,
+            })["statistics"])
+            self.assertEqual([row["mean"] for row in report["statistics"]], [20, 40])
+            self.assertEqual(report["missing"], [])
+
+            no_matches = session.heat_summary({**query, "sample_filter": {
+                "signal": "Gate", "operator": "gt", "threshold": 2,
+            }})
+            self.assertEqual(no_matches["recording"], report["recording"])
+            self.assertEqual(no_matches["eligible_samples"], 0)
+            self.assertEqual(no_matches["filter_matches"], 0)
+            self.assertEqual(no_matches["statistics"], [])
+            missing_filter = session.heat_summary({**query, "sample_filter": {
+                "signal": "Missing", "operator": "ge", "threshold": 0,
+            }})
+            self.assertEqual(missing_filter["recording"], report["recording"])
+            self.assertEqual(missing_filter["filter_matches"], None)
+            self.assertEqual(missing_filter["eligible_samples"], 0)
+            self.assertEqual(missing_filter["missing"], ["heat-one.rph: filter signal Missing"])
+            # An operator can review the recording itself with no selected Y traces.
+            overview = session.heat_summary({"files": [other["id"]], "signals": []})
+            self.assertEqual(overview["recording"]["name"], "heat-two.rph")
+            self.assertEqual(overview["filter_matches"], 3)
+            self.assertEqual(overview["eligible_samples"], 3)
+            self.assertEqual(overview["statistics"], [])
+            with self.assertRaisesRegex(ValueError, "one recording"):
+                session.heat_summary({**query, "files": [first["id"], other["id"]]})
+            with self.assertRaisesRegex(ValueError, "one recording"):
+                session.heat_summary({**query, "files": []})
+
     def test_statistics_preserve_recorded_order_and_skip_invalid_xy_samples(self):
         raw = bytearray(fixture(("Drive", "Response")))
         start = 23 + sum(1 + len(name) for name in ("Drive", "Response")) + 4
