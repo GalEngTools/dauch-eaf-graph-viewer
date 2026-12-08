@@ -203,6 +203,7 @@ def validate_view(view):
         raise ValueError("Choose Lines, Scatter, or Lines + points.")
     for field, default, choices in (("mode", "individual", ("individual", "overlay")),
                                      ("x", "elapsed", ("elapsed", "clock", "signal")),
+                                     ("chart_layout", "single", ("single", "stacked")),
                                      ("lines", "linear", ("linear", "hv"))):
         if view.get(field, default) not in choices:
             raise ValueError(f"Invalid {field} setting.")
@@ -211,7 +212,7 @@ def validate_view(view):
     if x_mode == "signal" and (not isinstance(x_signal, str) or not 1 <= len(x_signal) <= 255 or not x_signal.strip()):
         raise ValueError("Choose a recorded signal for the X axis.")
     return {"name": view["name"].strip(), "signals": signals, "calculated_signals": calculated,
-            "width": width, "chart": chart,
+            "width": width, "chart": chart, "chart_layout": view.get("chart_layout", "single"),
             "mode": "overlay" if view.get("mode") == "overlay" else "individual",
             "x": x_mode, "x_signal": x_signal,
             "axes": validate_axes(view.get("axes", {}), x_mode),

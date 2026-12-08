@@ -12,6 +12,8 @@ Overlay traces use solid lines for every recording. The legend still shows recor
 
 Sample filtering now supports inclusive ranges and a second AND condition on recorded tags or elapsed time.
 
+EAF-08 adds a saved [stacked chart layout](USER_GUIDE.md#stack-synchronized-charts) that shares X navigation across up to four Y panels.
+
 ## Current implementation — v1.1.0
 
 Sergio clarified that X must be a chosen recorded variable and Y another variable. v1.1.0 adds that workflow: the sidebar X button or X signal dropdown selects one horizontal tag; checkboxes select Y variables with Y-L/Y-R scales. Views persist the X tag, tooltips retain sample timestamps, and pins label the chosen variable. Pairing is within each file and sample, without sorting or interpolation.

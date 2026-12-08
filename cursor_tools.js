@@ -55,31 +55,41 @@
   const create=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;};
   function geometry(){
    const l=gd._fullLayout;if(!l?.xaxis||!l.width||!l.height)return null;
-   const y=Object.values(Y_AXES).map(axis=>l[axis.layout]).find(axis=>Number.isFinite(axis?._length));
-   if(!y)return null;
-   const rect=gd.getBoundingClientRect(),sx=rect.width/l.width,sy=rect.height/l.height;
-   return {l,rect,left:l.xaxis._offset*sx,top:y._offset*sy,width:l.xaxis._length*sx,height:y._length*sy};
+   // The card can be taller than Plotly's canvas after legend autosizing.
+   const canvas=gd.querySelector('.svg-container')??gd;
+   const rect=canvas.getBoundingClientRect(),sx=rect.width/l.width,sy=rect.height/l.height;
+   const rendered=new Set(gd.data?.map(trace=>trace.yaxis||'y'));
+   const y={};
+   for(const [key,{ref,layout}] of axes){
+    const scale=l[layout];
+    if(rendered.has(ref)&&scale?._length>0)y[key]={scale,top:scale._offset*sy,height:scale._length*sy};
+   }
+   const panels=Object.values(y);
+   if(!panels.length)return null;
+   const top=Math.min(...panels.map(panel=>panel.top));
+   const bottom=Math.max(...panels.map(panel=>panel.top+panel.height));
+   return {l,rect,y,left:l.xaxis._offset*sx,top,width:l.xaxis._length*sx,height:bottom-top};
   }
   function visible(axis){return gd.data?.some(t=>(t.yaxis||'y')===axis&&t.visible!==false&&t.visible!=='legendonly');}
   function capture(point){
    const g=geometry();if(!enabled||!g||!point)return null;
-   const px=point.x-g.rect.left,py=point.y-g.rect.top,fx=(px-g.left)/g.width,fy=1-(py-g.top)/g.height;
-   if(fx<0||fx>1||fy<0||fy>1||!Number.isFinite(fx+fy))return null;
+   const px=point.x-g.rect.left,py=point.y-g.rect.top,fx=(px-g.left)/g.width;
+   if(fx<0||fx>1||!Number.isFinite(fx))return null;
    const values={};
    for(const [key,axis] of axes){
-    const scale=g.l[axis.layout];
-    values[key]=scale&&visible(axis.ref)?axisValue(scale,fy):null;
+    const panel=g.y[key];
+    values[key]=inY(panel,py,0)&&visible(axis.ref)?axisValue(panel.scale,1-(py-panel.top)/panel.height):null;
    }
    const anchor=axes.find(([key])=>Number.isFinite(values[key]))?.[0];
    if(!anchor)return null;
    return {x:axisValue(g.l.xaxis,fx),...values,type:axisInfo.kind==='signal'?'signal':g.l.xaxis.type,xLabel:axisInfo.label,anchor};
   }
-  function yPixel(g,point,key){const axis=g.l[Y_AXES[key].layout];return axis&&Number.isFinite(point[key])?g.top+(1-axisFraction(axis,point[key]))*g.height:NaN;}
+  function yPixel(g,point,key){const panel=g.y[key];return panel&&Number.isFinite(point[key])?panel.top+(1-axisFraction(panel.scale,point[key]))*panel.height:NaN;}
   function yReadout(point){
    return axes.filter(([key,axis])=>key===axis.side||Number.isFinite(point[key]))
     .map(([key,axis])=>axis.label+': '+number(point[key])).join('  |  ');
   }
-  function inY(g,y){return Number.isFinite(y)&&y>=g.top-0.5&&y<=g.top+g.height+0.5;}
+  function inY(panel,y,padding=0.5){return !!panel&&Number.isFinite(y)&&y>=panel.top-padding&&y<=panel.top+panel.height+padding;}
   function hide(){ $('cursorOverlay').hidden=true;$('cursorReadout').textContent='Move to read coordinates · click to pin (up to 10).'; }
   function renderTable(){
    $('pinCount').textContent=store.pins.length+' / 10';$('pinList').replaceChildren();
@@ -98,7 +108,7 @@
     const fx=axisFraction(g.l.xaxis,pin.x),py=yPixel(g,pin,pin.anchor);if(fx<0||fx>1||!Number.isFinite(fx))continue;
     const px=g.left+fx*g.width,line=create('div',undefined,'pin-v'+(store.active===pin.id?' active':''));
     Object.assign(line.style,{left:px+'px',top:g.top+'px',height:g.height+'px'});$('pinMarkers').append(line);
-    if(inY(g,py)){const dot=create('div','P'+pin.id,'pin-dot'+(store.active===pin.id?' active':''));Object.assign(dot.style,{left:px+'px',top:py+'px'});$('pinMarkers').append(dot);}
+    if(inY(g.y[pin.anchor],py)){const dot=create('div','P'+pin.id,'pin-dot'+(store.active===pin.id?' active':''));Object.assign(dot.style,{left:px+'px',top:py+'px'});$('pinMarkers').append(dot);}
    }
   }
   function draw(){
@@ -107,7 +117,7 @@
    const fx=axisFraction(g.l.xaxis,point.x),px=g.left+fx*g.width,yl=yPixel(g,point,'left'),yr=yPixel(g,point,'right');
    const anchor=yPixel(g,point,point.anchor),timeText=time(point.x,point.type);
    $('cursorReadout').textContent=`${pin?'Pinned P'+pin.id:'Cursor'} · ${xLabel(point)}: ${timeText}  |  ${yReadout(point)}`;
-   if(!Number.isFinite(fx)||fx<0||fx>1||!inY(g,anchor)){
+   if(!Number.isFinite(fx)||fx<0||fx>1||!inY(g.y[point.anchor],anchor)){
     $('cursorOverlay').hidden=true;$('cursorReadout').textContent+=' · Outside current zoom';return;
    }
    $('cursorOverlay').hidden=false;
@@ -116,11 +126,11 @@
    // Independently zoomed left/right axes can put the two captured values at
    // different heights. Position each label on its own actual scale.
    for(const [side,py] of [['Left',yl],['Right',yr]]){
-    const n=$('cursor'+side);n.hidden=!inY(g,py);n.textContent=number(point[side.toLowerCase()]);
+    const key=side.toLowerCase(),n=$('cursor'+side);n.hidden=!inY(g.y[key],py);n.textContent=number(point[key]);
     Object.assign(n.style,{left:(side==='Left'?g.left-3:g.left+g.width+3)+'px',top:py+'px'});
    }
-   const extra=axes.filter(([key])=>key!==point.anchor).map(([key])=>yPixel(g,point,key))
-    .find(y=>inY(g,y)&&Math.abs(y-anchor)>=1);
+   const extra=axes.filter(([key])=>key!==point.anchor).map(([key])=>[g.y[key],yPixel(g,point,key)])
+    .find(([panel,y])=>inY(panel,y)&&Math.abs(y-anchor)>=1)?.[1];
    $('cursorOtherHorizontal').hidden=extra===undefined;
    Object.assign($('cursorOtherHorizontal').style,{left:g.left+'px',top:(extra??anchor)+'px',width:g.width+'px'});
    $('cursorTime').textContent=(pin?'P'+pin.id+' · ':'')+(point.type==='signal'?'X: ':'')+timeText;const half=$('cursorTime').offsetWidth/2;
@@ -150,7 +160,7 @@
   renderTable();
   return {
    begin(){enabled=false;pointer=null;clicks.cancel();hide();$('pinMarkers').replaceChildren();},
-   ready(context,info={kind:'elapsed',label:''}){axisInfo=info;const count=store.pins.length;const changed=store.setContext(context);if(changed&&count)$('pinNotice').textContent='Pins cleared because recordings, signals, or the X axis changed.';enabled=true;bind();renderTable();schedule();},
+   ready(context,info={kind:'elapsed',label:''}){axisInfo=info;const count=store.pins.length;const changed=store.setContext(context);if(changed&&count)$('pinNotice').textContent='Pins cleared because the chart selection or layout changed.';enabled=true;bind();renderTable();schedule();},
    fail(){store.clear();renderTable();enabled=false;hide();$('pinMarkers').replaceChildren();}
   };
  }

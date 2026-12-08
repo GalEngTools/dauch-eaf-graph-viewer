@@ -171,6 +171,21 @@ class ViewerTests(unittest.TestCase):
                 with self.subTest(bad=bad), self.assertRaises(ValueError):
                     validate_view({**STANDARD_VIEWS[0], "sample_filter": bad})
 
+    def test_chart_layout_roundtrips_without_changing_plot_data(self):
+        legacy = {"name": "Comparison", "signals": [{"name": "Current1"}, {"name": "Current2", "axis": "right"}]}
+        stacked = {**legacy, "chart_layout": "stacked"}
+        self.assertEqual(validate_view(legacy)["chart_layout"], "single")
+        with tempfile.TemporaryDirectory() as folder:
+            session = Session(folder)
+            recording = session.add("generated.rph", fixture())
+            saved = session.save(stacked)
+            self.assertEqual(Session(folder).views["Comparison"]["chart_layout"], "stacked")
+            self.assertEqual(saved["chart_layout"], "stacked")
+            files = [recording["id"]]
+            self.assertEqual(session.data({**stacked, "files": files}), session.data({**legacy, "files": files}))
+        with self.assertRaises(ValueError):
+            validate_view({**legacy, "chart_layout": "unknown"})
+
     def test_signal_display_text_preserves_plot_identity_and_statistics(self):
         with tempfile.TemporaryDirectory() as folder:
             session = Session(folder)

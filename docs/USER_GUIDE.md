@@ -77,6 +77,12 @@ Elapsed X uses minutes. A recorded X signal and either Y scale use the values pl
 
 You can still zoom and pan after applying bounds. **Reset axes** returns to the configured ranges. **Use automatic axes** clears the settings. Saved and exported views keep the applied settings. Changing the X mode or X signal clears its settings, and the Y settings stay applied.
 
+## Stack synchronized charts
+
+Assign the signals you want to compare to different Y axes, then choose **Chart layout → Stack by Y axis**. Each occupied Y axis gets its own panel, up to four. Recordings selected for overlay appear together in each panel.
+
+Zoom or pan in any panel to move the shared horizontal range. Each panel keeps its own Y scale and manual settings. The vertical cursor follows the same X coordinate across the panels, and a pin records the Y coordinate of the panel you clicked. Switching the layout clears existing pins. Save the view to reuse the layout and signal assignments.
+
 ## View signal statistics
 
 Open **Signal statistics** below the chart. The table shows one row per plotted signal and recording, including calculated signals. **Samples** counts finite plotted X/Y pairs after the sample filter. **Std dev** is population standard deviation. **Final valid** is the last included value in recording order, including for X–Y charts.
