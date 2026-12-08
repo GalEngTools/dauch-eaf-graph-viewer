@@ -459,7 +459,7 @@ class Session:
                 trace = {"type": "scatter", "uid": trace_id, "mode": {"lines": "lines", "scatter": "markers", "both": "lines+markers"}[view["chart"]], "name": f'{f["name"]} · {label}',
                     "x": x, "y": [float(v) if np.isfinite(v) and x[i] is not None else None for i, v in enumerate(y)],
                     "yaxis": Y_AXIS_IDS[s["axis"]], "connectgaps": False,
-                    "line": {"color": s["color"], "width": view["width"], "shape": view["lines"], "dash": ["solid", "dash", "dot", "dashdot", "longdash", "longdashdot"][idx % 6]},
+                    "line": {"color": s["color"], "width": view["width"], "shape": view["lines"], "dash": "solid"},
                     "marker": {"color": s["color"], "size": 3, "opacity": 0.7,
                                "symbol": ["circle", "square", "diamond", "triangle-up", "cross", "x"][idx % 6]},
                     "hovertemplate": "%{x}<br>%{y:.5g}<extra>%{fullData.name}</extra>"}

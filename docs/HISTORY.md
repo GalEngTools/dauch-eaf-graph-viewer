@@ -12,6 +12,8 @@ On 2026-11-13 the user requested GitHub publication with all documentation and a
 
 On 2026-12-08, a newer recording reproduced the signal-count failure. The source reader gained support for its VisualKB header variant.
 
+On 2026-12-08, the viewer switched to solid lines for all overlaid recordings.
+
 ## Current handoff
 
 The primary product is the Windows RPH viewer. The entry point is `EAFGraphViewer.cs`; its service is `graph_viewer.py`. See DEVELOPMENT for source/build/test instructions and VALIDATION for the completed evidence. Runtime data remains local, saved views use the per-user application directory, and pins are session-only overlays.

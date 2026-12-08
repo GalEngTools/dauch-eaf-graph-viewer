@@ -8,6 +8,8 @@ As of November 13, 2026, GitHub reports this repository public, matching the own
 
 The source reader now recognizes the VisualKB header variant reported under EAF-25. See the dated validation entry for test coverage.
 
+Overlay traces use solid lines for every recording. The legend still shows recording names and point modes retain their per-file markers.
+
 ## Current implementation — v1.1.0
 
 Sergio clarified that X must be a chosen recorded variable and Y another variable. v1.1.0 adds that workflow: the sidebar X button or X signal dropdown selects one horizontal tag; checkboxes select Y variables with Y-L/Y-R scales. Views persist the X tag, tooltips retain sample timestamps, and pins label the chosen variable. Pairing is within each file and sample, without sorting or interpolation.

@@ -106,7 +106,7 @@ A click is briefly delayed so double-click reset still works. A drag selects a z
 
 Use the mouse wheel over the chart to zoom, drag a region to zoom into it, and double-click to reset. The toolbar also offers pan, zoom, reset, and PNG export. Click legend entries to hide/show individual traces.
 
-**Scatter** shows sample points. **Lines + points** shows both. Thickness and line-shape controls are inactive for scatter-only plots. File marker shapes and line dash patterns distinguish recordings; these repeat after six files.
+**Scatter** shows sample points. **Lines + points** shows both. Thickness and line-shape controls are inactive for scatter-only plots. All recording lines are solid. Marker shapes distinguish files when points are shown and repeat after six files.
 
 The main page fits the browser window. Scroll inside the sidebar or pin list to reach longer content. Very small windows can reduce chart space; maximize the browser for detailed comparisons.
 
@@ -132,7 +132,7 @@ If zoom hides a pinned point, its table readings remain unchanged and the readou
 
 ### 4. Compare another heat
 
-Add a second recording, then choose **Overlay files**. Both checked files share the plot. With **Minutes from file start**, zero means each file's first recorded sample; it does not guarantee that process stages line up. Use the legend and dash patterns to identify each recording. Uncheck a file to temporarily exclude it from the overlay.
+Add a second recording, then choose **Overlay files**. Both checked files share the plot. With **Minutes from file start**, zero means each file's first recorded sample; it does not guarantee that process stages line up. Use the legend to identify each recording. Uncheck a file to temporarily exclude it from the overlay.
 
 Switch back to **One file at a time** and use **Next**/**Previous** to inspect the same selected signals on each heat. Pins clear when the plotted recording set changes. If actual clock timing matters, choose **Recorded time (UTC)** instead of elapsed minutes.
 

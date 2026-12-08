@@ -88,7 +88,8 @@ class ViewerTests(unittest.TestCase):
             request={'files':[a['id'],b['id']], 'signals':[{'name':'Current1','axis':'right','color':'#112233'}]}
             traces=s.data(request)['traces'];self.assertEqual(len(traces),2)
             self.assertEqual(traces[0]['x'],traces[1]['x']);self.assertEqual(traces[0]['y'],[0,1,None,2]);self.assertEqual(traces[1]['y'],[100,101,None,102])
-            self.assertEqual(traces[0]['yaxis'],'y2');self.assertNotEqual(traces[0]['line']['dash'],traces[1]['line']['dash'])
+            self.assertEqual(traces[0]['yaxis'], 'y2')
+            self.assertEqual([trace['line']['dash'] for trace in traces], ['solid', 'solid'])
             request['x']='clock';t=s.data(request)['traces'];self.assertEqual(t[1]['x'][0]-t[0]['x'][0],100000)
             request['files']=[b['id']];self.assertEqual(len(s.data(request)['traces']),1)
             self.assertEqual(s.add('duplicate.rph',fixture())['id'],a['id']);self.assertEqual(len(s.files),2)
