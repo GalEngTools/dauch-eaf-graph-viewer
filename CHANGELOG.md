@@ -1,5 +1,21 @@
 # Changes
 
+## v1.4.9 — 2026-12-08
+
+### Reports
+
+- **EAF-22 — Individual heat summary.** Review a recording's original UTC bounds, duration, row count and gaps together with filtered statistics for selected recorded or calculated signals.
+- **EAF-23 — Daily and monthly trends.** Compare one Y signal across included recordings. Group by the first UTC sample of each recording and apply an inclusive date range. The report shows contributing recordings, eligible samples and a sample-weighted mean.
+- **EAF-24 — PDF reports.** Save a heat summary or historical trend table through the browser's PDF destination. The print preview includes its report scope, filters and warnings, and repeats table headings across pages.
+
+### Compatibility and release checks
+
+- **EAF-25 — RPH compatibility.** See the recognized legacy or VisualKB header on a recording's filename tooltip. The package verifier can check a supplied RPH file's signal values, UTC timestamps and gap handling. Additional layouts still need representative files.
+- **EAF-26 — Windows release builds.** The GitHub Actions build can package a selected version from `main`, test the extracted engine, and produce the Windows ZIP, source ZIP and SHA-256 manifest for a maintainer to publish. The private-repository update check still opens the signed-in version of GitHub Releases.
+- **EAF-27 — Recovery verification.** The packaged engine was checked for rejecting a corrupt recording, preserving damaged settings, and restoring saved views, annotations and the saved recording folder from a backup. Fresh-machine and operator acceptance remain tracked.
+
+EAF-21 RDP and RPM support is waiting on format evidence. App tabbing and organization is tracked under EAF-32 for finalization.
+
 ## v1.4.0 — 2026-12-08
 
 ### Compare recordings
