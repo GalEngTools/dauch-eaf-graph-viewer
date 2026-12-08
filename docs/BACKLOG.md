@@ -1,6 +1,6 @@
 # Feature backlog
 
-The AMI Reporter comparison and follow-up discussion proposed the 27 items below. IDs, priorities and feature names follow that discussion. Status reflects the current source, with the [v1.1.0 release](https://github.com/TheIlluminate92/dauch-eaf-graph-viewer/releases/tag/v1.1.0) as the published baseline. **Open** means the proposed capability has no verified implementation. **Partial** means the baseline covers part of it and the listed follow-up remains open. **Implemented in source** identifies features beyond that release.
+The AMI Reporter comparison and follow-up discussion proposed EAF-01 through EAF-27. Their IDs, priorities and feature names follow that discussion. EAF-28 tracks the later request for an IIS intranet option. Status reflects the current source, with the [v1.1.0 release](https://github.com/TheIlluminate92/dauch-eaf-graph-viewer/releases/tag/v1.1.0) as the published baseline. **Open** means the proposed capability has no verified implementation. **Partial** means the baseline covers part of it and the listed follow-up remains open. **Implemented in source** identifies features beyond that release.
 
 The discussion reported saving a backlog to GitHub with acceptance criteria and effort estimates. No backlog file or matching GitHub issues were present in the audited repository. The shared discussion lists the items, but omits the original criteria and estimates. The remaining work below is based on the observed gaps.
 
@@ -54,5 +54,6 @@ The viewer opens supported binary RPH recordings, plots elapsed or UTC time tren
 | EAF-25 | Additional RPH format compatibility | Open | Reproduce the reported newer-file failure using its exact error and an approved private sample. Confirm the layout before extending validation. |
 | EAF-26 | Application versioning and update notifications | Partial | Versioned GitHub releases exist. In-app version display and update notifications remain open. GitHub Actions builds were unverified. |
 | EAF-27 | Reliability and compatibility improvements | Partial | The release documents several fixes and checks. End-user acceptance, a clean-machine/browser matrix and recovery acceptance remain open. See [current handoff](HANDOFF.md#open-work-and-owners). |
+| EAF-28 | IIS intranet hosting | Open | Prototype login-free access on the closed IIS site. Keep each browser's uploads and saved views separate, and test representative RPH uploads through IIS. |
 
 The discussion proposed **EAF-01**, **EAF-02** and **EAF-03** as the initial feature sequence. EAF-25 is a separate compatibility investigation tied to the reported RPH open failure.
