@@ -1,3 +1,5 @@
+param([ValidatePattern('^[0-9]+\.[0-9]+\.[0-9]+$')][string]$ReleaseVersion)
+
 # Build the Windows launcher and bundled local engine. Run from the project folder.
 $ErrorActionPreference = 'Stop'
 $projectFolder = $PSScriptRoot
@@ -16,4 +18,11 @@ Copy-Item -Path (Join-Path $outputFolder 'bundled\EAFGraphEngine\*') -Destinatio
 & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:winexe "/out:$appFolder\Dauch EAF Graph Viewer.exe" /reference:System.Windows.Forms.dll /reference:System.Drawing.dll (Join-Path $projectFolder 'EAFGraphViewer.cs')
 if ($LASTEXITCODE -ne 0) { throw 'Launcher build failed.' }
 Copy-Item -LiteralPath (Join-Path $projectFolder 'GRAPH VIEWER - START HERE.txt') -Destination (Join-Path $appFolder 'START HERE.txt') -Force
+Copy-Item -LiteralPath (Join-Path $projectFolder 'Update-GraphViewer.ps1') -Destination $appFolder -Force
+$versionFile = Join-Path $appFolder 'VERSION.txt'
+if ($ReleaseVersion) {
+    Set-Content -LiteralPath $versionFile -Value $ReleaseVersion -Encoding Ascii
+} elseif (Test-Path -LiteralPath $versionFile) {
+    Remove-Item -LiteralPath $versionFile
+}
 Write-Output "Built: $appFolder"

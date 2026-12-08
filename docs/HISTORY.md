@@ -77,3 +77,5 @@ Added optional manual bounds and tick spacing for all three axes. Settings persi
 A later project discussion compared the viewer with an AMI Reporter archive described as a compiled Windows program, a DLL and a manual. The comparison identified overlapping RPH trend and X–Y plotting workflows and reusable configurations. It proposed adding several analysis and reporting capabilities. The archive and screenshots were unavailable for independent review, so the product comparison is based on the discussion summary.
 
 The discussion also reported one RPH open error after a change to the software that generates the files and asked where to get the first automated Windows build. The exact error and recording were unavailable for this review. See the [release and compatibility evidence](VALIDATION.md#release-and-compatibility-review--2026-12-08) for the verified download and current limits.
+
+On 2026-12-08, the Windows launcher gained a release update check with an explicit install prompt, checksum verification, and restart.

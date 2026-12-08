@@ -151,3 +151,9 @@ The original reader reproduced the reported signal-count failure. The updated so
 ## Solid recording lines (2026-12-08)
 
 The overlay regression verifies that two recordings both use solid lines while preserving samples and gaps. The Python suite passed 28 tests with two private-fixture skips, and the Node cursor suite passed. Windows package and browser checks were not run.
+
+## Windows updater (2026-12-08)
+
+Windows launch, install, restart, and rollback acceptance require two versioned Windows packages. These checks remain open.
+
+Packaging smoke test passed with placeholder executables. Both archives contain the updater script, and the Windows archive contains the specified version. The Python suite passed 28 tests with two private-fixture skips, and the Node cursor suite passed.
