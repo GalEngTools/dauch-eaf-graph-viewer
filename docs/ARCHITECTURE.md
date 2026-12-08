@@ -92,7 +92,7 @@ Saved chart annotations use a separate `annotations.json` file. Each item stores
 
 `views.json` is a list of validated view objects. Saves re-read it under an operating-system file lock and replace it atomically. Invalid existing settings are preserved and block saving until repaired or moved aside. Reading session state reloads the saved view file, allowing another window's completed saves to be discovered on refresh.
 
-Uploads are limited to 128 MiB per file and 512 MiB total input bytes per session. A plot request is limited to five million samples across selected files/signals. This is a plotted-point limit, not a guarantee that every chart below it renders quickly. The guard is conservative when some requested signals are missing.
+Uploads are limited to 128 MiB per file and 512 MiB total input bytes per session. A plot request is limited to five million samples across selected files/signals. This is a plotted-point limit, not a guarantee that every chart below it renders quickly. The guard is conservative when some requested signals are missing. The engine computes the padded X validity mask once per recording and reuses it when converting Y arrays to JSON. Gap slots and invalid pairs stay blank in their original positions.
 
 ## Local routes
 
