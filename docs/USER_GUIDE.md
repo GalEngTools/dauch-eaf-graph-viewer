@@ -6,6 +6,8 @@ Extract the Windows ZIP completely. Open the launcher and add one or several `.r
 
 Choose **One file at a time** to use Previous/Next or the recording dropdown. Choose **Overlay files** to draw included recordings together. The file checkboxes control inclusion in overlays; the X removes a recording from the session. Duplicate contents load only once, even under another filename.
 
+Use **Find loaded recordings** to narrow the sidebar by filename. In **Overlay files** mode, **Include shown** and **Exclude shown** change overlay inclusion for the matching recordings. Clear the search to see the full list. Searching leaves the chart and Previous/Next order intact.
+
 **Minutes from file start** aligns each file's first sample at zero. This is not automatic alignment to power-on, a process event, or an equivalent heat stage. **Recorded time (UTC)** compares absolute timestamps. Gaps longer than five seconds remain blank rather than being connected.
 
 ## Five standard views

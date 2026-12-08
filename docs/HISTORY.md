@@ -97,3 +97,7 @@ EAF-09 can align recordings by the first qualifying threshold crossing and retai
 ## Saved annotations and measurements in source — 2026-12-08
 
 EAF-10 adds named points and measurements based on temporary chart pins. Stored items match the recording contents and chart context. Measurements retain both endpoints and show signed differences on comparable axes.
+
+## Recording management in source — 2026-12-08
+
+EAF-11 adds filename search in the loaded recording list and bulk inclusion or exclusion of matching files in overlay mode.

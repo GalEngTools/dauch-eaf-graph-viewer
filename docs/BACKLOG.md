@@ -27,7 +27,7 @@ The viewer opens supported binary RPH recordings, plots elapsed or UTC time tren
 | EAF-08 | Multiple synchronized charts | Implemented in source | Stack up to four panels by occupied Y axis. Panels share the X range, keep independent Y bounds and retain the layout in saved views. |
 | EAF-09 | Heat alignment | Implemented in source | Align elapsed-time plots to the first rising or falling threshold crossing on a recorded signal in each heat. Starting at the first sample remains the default. |
 | EAF-10 | Persistent annotations and measurements | Implemented in source | Save a named cursor point or the signed differences between two pins. Reopen the matching recordings and chart selection to recover them. |
-| EAF-11 | Improved file management | Partial | Drop, pick, remove, deduplicate, overlay and cycle files are available. Define the additional file-management workflow. |
+| EAF-11 | Improved file management | Implemented in source | Search loaded recordings by filename and include or exclude matching recordings from the overlay together. Individual cycling and session removal remain available. |
 | EAF-12 | Date-based file selection | Open | Select recordings by date range from a configured folder. |
 | EAF-13 | Saved-view organization | Partial | Named views and JSON sharing are available. Define organization for larger collections. |
 | EAF-14 | Chart styling and image exports | Partial | Plot mode, line shape, width, signal colors and PNG export ship. Define additional styling and export options, including whether to include annotation overlays. |
