@@ -9,6 +9,7 @@
 | Recording rejected | Check it is a complete supported `.rph` file. CSV input and unknown binary layouts are not supported. Keep the original file for diagnosis. |
 | A file appears only once | Identical contents are deduplicated, even with different filenames. |
 | Upload stops partway through a group | Valid files already loaded remain available. Correct the failed file or load the remaining files separately. |
+| Saved recording folder could not be opened | Check the full path in Windows File Explorer under the same Windows account. Verify that the mapped drive or UNC share is available and that you have read access. |
 | Session is full | Remove recordings before adding more. Limits are 128 MiB per file and 512 MiB of input files per session. |
 | Graph could not update / plot limit | Reduce files or selected signals. The five-million-point guard does not reduce raw data. The old chart stays hidden on failure. |
 | Scatter controls are disabled | Line thickness and line shape apply to lines, not scatter-only points. |
@@ -22,7 +23,7 @@
 ## Back up and recover saved views
 
 1. Close all viewer launcher windows before making a settings backup or restoring an older file.
-2. Copy `%LOCALAPPDATA%\Dauch\EAF Graph Viewer\views.json` and `annotations.json` from the same folder, if present, to a dated backup. Individual JSON exports can restore one view.
+2. Copy `%LOCALAPPDATA%\Dauch\EAF Graph Viewer\views.json`, `annotations.json`, and `recording-folder.json` from the same folder, if present, to a dated backup. Individual JSON exports can restore one view.
 3. Keep original recording files separately; they are not embedded in the view settings.
 
 If a saved-view warning appears, the app preserves the unreadable original and refuses to save over it. Copy it somewhere safe first. Then either repair the JSON using the [saved-view reference](SAVED-VIEWS.md), restore a known-good backup, or rename the damaged file and reopen the app for a fresh list. Do not discard the only copy.
@@ -30,6 +31,8 @@ If a saved-view warning appears, the app preserves the unreadable original and r
 Another open viewer can save views to the same folder. Saves are locked and atomic. The browser is not a live shared editor: refresh the page to discover another window's changes, which also resets temporary pins.
 
 If annotations fail to load, keep the unreadable file and restore a known-good `annotations.json` backup. Move the damaged file aside to start a new list while preserving it for recovery.
+
+If a saved-folder warning appears, keep the unreadable `recording-folder.json` file and restore a known-good backup or move it aside and reopen the viewer. You can still choose a folder once in the browser.
 
 ## Roll back the application
 

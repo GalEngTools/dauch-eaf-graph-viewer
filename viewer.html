@@ -71,8 +71,15 @@ main:has(#alignmentControls[open]:not([hidden]),#chartAppearance[open]) #graphCa
 <details id="folderDatePicker">
  <summary>Add files by date</summary>
  <form id="folderDateForm">
-  <button id="chooseFolder" type="button">Choose folder</button>
-  <input id="folderInput" type="file" webkitdirectory hidden>
+  <label>Folder source <select id="folderSource"><option value="picker">Choose once</option><option value="saved">Saved folder</option></select></label>
+  <div id="pickFolder">
+   <button id="chooseFolder" type="button">Choose folder</button>
+   <input id="folderInput" type="file" webkitdirectory hidden>
+  </div>
+  <div id="recordingFolder" hidden>
+   <label>Folder path <input id="recordingFolderPath" type="text" maxlength="1024" spellcheck="false" placeholder="C:\Recordings or \\server\share"></label>
+   <div class="row"><button id="saveRecordingFolder" type="button">Save folder</button><button id="forgetRecordingFolder" type="button">Forget folder</button></div>
+  </div>
   <div class="muted">Use the local file modification date.</div>
   <div class="row">
    <label>Modified from <input id="folderFrom" type="date"></label>
@@ -933,13 +940,32 @@ async function plot(){
   }
  }
 }
-async function upload(files){if(uploadBusy){message('Please wait for the current files to load.');return;}uploadBusy=true;$('choose').disabled=true;updateFolderMatches();const errors=[];try{for(const file of files){message('Loading '+file.name+'…');try{if(!file.name.toLowerCase().endsWith('.rph'))throw Error('Choose an RPH file.');if(file.size>128*1024*1024)throw Error('File exceeds 128 MB.');await api('upload?name='+encodeURIComponent(file.name),file,true);}catch(e){errors.push(file.name+': '+e.message);}}await refresh();await plot();if(errors.length)message(errors.join('\n'));}finally{uploadBusy=false;$('choose').disabled=false;$('filesInput').value='';updateFolderMatches();}}
+function setUploadBusy(busy){uploadBusy=busy;$('choose').disabled=busy;updateFolderMatches();}
+async function upload(files){if(uploadBusy){message('Please wait for the current files to load.');return;}setUploadBusy(true);const errors=[];try{for(const file of files){message('Loading '+file.name+'…');try{if(!file.name.toLowerCase().endsWith('.rph'))throw Error('Choose an RPH file.');if(file.size>128*1024*1024)throw Error('File exceeds 128 MB.');await api('upload?name='+encodeURIComponent(file.name),file,true);}catch(e){errors.push(file.name+': '+e.message);}}await refresh();await plot();if(errors.length)message(errors.join('\n'));}finally{$('filesInput').value='';setUploadBusy(false);}}
 $('choose').onclick=()=>$('filesInput').click();$('filesInput').onchange=guard(()=>upload([...$('filesInput').files]));
-let folderFiles=null;
+let folderFiles=null,savedFolder='',folderSettingsWarning='',folderResult='',savingFolder=false,loadingFolder=false;
+function useSavedFolder(){return $('folderSource').value==='saved';}
 function updateFolderMatches(){
  const from=$('folderFrom'),through=$('folderThrough'),status=$('folderDateStatus');
  const start=from.valueAsNumber,end=through.valueAsNumber;
  const invalid=from.validity.badInput||through.validity.badInput||start>end;
+ const saving=$('recordingFolderPath').value.trim();
+ const dirty=saving!==savedFolder;
+ $('pickFolder').hidden=useSavedFolder();
+ $('recordingFolder').hidden=!useSavedFolder();
+ $('folderSource').disabled=$('chooseFolder').disabled=uploadBusy||savingFolder;
+ from.disabled=through.disabled=uploadBusy;
+ $('recordingFolderPath').disabled=uploadBusy||savingFolder;
+ $('saveRecordingFolder').disabled=uploadBusy||savingFolder||!saving||!dirty||Boolean(folderSettingsWarning);
+ $('forgetRecordingFolder').disabled=uploadBusy||savingFolder||!savedFolder||Boolean(folderSettingsWarning);
+ if(useSavedFolder()){
+  status.textContent=invalid?'Enter valid dates with Modified from on or before Modified through.'
+   :folderSettingsWarning||(loadingFolder?'Finding and loading matching files…'
+   :(!savedFolder||dirty)?'Enter a folder path and save it before loading.'
+   :folderResult||'Select Load matching files to check the saved folder.');
+  $('loadFolderMatches').disabled=invalid||uploadBusy||savingFolder||!savedFolder||dirty||Boolean(folderSettingsWarning);
+  return [];
+ }
  const matches=!invalid&&folderFiles?folderFiles.filter(file=>{
   const modified=new Date(file.lastModified);
   const day=Date.UTC(modified.getFullYear(),modified.getMonth(),modified.getDate());
@@ -951,6 +977,19 @@ function updateFolderMatches(){
  $('loadFolderMatches').disabled=uploadBusy||!matches.length;
  return matches;
 }
+$('folderSource').onchange=()=>{folderResult='';updateFolderMatches();};
+$('recordingFolderPath').oninput=()=>{folderResult='';updateFolderMatches();};
+async function saveRecordingFolder(path){
+ savingFolder=true;
+ updateFolderMatches();
+ try{
+  savedFolder=(await api('save-recording-folder',{path})).path;
+  $('recordingFolderPath').value=savedFolder;
+  folderResult=savedFolder?'Folder saved. Select Load matching files when ready.':'';
+ }finally{savingFolder=false;updateFolderMatches();}
+}
+$('saveRecordingFolder').onclick=guard(()=>saveRecordingFolder($('recordingFolderPath').value));
+$('forgetRecordingFolder').onclick=guard(()=>saveRecordingFolder(''));
 $('chooseFolder').onclick=()=>$('folderInput').click();
 $('folderInput').onchange=()=>{
  const input=$('folderInput');
@@ -958,11 +997,25 @@ $('folderInput').onchange=()=>{
  input.value='';
  updateFolderMatches();
 };
-for(const id of ['folderFrom','folderThrough'])$(id).oninput=updateFolderMatches;
+for(const id of ['folderFrom','folderThrough'])$(id).oninput=()=>{folderResult='';updateFolderMatches();};
 $('folderDateForm').onsubmit=guard(async event=>{
  event.preventDefault();
  const matches=updateFolderMatches();
- if(!uploadBusy&&matches.length)await upload(matches);
+ if($('loadFolderMatches').disabled)return;
+ if(!useSavedFolder()){await upload(matches);return;}
+ loadingFolder=true;
+ setUploadBusy(true);
+ try{
+  const result=await api('load-recording-folder',{path:savedFolder,from:$('folderFrom').value,through:$('folderThrough').value});
+  await refresh();
+  await plot();
+  const failures=result.errors.length;
+  folderResult=result.matched+' matched, '+result.added+' added'+(failures?', '+failures+(failures===1?' error':' errors'):'')+'.';
+  if(failures)message(result.errors.join('\n'));
+ }catch(error){
+  folderResult=error.message;
+  throw error;
+ }finally{loadingFolder=false;setUploadBusy(false);}
 });
 window.addEventListener('dragover',e=>{e.preventDefault();document.body.classList.add('drag');});window.addEventListener('dragleave',e=>{if(!e.relatedTarget)document.body.classList.remove('drag');});window.addEventListener('drop',guard(async e=>{e.preventDefault();document.body.classList.remove('drag');await upload([...e.dataTransfer.files]);}));
 $('calculationForm').onsubmit=submitCalculation;
@@ -1071,5 +1124,13 @@ $('viewSearch').oninput=()=>renderSaved();
 $('save').onclick=guard(async()=>{const v=settings();if(!$('viewname').value.trim())throw Error('Give this view a name.');if(state.views.some(t=>t.name===v.name)&&!confirm('Replace saved view “'+v.name+'”?'))return;await api('save',v);await refresh();message('Saved “'+v.name+'”. It will be available next time you open the app.');});
 $('export').onclick=()=>{const blob=new Blob([JSON.stringify(settings(),null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=el('a');a.href=url;a.download='Dauch-EAF-view.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
 $('import').onclick=()=>$('importInput').click();$('importInput').onchange=guard(async()=>{const f=$('importInput').files[0];if(!f)return;try{if(f.size>2*1024*1024)throw Error('View file is too large.');const v=JSON.parse(await f.text());if(state.views.some(t=>t.name===v.name)&&!confirm('Replace saved view “'+v.name+'”?'))return;const clean=await api('save',v);await refresh();apply(clean);}finally{$('importInput').value='';}});
-guard(async()=>{await refresh();apply(state.presets[0]);})();
+guard(async()=>{
+ await refresh();
+ savedFolder=state.recording_folder||'';
+ folderSettingsWarning=state.recording_folder_warning||'';
+ $('recordingFolderPath').value=savedFolder;
+ $('folderSource').value=savedFolder||folderSettingsWarning?'saved':'picker';
+ updateFolderMatches();
+ apply(state.presets[0]);
+})();
 </script></body></html>

@@ -63,7 +63,7 @@ Saved annotations and measurements preserve distinct cursor coordinates in the l
 
 ## Continue safely
 
-EAF-12 adds a browser folder picker that loads top-level RPH files by [local modification date](USER_GUIDE.md#add-recordings-by-modification-date).
+EAF-12 loads top-level RPH files by [local modification date](USER_GUIDE.md#add-recordings-by-modification-date) from a remembered folder or the browser picker. The saved-folder workflow was tested with generated files in local Windows folders. The plant share and the original AMI Reporter date basis still need confirmation.
 
 Documentation/package update, November 13, 2026: v1.0.1 includes the expanded repository README and adds a local program README, full program walkthrough and VS Code guide opener to the Windows ZIP. This incorporates the historian's documentation baseline without removing its navigation. All original v1.0.0 archive files were byte-compared and are unchanged. Fresh extraction/startup, guide links and opener checks passed; see [validation](VALIDATION.md#v101-local-program-guides--2026-11-13). The prior full runtime test evidence remains v1.0.0 evidence. The Teams announcement is a draft for Erik to send. Erik stated he will make GitHub public for the recipient; the implementation owner does not change repository visibility as part of packaging.
 

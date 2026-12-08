@@ -12,9 +12,12 @@ Use **Find loaded recordings** to narrow the sidebar by filename. In **Overlay f
 
 ## Add recordings by modification date
 
-In **Recordings**, open **Add files by date** and choose a folder. If the browser asks for access, confirm only the folder you intend to review. Set **Modified from** and **Modified through**, then check the match count and select **Load matching files**.
+In **Recordings**, open **Add files by date** and select a **Folder source**.
 
-Both dates are inclusive and use your computer's local calendar. Leave either date blank for an open-ended range. The filter uses each file's modification date, which can differ from the heat timestamp inside the recording. It includes RPH files directly in the chosen folder. Choose the folder again to pick up later filesystem changes.
+- **Choose once** opens the browser's folder picker. Set the dates, check the match count, then select **Load matching files**. Choose the folder again to pick up changes.
+- **Saved folder** remembers a local, mapped drive, or UNC path in your Windows profile. Enter a full path such as `C:\Recordings` or `\\server\share\recordings` and select **Save folder**. Set the dates, then select **Load matching files**. Each load checks the current folder contents and reports matches, newly added recordings, and file errors. **Forget folder** clears the remembered path.
+
+Both dates are inclusive and use your computer's local calendar. Leave either date blank for an open-ended range. The filter uses each file's modification date, which can differ from the heat timestamp inside the recording. It includes RPH files directly in the folder. The saved-folder scan skips linked files and subfolders and uses your existing Windows access. Saving a path or starting the viewer leaves the share untouched until you select **Load matching files**.
 
 ## Five standard views
 

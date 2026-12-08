@@ -1,12 +1,12 @@
 """Local-only graph viewer service. The Windows launcher owns its lifetime.
 
-The browser supplies file bytes; the service keeps readings in memory and saves
-named views and chart annotations to disk. A random URL protects each local session.
+The service reads recordings from uploads or a configured folder. It keeps
+readings in memory and stores user settings locally. A random URL protects each session.
 """
 import argparse
 from contextlib import contextmanager
 import csv
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 import hashlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import io
@@ -17,6 +17,7 @@ import os
 from pathlib import Path
 import re
 import secrets
+import stat
 import sys
 import threading
 from urllib.parse import urlparse, parse_qs
@@ -83,6 +84,32 @@ def replace_settings(path, values, limit=None):
         os.replace(temp, path)
     finally:
         temp.unlink(missing_ok=True)
+
+
+def validate_recording_folder(value):
+    if not isinstance(value, str) or len(value) > 1024 or any(ord(char) < 32 for char in value):
+        raise ValueError("Enter an absolute folder path or a UNC share path.")
+    value = value.strip()
+    if not value:
+        return ""
+    folder = Path(value)
+    if not folder.is_absolute():
+        raise ValueError("Enter an absolute folder path or a UNC share path.")
+    if os.name == "nt" and (folder.drive.startswith(("\\\\?\\", "\\\\.\\"))
+                            or re.search(r'[<>:"|?*]', str(folder)[len(folder.drive):])):
+        raise ValueError("Enter an ordinary Windows folder path or UNC share path.")
+    return str(folder)
+
+
+def parse_folder_date(value):
+    if value == "":
+        return None
+    if not isinstance(value, str) or not re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", value):
+        raise ValueError("Enter valid dates in YYYY-MM-DD format.")
+    try:
+        return date.fromisoformat(value)
+    except ValueError as exc:
+        raise ValueError("Enter valid dates in YYYY-MM-DD format.") from exc
 
 
 def validate_annotation(entry):
@@ -527,6 +554,64 @@ class Session:
             self.next_style += 1
             return self.metadata(key)
 
+    def recording_folder(self):
+        saved = self.path / "recording-folder.json"
+        try:
+            with saved.open(encoding="utf-8") as handle:
+                return validate_recording_folder(json.loads(handle.read(8193)))
+        except FileNotFoundError:
+            return ""
+        except (ValueError, OSError, RecursionError) as exc:
+            raise ValueError("Recording folder settings could not be read. Original settings retained; fix or move recording-folder.json.") from exc
+
+    def save_recording_folder(self, path):
+        path = validate_recording_folder(path)
+        with views_lock(self.path):
+            self.recording_folder()
+            replace_settings(self.path / "recording-folder.json", path)
+        return path
+
+    def load_recording_folder(self, start, end, expected_path):
+        start, end = parse_folder_date(start), parse_folder_date(end)
+        if start and end and start > end:
+            raise ValueError("Enter valid dates with Modified from on or before Modified through.")
+        path = self.recording_folder()
+        if not path:
+            raise ValueError("Save a recording folder first.")
+        if path != expected_path:
+            raise ValueError("The saved folder changed in another window. Refresh the page and try again.")
+        try:
+            candidates = sorted(Path(path).iterdir(), key=lambda item: (item.name.casefold(), item.name))
+        except (OSError, UnicodeError) as exc:
+            raise ValueError("The saved recording folder could not be opened. Check the path and your Windows access.") from exc
+        report = {"matched": 0, "added": 0, "errors": []}
+        for item in candidates:
+            if not item.name.lower().endswith(".rph"):
+                continue
+            try:
+                info = item.lstat()
+                if not stat.S_ISREG(info.st_mode) or getattr(info, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT:
+                    continue
+                modified = datetime.fromtimestamp(info.st_mtime).date()
+                if (start and modified < start) or (end and modified > end):
+                    continue
+                report["matched"] += 1
+                if info.st_size > MAX_FILE:
+                    raise ValueError("File exceeds 128 MB.")
+                with item.open("rb") as handle:
+                    raw = handle.read(MAX_FILE + 1)
+                if len(raw) > MAX_FILE:
+                    raise ValueError("File exceeds 128 MB.")
+                with self.lock:
+                    previous = len(self.files)
+                    self.add(item.name, raw)
+                    report["added"] += len(self.files) - previous
+            except (OSError, OverflowError):
+                report["errors"].append(f"{item.name}: File could not be read.")
+            except ValueError as exc:
+                report["errors"].append(f"{item.name}: {exc}")
+        return report
+
     def metadata(self, key):
         f = self.files[key]
         r = f["recording"]
@@ -812,10 +897,21 @@ def make_server(session, port=0):
                         self.send(get_plotlyjs().encode(), kind="application/javascript")
                     elif route == "state":
                         session.reload_views()
+                        folder, folder_warning = "", ""
+                        try:
+                            folder = session.recording_folder()
+                        except ValueError as exc:
+                            folder_warning = str(exc)
                         with session.lock:
-                            self.send({"files": [session.metadata(k) for k in session.files], "views": list(session.views.values()), "presets": STANDARD_VIEWS, "warning": session.warning})
+                            self.send({"files": [session.metadata(k) for k in session.files], "views": list(session.views.values()),
+                                       "presets": STANDARD_VIEWS, "warning": session.warning, "recording_folder": folder,
+                                       "recording_folder_warning": folder_warning})
                     else:
                         self.send({"error": "Not found"}, 404)
+                    return
+                if route in ("save-recording-folder", "load-recording-folder") and (
+                        origin != "http://" + expected_host or self.headers.get_content_type() != "application/json"):
+                    self.send({"error": "Use the local viewer to configure and load recording folders."}, 403)
                     return
                 size = int(self.headers.get("Content-Length", "0"))
                 limit = MAX_FILE if route == "upload" else MAX_SETTINGS
@@ -845,6 +941,10 @@ def make_server(session, port=0):
                     self.send(session.histogram(data))
                 elif route == "save":
                     self.send(session.save(data))
+                elif route == "save-recording-folder":
+                    self.send({"path": session.save_recording_folder(data["path"])})
+                elif route == "load-recording-folder":
+                    self.send(session.load_recording_folder(data["from"], data["through"], data["path"]))
                 elif route == "annotations":
                     self.send(session.list_annotations(data["context"]))
                 elif route == "save-annotation":

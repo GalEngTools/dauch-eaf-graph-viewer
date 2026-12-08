@@ -16,6 +16,8 @@ The launcher starts the bundled engine without opening a console, reads its loca
 
 The browser's folder picker supplies file metadata for a local-day modification-date filter. The page ignores nested recordings and retains the folder selection in memory. Only matching files selected for loading enter the normal upload path, which sends the individual filename and bytes.
 
+The saved-folder workflow persists a single path in per-user `recording-folder.json` through the same lock and atomic replacement used for other settings. On explicit load, the engine checks the configured top-level files using local modification dates and sends matches through the standard RPH loader with the existing limits and content deduplication. The folder routes require an exact same-origin JSON POST. The saved path stays out of individual view settings and exports.
+
 The engine binds only to `127.0.0.1` on a dynamically assigned port. Every session uses a random URL path; requests require the expected Host and, if provided, Origin. Plotly and page assets are bundled locally. This is a single-computer application, not a network-hosted multi-user service. The URL is a local access secret, not a user authentication system.
 
 ## Observed RPH layout
