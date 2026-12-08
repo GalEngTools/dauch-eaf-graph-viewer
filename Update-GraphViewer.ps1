@@ -11,7 +11,7 @@ Add-Type -AssemblyName System.Windows.Forms
 $title = 'Dauch EAF Graph Viewer Update'
 $exe = 'Dauch EAF Graph Viewer.exe'
 $zipName = 'Dauch_EAF_Graph_Viewer_Windows.zip'
-$repo = 'TheIlluminate92/dauch-eaf-graph-viewer'
+$repo = 'GalEngTools/dauch-eaf-graph-viewer'
 
 function Get-Version([string]$Text) {
     if ($Text.Trim() -notmatch '^v?([0-9]+\.[0-9]+\.[0-9]+)$') {
@@ -69,7 +69,16 @@ try {
     $InstallDir = [IO.Path]::GetFullPath($InstallDir).TrimEnd('\')
     $current = Get-Version (Get-Content -LiteralPath (Join-Path $InstallDir 'VERSION.txt') -Raw)
     [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
-    $release = Invoke-RestMethod -Uri "https://api.github.com/repos/$repo/releases/latest" -TimeoutSec 20
+    try {
+        $release = Invoke-RestMethod -Uri "https://api.github.com/repos/$repo/releases/latest" -TimeoutSec 20
+    } catch {
+        if ($_.Exception.Response -and [int]$_.Exception.Response.StatusCode -eq 404) {
+            # Private releases are available through the user's signed-in browser.
+            Start-Process "https://github.com/$repo/releases/latest"
+            exit
+        }
+        throw
+    }
     $next = Get-Version $release.tag_name
     if ($next -le $current) {
         [void][Windows.Forms.MessageBox]::Show("Version $current is up to date.", $title)

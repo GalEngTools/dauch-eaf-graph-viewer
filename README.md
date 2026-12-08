@@ -4,7 +4,7 @@ A Windows graph viewer for reviewing electric arc furnace (EAF) recordings. Drop
 
 Built for Sergio's SmartArc review workflow: set up a useful signal view once, save it, and reuse it across recordings. The viewer opens in your browser, but the files and processing stay on your computer. The packaged app works offline and does not require Python to be installed.
 
-**[Download the Windows app](https://github.com/TheIlluminate92/dauch-eaf-graph-viewer/releases/latest)** · **[Detailed how-to](docs/USER_GUIDE.md)** · **[Troubleshooting](docs/OPERATIONS.md)**
+**[Download the Windows app](https://github.com/GalEngTools/dauch-eaf-graph-viewer/releases/latest)** · **[Detailed how-to](docs/USER_GUIDE.md)** · **[Troubleshooting](docs/OPERATIONS.md)**
 
 ## What this does
 
@@ -14,7 +14,7 @@ It provides the recorded evidence for your review. It does not diagnose faults a
 
 ## Download and run
 
-1. Download `Dauch_EAF_Graph_Viewer_Windows.zip` from [Releases](https://github.com/TheIlluminate92/dauch-eaf-graph-viewer/releases/latest).
+1. Download `Dauch_EAF_Graph_Viewer_Windows.zip` from [Releases](https://github.com/GalEngTools/dauch-eaf-graph-viewer/releases/latest).
 2. **Extract the entire ZIP**, then open `Dauch EAF Graph Viewer.exe`.
 3. Keep its `engine` folder beside the EXE and keep the launcher open while using the browser.
 4. Drop your RPH files into the launcher or webpage, or choose **Add RPH files**.

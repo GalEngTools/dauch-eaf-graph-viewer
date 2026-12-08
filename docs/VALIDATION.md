@@ -1,5 +1,11 @@
 # Validation and bug hunt — 2026-11-13
 
+## GalEngTools release candidate — 2026-12-08
+
+- On Windows, 29 Python tests and the Node cursor suite passed. Two private-recording checks skipped because the fixtures were unavailable.
+- The extracted v1.3.0 candidate passed an Edge smoke test with a generated VisualKB recording. Packaged engine checks covered solid overlays, inclusive AND filtering, statistics, sample preview and CSV. The launcher passed a six-file automated drop with generated legacy and VisualKB recordings.
+- The private release endpoint returned HTTP 404 to an anonymous client. The updater uses that response to open the organization’s Releases page in the user's browser. Updater syntax and the anonymous response were checked separately.
+
 ## EAF-05 four Y axes — 2026-12-08
 
 - Twenty-one Python tests passed. Two private-recording tests skipped. The source regression covered four trace assignments, generated values, older defaults and saved outer bounds. The JavaScript cursor suite included outer-only pin capture.
