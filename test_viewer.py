@@ -4,6 +4,8 @@ Five real recordings are optional local fixtures. Synthetic tests always run;
 real-file checks are explicitly skipped when those private fixtures are absent.
 """
 import copy
+import csv
+import io
 import json
 import os
 from pathlib import Path
@@ -13,6 +15,7 @@ import threading
 import unittest
 from urllib.request import urlopen, Request
 from urllib.error import HTTPError
+from urllib.parse import urlencode
 import numpy as np
 from rph_reader import read_rph
 from graph_viewer import Session, make_server, validate_view
@@ -32,6 +35,21 @@ def fixture(names=("Current1", "Current2"), delta=0):
     for sec in (1000,1001,1010):raw.extend(struct.pack('<IHHI',sec+delta,250,360,0))
     raw.extend(b'\0'*4)
     return bytes(raw)
+
+
+def sample_fixture(names, rows, stamps):
+    raw = bytearray(23)
+    raw[:4] = b"\x81\x07\x0f\x2c"
+    struct.pack_into("<H", raw, 21, len(names))
+    for name in names:
+        raw.extend(bytes([len(name)]) + name.encode("ascii"))
+    raw.extend(struct.pack("<I", len(rows)))
+    for row in rows:
+        raw.extend(struct.pack(f"<H{len(names)}f", len(names), *row))
+    raw.extend(struct.pack("<H", len(rows)))
+    for second, millisecond in stamps:
+        raw.extend(struct.pack("<IHHI", second, millisecond, 0, 0))
+    return bytes(raw + b"\0" * 4)
 
 
 class ViewerTests(unittest.TestCase):
@@ -350,6 +368,98 @@ class ViewerTests(unittest.TestCase):
                 with self.assertRaises(HTTPError):urlopen(Request(url+'state',headers={'Origin':'https://example.org'}))
                 with self.assertRaises(HTTPError):urlopen(url.replace(url.split('/')[-2],'wrong'))
             finally:server.shutdown();server.server_close();thread.join()
+
+    def test_sample_table_keeps_filter_pairing_and_recording_order(self):
+        names = ("Drive", "Response", "Gate")
+        rows = [(9, -1.25, 1), (7, 20, 0), (float("nan"), 50, 1),
+                (8, float("nan"), 1), (2, 5, 1)]
+        stamps = [(1000, 125), (1001, 250), (1002, 375), (1003, 500), (1010, 999)]
+        with tempfile.TemporaryDirectory() as folder:
+            session = Session(folder)
+            first = session.add("First.rph", sample_fixture(names, rows, stamps))
+            second = session.add("Missing.rph", fixture(("Drive", "Response")))
+            third = session.add("First.rph", fixture(names, delta=100))
+            view = {
+                "files": [first["id"], second["id"], third["id"]],
+                "x": "signal", "x_signal": "Drive",
+                "signals": [{"name": "Response"}],
+                "calculated_signals": [{"name": "Twice", "formula": "Response * 2"}],
+                "sample_filter": {"signal": "Gate", "operator": "gt", "threshold": 0},
+            }
+            result = session.sample_preview(view)
+            self.assertEqual(result["total"], 10)
+            self.assertEqual(result["missing"], ["Missing.rph: filter signal Gate"])
+            self.assertEqual(
+                [(row["recording_id"], row["sample"], row["utc"], row["x_value"], row["signal"],
+                  row["kind"], row["value"]) for row in result["rows"][:4]],
+                [(first["id"], 1, "1970-01-01T00:16:40.125+00:00", 9, "Response", "recorded", -1.25),
+                 (first["id"], 1, "1970-01-01T00:16:40.125+00:00", 9, "Twice", "calculated", -2.5),
+                 (first["id"], 5, "1970-01-01T00:16:50.999+00:00", 2, "Response", "recorded", 5),
+                 (first["id"], 5, "1970-01-01T00:16:50.999+00:00", 2, "Twice", "calculated", 10)],
+            )
+            self.assertEqual({row["recording_id"] for row in result["rows"][4:]}, {third["id"]})
+            clock = session.sample_preview({**view, "x": "clock"})
+            self.assertEqual(clock["total"], 12)
+            self.assertIn(3, [row["sample"] for row in clock["rows"][:6]])
+            self.assertIsNone(clock["rows"][0]["x_value"])
+
+    def test_sample_csv_download_is_complete_and_spreadsheet_safe(self):
+        with tempfile.TemporaryDirectory() as folder:
+            session = Session(folder)
+            raw = sample_fixture(
+                (" +Drive", "@signal, quoted\"", "Gate"),
+                [(1, -1.25 - i, 1) for i in range(103)],
+                [(1000 + i, 250) for i in range(103)],
+            )
+            recording = session.add(' =Heat, "A".rph', raw)
+            view = {
+                "files": [recording["id"]], "x": "signal", "x_signal": " +Drive",
+                "signals": [{"name": '@signal, quoted"'}],
+                "calculated_signals": [{"name": "-Alias", "formula": "Gate * -2"}],
+            }
+            server, url = make_server(session)
+            thread = threading.Thread(target=server.serve_forever, daemon=True)
+            thread.start()
+            try:
+                with urlopen(url) as response:
+                    self.assertEqual(response.headers["Referrer-Policy"], "same-origin")
+                query = json.dumps(view).encode()
+                with urlopen(Request(url + "sample-preview", data=query)) as response:
+                    preview = json.load(response)
+                self.assertEqual(preview["total"], 206)
+                self.assertEqual(len(preview["rows"]), 100)
+                self.assertEqual(preview["rows"][0]["recording"], ' =Heat, "A".rph')
+                self.assertEqual(preview["rows"][0]["signal"], '@signal, quoted"')
+                post = urlencode({"selection": query}).encode()
+                origin = url.rsplit("/", 2)[0]
+                with urlopen(Request(url + "samples.csv", data=post, headers={"Origin": origin})) as response:
+                    self.assertEqual(response.headers.get_content_type(), "text/csv")
+                    self.assertIn("attachment", response.headers["Content-Disposition"])
+                    csv_text = response.read().decode("utf-8-sig")
+                rows = list(csv.DictReader(io.StringIO(csv_text)))
+                self.assertEqual(len(rows), 206)
+                self.assertEqual(rows[0]["recording"], "' =Heat, \"A\".rph")
+                self.assertEqual(rows[0]["x_signal"], "' +Drive")
+                self.assertEqual(rows[0]["signal"], "'@signal, quoted\"")
+                self.assertEqual(rows[1]["signal"], "'-Alias")
+                self.assertEqual([float(row["value"]) for row in rows[:2]], [-1.25, -2])
+                self.assertEqual((rows[-1]["sample"], rows[-1]["utc"], rows[-1]["kind"]),
+                                 ("103", "1970-01-01T00:18:22.250+00:00", "calculated"))
+                with self.assertRaises(HTTPError) as caught:
+                    urlopen(Request(url + "samples.csv", data=post, headers={"Origin": "https://example.org"}))
+                self.assertEqual(caught.exception.code, 403)
+                with self.assertRaises(HTTPError) as caught:
+                    urlopen(Request(url + "samples.csv", data=b"selection=%7B%7D"))
+                self.assertEqual(caught.exception.code, 400)
+            finally:
+                server.shutdown()
+                server.server_close()
+                thread.join()
+
+    def test_calculated_names_must_be_valid_unicode_for_csv_export(self):
+        definition = {"name": "Bad\ud800", "formula": "1"}
+        with self.assertRaises(ValueError):
+            validate_view({"name": "Imported", "signals": [], "calculated_signals": [definition]})
 
     def test_bad_view_shapes_and_settings(self):
         for broken in ({}, {'unexpected':'shape'}, None, 'text'):

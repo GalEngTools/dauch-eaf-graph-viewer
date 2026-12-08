@@ -72,6 +72,12 @@ Open **Signal statistics** below the chart. The table shows one row per plotted 
 
 The table summarizes the current chart selection before zoom. Change the selected files, signals or sample filter to update the summary. A trace with no valid sample shows a count of zero and dashes for the other statistics.
 
+## View and download sample data
+
+Open **Sample data** below the chart to preview the first 100 eligible rows. The selection follows **Overlay files** or **One file at a time**, the selected X/Y signals and the active sample filter. It covers the full selection before chart zoom or manual axis bounds. Each row represents one Y signal at one original sample, with the recorded UTC timestamp, elapsed minutes and the paired X value in X–Y mode.
+
+Choose **Download CSV** for the complete selection. The CSV includes a recording ID, one-based sample number, and whether the Y value was recorded or calculated. Rows are grouped by recording, then by original sample order. Sample numbers can have gaps when a sample is filtered out or an X/Y value is unavailable. Plot line breaks have no CSV rows. Names that can be read as spreadsheet formulas receive a leading apostrophe in the CSV. Recorded numeric values keep their original precision as stored by the viewer.
+
 ## Read and pin coordinates
 
 Move the mouse inside the plotting area for a vertical X line and a horizontal coordinate line. Labels show time or the chosen X signal value along the bottom and the inner axis coordinates. The readout and pin list include coordinates for any visible outer scales. Signal tooltips separately show actual recorded samples.

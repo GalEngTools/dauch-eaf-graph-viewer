@@ -103,6 +103,7 @@ See [backup and recovery](docs/OPERATIONS.md#back-up-and-recover-saved-views) be
 - Any recorded variable on X, one or more on Y, with up to four Y scales, colors, saved views and JSON import/export.
 - Lines, scatter, or both; straight/step lines and thickness from 0.5 to 3 pixels.
 - Mouse-wheel zoom, drag-to-zoom, double-click reset, and PNG chart export.
+- [Sample data preview and CSV download](docs/USER_GUIDE.md#view-and-download-sample-data) for the selected recordings, signals and sample filter.
 - Live crosshair with X and visible Y coordinates; click to keep up to ten numbered points.
 
 ## Documentation

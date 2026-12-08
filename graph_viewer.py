@@ -5,9 +5,12 @@ only named view settings to disk. A random URL protects each local session.
 """
 import argparse
 from contextlib import contextmanager
+import csv
 from datetime import datetime, timezone
 import hashlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import io
+from itertools import islice
 import json
 from math import fsum
 import os
@@ -27,6 +30,10 @@ from standard_views import STANDARD_VIEWS
 MAX_FILE = 128 * 1024 * 1024
 MAX_SESSION = 512 * 1024 * 1024
 Y_AXIS_IDS = {"left": "y", "right": "y2", "left2": "y3", "right2": "y4"}
+MAX_SETTINGS = 2 * 1024 * 1024
+SAMPLE_PREVIEW_LIMIT = 100
+SAMPLE_FIELDS = ("recording", "recording_id", "sample", "utc", "elapsed_minutes",
+                 "x_signal", "x_value", "signal", "kind", "value")
 SAMPLE_COMPARISONS = {
     "lt": np.less,
     "le": np.less_equal,
@@ -100,6 +107,10 @@ def validate_signals(signals, *, calculated=False):
             raise ValueError("Signal axis must be left, right, left2, or right2.")
         definition = {"name": name, "axis": axis, "color": color}
         if calculated:
+            try:
+                name.encode("utf-8")
+            except UnicodeEncodeError as exc:
+                raise ValueError("Calculated signal name must be valid Unicode.") from exc
             formula = signal.get("formula")
             compile_formula(formula)
             definition["formula"] = formula.strip()
@@ -186,6 +197,100 @@ def summarize_samples(samples):
             "stddev": stddev, "final": float(samples[-1])}
 
 
+def recording_inputs(files, view, missing, filter_matches):
+    for key, file in files:
+        recording = file["recording"]
+        columns = {name: index for index, name in enumerate(recording.names)}
+        keep = None
+        rule = view["sample_filter"]
+        if rule is not None:
+            tag = rule["signal"]
+            if tag not in columns:
+                missing.append(f'{file["name"]}: filter signal {tag}')
+                continue
+            values = recording.values[:, columns[tag]].astype(float)
+            keep = np.isfinite(values) & SAMPLE_COMPARISONS[rule["operator"]](values, rule["threshold"])
+            filter_matches[key] = int(np.count_nonzero(keep))
+            if not filter_matches[key]:
+                continue
+        if view["x"] == "signal":
+            tag = view["x_signal"]
+            if tag not in columns:
+                missing.append(f'{file["name"]}: X signal {tag}')
+                continue
+            # Keep the original row order, including repeated and decreasing X.
+            base_x = recording.values[:, columns[tag]].astype(float)
+        else:
+            base_x = (recording.seconds - recording.seconds[0]) / 60 if view["x"] == "elapsed" else recording.seconds * 1000
+        if keep is not None:
+            base_x = np.where(keep, base_x, np.nan)
+        yield key, file, columns, base_x, keep
+
+
+def selected_values(file, columns, signals, missing):
+    recording = file["recording"]
+
+    def resolve_signal(name):
+        return finite_or_nan(recording.values[:, columns[name]].astype(float))
+
+    for signal, formula in signals:
+        name = signal["name"]
+        try:
+            if formula is None:
+                values = recording.values[:, columns[name]].astype(float)
+            else:
+                values = evaluate_formula(formula, resolve_signal, len(recording.seconds))
+        except KeyError as exc:
+            detail = name if formula is None else f"calculated {name} needs {exc.args[0]}"
+            missing.append(f'{file["name"]}: {detail}')
+            continue
+        yield signal, values
+
+
+def format_utc(seconds):
+    return datetime.fromtimestamp(seconds, timezone.utc).isoformat(timespec="milliseconds")
+
+
+def sample_rows(key, file, seconds, x_signal, base_x, series, eligible):
+    previous = -1
+    # Walk the mask in batches to avoid materializing millions of position pairs.
+    batch = max(1, 65_536 // len(series))
+    for start in range(0, len(eligible), batch):
+        for offset, column in zip(*np.nonzero(eligible[start:start + batch])):
+            sample = start + int(offset)
+            if sample != previous:
+                stamp = format_utc(seconds[sample])
+                elapsed = float((seconds[sample] - seconds[0]) / 60)
+                previous = sample
+            signal, values = series[column]
+            yield (file["name"], key, sample + 1, stamp, elapsed,
+                   x_signal, float(base_x[sample]) if x_signal else None,
+                   signal["name"], "calculated" if "formula" in signal else "recorded", float(values[sample]))
+
+
+def spreadsheet_text(value):
+    if value.startswith(("\t", "\r", "\n")) or value.lstrip().startswith(tuple("=+-@＝＋－＠")):
+        return "'" + value
+    return value
+
+
+def csv_chunks(rows):
+    buffer = io.StringIO(newline="")
+    writer = csv.writer(buffer)
+    writer.writerow(SAMPLE_FIELDS)
+    yield buffer.getvalue().encode("utf-8-sig")
+    buffer.seek(0)
+    buffer.truncate()
+    for row in rows:
+        writer.writerow(spreadsheet_text(value) if i in (0, 5, 7) else value for i, value in enumerate(row))
+        if buffer.tell() >= 64 * 1024:
+            yield buffer.getvalue().encode("utf-8")
+            buffer.seek(0)
+            buffer.truncate()
+    if buffer.tell():
+        yield buffer.getvalue().encode("utf-8")
+
+
 class Session:
     def __init__(self, views):
         self.path = Path(views)
@@ -255,101 +360,91 @@ class Session:
             self.views = updated
         return view
 
-    def data(self, request):
-        traces, missing, filter_matches = [], [], {}
+    def sample_query(self, request):
         if not isinstance(request, dict):
             raise ValueError("Plot settings must be an object.")
         view = validate_view({**request, "name": "Current"})
-        rule = view["sample_filter"]
         ids = request.get("files", [])
         if not isinstance(ids, list) or any(not isinstance(i, str) for i in ids):
             raise ValueError("Invalid recording selection.")
-        statistics = [] if request.get("include_statistics") is True else None
-        plot_signals = [(signal, None) for signal in view["signals"]]
-        plot_signals.extend((signal, compile_formula(signal["formula"])) for signal in view["calculated_signals"])
-        # Retain one slot per sample so filtered rows and recording gaps break lines.
+        signals = [(signal, None) for signal in view["signals"]]
+        signals.extend((signal, compile_formula(signal["formula"])) for signal in view["calculated_signals"])
+        # Snapshot immutable recording references so a slow download never holds the session lock.
         with self.lock:
-            points = sum(len(self.files[k]["recording"].seconds) for k in set(ids) if k in self.files) * len(plot_signals)
-            if points > 5_000_000:
-                raise ValueError("This comparison exceeds 5 million plotted samples. Select fewer signals or recordings; raw data has not been reduced.")
-            for key in dict.fromkeys(ids):
-                if key not in self.files:
-                    raise ValueError("A recording was removed. Refresh the file list.")
-                f = self.files[key]
-                idx = f["style"]
-                r = f["recording"]
-                keep = None
-                if rule is not None:
-                    tag = rule["signal"]
-                    if tag not in r.names:
-                        missing.append(f'{f["name"]}: filter signal {tag}')
-                        continue
-                    values = r.values[:, r.names.index(tag)].astype(float)
-                    keep = np.isfinite(values) & SAMPLE_COMPARISONS[rule["operator"]](values, rule["threshold"])
-                    filter_matches[key] = int(np.count_nonzero(keep))
-                    if not filter_matches[key]:
-                        continue
-                gaps = np.flatnonzero(np.diff(r.seconds) > 5) + 1
-                if view["x"] == "signal":
-                    if view["x_signal"] not in r.names:
-                        missing.append(f'{f["name"]}: X signal {view["x_signal"]}')
-                        continue
-                    # Pair X and Y from the same row in the same recording.
-                    # Never sort X, interpolate, or join samples across heats.
-                    base_x = r.values[:, r.names.index(view["x_signal"])].astype(float)
-                else:
-                    base_x = (r.seconds-r.seconds[0])/60 if view["x"] == "elapsed" else r.seconds*1000
-                if keep is not None:
-                    base_x = np.where(keep, base_x, np.nan)
+            if any(key not in self.files for key in ids):
+                raise ValueError("A recording was removed. Refresh the file list.")
+            files = [(key, self.files[key]) for key in dict.fromkeys(ids)]
+        points = sum(len(file["recording"].seconds) for _, file in files) * len(signals)
+        if points > 5_000_000:
+            raise ValueError("This comparison exceeds 5 million plotted samples. Select fewer signals or recordings; raw data has not been reduced.")
+        return view, files, signals
+
+    def sample_groups(self, query, missing):
+        view, files, signals = query
+        for key, file, columns, base_x, _ in recording_inputs(files, view, missing, {}):
+            series = list(selected_values(file, columns, signals, missing))
+            if not series:
+                continue
+            # Select finite pairs from the original arrays in sample-then-signal order.
+            eligible = np.column_stack([np.isfinite(values) for _, values in series])
+            eligible &= np.isfinite(base_x)[:, None]
+            seconds = file["recording"].seconds
+            yield int(np.count_nonzero(eligible)), sample_rows(key, file, seconds, view["x_signal"], base_x, series, eligible)
+
+    def sample_preview(self, request):
+        missing, rows = [], []
+        total = 0
+        for count, group in self.sample_groups(self.sample_query(request), missing):
+            total += count
+            rows.extend(dict(zip(SAMPLE_FIELDS, row)) for row in islice(group, SAMPLE_PREVIEW_LIMIT - len(rows)))
+        return {"rows": rows, "total": total, "missing": missing}
+
+    def sample_download(self, request):
+        query = self.sample_query(request)
+        return csv_chunks(row for _, group in self.sample_groups(query, []) for row in group)
+
+    def data(self, request):
+        traces, missing, filter_matches = [], [], {}
+        view, files, signals = self.sample_query(request)
+        statistics = [] if request.get("include_statistics") is True else None
+        # Retain one slot per sample so filtered rows and recording gaps break lines.
+        for key, f, columns, base_x, keep in recording_inputs(files, view, missing, filter_matches):
+            idx = f["style"]
+            r = f["recording"]
+            gaps = np.flatnonzero(np.diff(r.seconds) > 5) + 1
+            if statistics is not None:
+                valid_x = np.isfinite(base_x)
+            x = np.insert(base_x, gaps, np.nan)
+            x = [float(v) if np.isfinite(v) else None for v in x]
+            sample_info = None
+            if view["x"] == "signal":
+                sample_times = r.seconds if keep is None else np.where(keep, r.seconds, np.nan)
+                stamps = np.insert(sample_times, gaps, np.nan)
+                sample_info = [[format_utc(t), float((t-r.seconds[0])/60)] if np.isfinite(t) else None for t in stamps]
+
+            for s, values in selected_values(f, columns, signals, missing):
+                name = s["name"]
+                y = np.insert(values, gaps, np.nan)
+                # Plotly uses trace IDs in CSS selectors when traces change.
+                # Tags contain spaces, slashes and punctuation: hash them and
+                # start with a letter so every ID is a valid CSS identifier.
+                trace_key = name if "formula" not in s else "\0" + name
+                trace_id = "t" + hashlib.sha256((key + "\0" + trace_key).encode()).hexdigest()[:24]
+                label = name if "formula" not in s else f"{name} (calculated)"
                 if statistics is not None:
-                    valid_x = np.isfinite(base_x)
-                x = np.insert(base_x, gaps, np.nan)
-                x = [float(v) if np.isfinite(v) else None for v in x]
-                sample_info = None
-                if view["x"] == "signal":
-                    sample_times = r.seconds if keep is None else np.where(keep, r.seconds, np.nan)
-                    stamps = np.insert(sample_times, gaps, np.nan)
-                    sample_info = [[datetime.fromtimestamp(t, timezone.utc).isoformat(timespec="milliseconds"), float((t-r.seconds[0])/60)] if np.isfinite(t) else None for t in stamps]
-                columns = {name: index for index, name in enumerate(r.names)}
-
-                def resolve_signal(name):
-                    samples = r.values[:, columns[name]].astype(float)
-                    return finite_or_nan(samples)
-
-                for s, formula in plot_signals:
-                    name = s["name"]
-                    if formula is None:
-                        if name not in columns:
-                            missing.append(f'{f["name"]}: {name}')
-                            continue
-                        values = r.values[:, columns[name]].astype(float)
-                    else:
-                        try:
-                            values = evaluate_formula(formula, resolve_signal, len(r.seconds))
-                        except KeyError as exc:
-                            missing.append(f'{f["name"]}: calculated {name} needs {exc.args[0]}')
-                            continue
-                    y = np.insert(values, gaps, np.nan)
-                    # Plotly uses trace IDs in CSS selectors when traces change.
-                    # Tags contain spaces, slashes and punctuation: hash them and
-                    # start with a letter so every ID is a valid CSS identifier.
-                    trace_key = name if formula is None else "\0" + name
-                    trace_id = "t" + hashlib.sha256((key + "\0" + trace_key).encode()).hexdigest()[:24]
-                    label = name if formula is None else f"{name} (calculated)"
-                    if statistics is not None:
-                        samples = values[valid_x & np.isfinite(values)]
-                        statistics.append({"recording": f["name"], "signal": label, **summarize_samples(samples)})
-                    trace = {"type": "scatter", "uid": trace_id, "mode": {"lines": "lines", "scatter": "markers", "both": "lines+markers"}[view["chart"]], "name": f'{f["name"]} · {label}',
-                        "x": x, "y": [float(v) if np.isfinite(v) and x[i] is not None else None for i, v in enumerate(y)],
-                        "yaxis": Y_AXIS_IDS[s["axis"]], "connectgaps": False,
-                        "line": {"color": s["color"], "width": view["width"], "shape": view["lines"], "dash": ["solid", "dash", "dot", "dashdot", "longdash", "longdashdot"][idx % 6]},
-                        "marker": {"color": s["color"], "size": 3, "opacity": 0.7,
-                                   "symbol": ["circle", "square", "diamond", "triangle-up", "cross", "x"][idx % 6]},
-                        "hovertemplate": "%{x}<br>%{y:.5g}<extra>%{fullData.name}</extra>"}
-                    if sample_info is not None:
-                        trace["customdata"] = sample_info
-                        trace["hovertemplate"] = "X: %{x:.7g}<br>Y: %{y:.7g}<br>Recorded time: %{customdata[0]}<br>Elapsed: %{customdata[1]:.5g} min<extra>%{fullData.name}</extra>"
-                    traces.append(trace)
+                    samples = values[valid_x & np.isfinite(values)]
+                    statistics.append({"recording": f["name"], "signal": label, **summarize_samples(samples)})
+                trace = {"type": "scatter", "uid": trace_id, "mode": {"lines": "lines", "scatter": "markers", "both": "lines+markers"}[view["chart"]], "name": f'{f["name"]} · {label}',
+                    "x": x, "y": [float(v) if np.isfinite(v) and x[i] is not None else None for i, v in enumerate(y)],
+                    "yaxis": Y_AXIS_IDS[s["axis"]], "connectgaps": False,
+                    "line": {"color": s["color"], "width": view["width"], "shape": view["lines"], "dash": ["solid", "dash", "dot", "dashdot", "longdash", "longdashdot"][idx % 6]},
+                    "marker": {"color": s["color"], "size": 3, "opacity": 0.7,
+                               "symbol": ["circle", "square", "diamond", "triangle-up", "cross", "x"][idx % 6]},
+                    "hovertemplate": "%{x}<br>%{y:.5g}<extra>%{fullData.name}</extra>"}
+                if sample_info is not None:
+                    trace["customdata"] = sample_info
+                    trace["hovertemplate"] = "X: %{x:.7g}<br>Y: %{y:.7g}<br>Recorded time: %{customdata[0]}<br>Elapsed: %{customdata[1]:.5g} min<extra>%{fullData.name}</extra>"
+                traces.append(trace)
         result = {"traces": traces, "missing": missing, "filter_matches": filter_matches}
         if statistics is not None:
             result["statistics"] = statistics
@@ -372,9 +467,25 @@ def make_server(session, port=0):
             self.send_header("Content-Length", str(len(body)))
             self.send_header("Cache-Control", "no-store")
             self.send_header("X-Content-Type-Options", "nosniff")
-            self.send_header("Referrer-Policy", "no-referrer")
+            # Same-origin form posts retain their Origin while off-site requests receive no referrer.
+            self.send_header("Referrer-Policy", "same-origin" if kind == "text/html" else "no-referrer")
             self.end_headers()
             self.wfile.write(body)
+
+        def send_samples(self, chunks):
+            self.send_response(200)
+            self.send_header("Content-Type", "text/csv; charset=utf-8")
+            self.send_header("Content-Disposition", 'attachment; filename="EAF-samples.csv"')
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.send_header("Referrer-Policy", "no-referrer")
+            self.end_headers()
+            try:
+                for chunk in chunks:
+                    self.wfile.write(chunk)
+            except OSError:
+                # The browser may cancel a download after the response has begun.
+                pass
 
         def handle_request(self):
             url = urlparse(self.path)
@@ -403,7 +514,9 @@ def make_server(session, port=0):
                         self.send({"error": "Not found"}, 404)
                     return
                 size = int(self.headers.get("Content-Length", "0"))
-                limit = MAX_FILE if route == "upload" else 2 * 1024 * 1024
+                limit = MAX_FILE if route == "upload" else MAX_SETTINGS
+                if route == "samples.csv":
+                    limit = 3 * MAX_SETTINGS + len("selection=")
                 if not 0 < size <= limit:
                     raise ValueError("Request is empty or too large (RPH limit: 128 MB).")
                 raw = self.rfile.read(size)
@@ -412,9 +525,18 @@ def make_server(session, port=0):
                 if route == "upload":
                     self.send(session.add(parse_qs(url.query).get("name", [""])[0], raw))
                     return
+                if route == "samples.csv":
+                    fields = parse_qs(raw.decode(), strict_parsing=True, max_num_fields=1)
+                    selection = fields["selection"][0]
+                    if len(selection.encode()) > MAX_SETTINGS:
+                        raise ValueError("Sample selection is too large.")
+                    self.send_samples(session.sample_download(json.loads(selection)))
+                    return
                 data = json.loads(raw)
                 if route == "plot":
                     self.send(session.data(data))
+                elif route == "sample-preview":
+                    self.send(session.sample_preview(data))
                 elif route == "save":
                     self.send(session.save(data))
                 elif route == "remove":
