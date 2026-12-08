@@ -16,7 +16,7 @@ The viewer opens supported binary RPH recordings, plots elapsed or UTC time tren
 | EAF-02 | Calculated variables | Implemented in source | Define, plot and save named arithmetic formulas as Y signals. Source inputs, X and sample filter selections use recorded tags. |
 | EAF-03 | Signal statistics | Implemented in source | Compare sample count, minimum, maximum, mean, population standard deviation and final valid value per recording and plotted signal. |
 | EAF-04 | Manual axis configuration | Implemented in source | Set exact bounds and tick spacing for X, Y left and Y right. Saved views retain the settings. |
-| EAF-05 | Up to four Y axes | Partial | Two independently assigned Y scales ship. Add assignments and readable scales for up to four. |
+| EAF-05 | Up to four Y axes | Implemented in source | Assign recorded or calculated signals to two inner and two outer scales, with saved bounds and cursor coordinates. |
 | EAF-06 | Data tables and CSV export | Open | Add a recorded-sample table and export selected recording data as CSV. Existing exports are chart PNG and view configuration JSON. |
 | EAF-07 | Custom signal labels and units | Open | Add display aliases and explicit engineering units with original tag identity preserved. Units and conversions need a confirmed source. |
 

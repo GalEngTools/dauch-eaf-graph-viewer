@@ -18,6 +18,11 @@ assert(Object.isFrozen(pins.pins[0]));pins.remove(4);assert.equal(pins.add({x:10
 assert.equal(pins.pins.length,10);pins.setContext('heat A / axes A');assert.equal(pins.pins.length,10);
 pins.setContext('heat B / axes A');assert.equal(pins.pins.length,0);assert.equal(pins.active,null);
 assert.equal(pins.add({x:NaN,left:1}),null);assert.equal(pins.add({x:1,left:null,right:null}),null);
+const outerPin=pins.add({x:12,left:null,right:null,left2:42,right2:150,type:'linear',anchor:'left2'});
+assert.equal(outerPin.left2,42);
+assert.equal(outerPin.right2,150);
+assert(Object.isFrozen(outerPin));
+pins.clear();
 let pending=new Map(),next=0,added=[];
 const click=new ClickTracker((p,c)=>added.push([p,c]),360,fn=>{pending.set(++next,fn);return next;},id=>pending.delete(id));
 const event=(x,y,detail=1,button=0)=>({clientX:x,clientY:y,detail,button});

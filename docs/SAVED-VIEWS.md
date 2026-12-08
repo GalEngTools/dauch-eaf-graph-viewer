@@ -14,7 +14,7 @@ The on-disk `views.json` root is a JSON list of view objects. Each object has th
 | x | elapsed, clock or signal | elapsed |
 | x_signal | Recorded tag string, 1–255 characters and not blank, required when x is signal | Empty string for time modes |
 | lines | linear or hv (step) | linear |
-| axes | Object keyed by x, left or right with optional bounds and tick spacing | Empty object |
+| axes | Object keyed by x, left, right, left2 or right2 with optional bounds and tick spacing | Empty object |
 | sample_filter | null or an object with recorded tag `signal`, comparison `operator` (`lt`, `le`, `gt` or `ge`), and finite numeric `threshold` | null |
 | calculated_signals | Up to 32 objects with unique names, a formula, axis and color | Empty list |
 
@@ -24,7 +24,7 @@ Calculated signal names are trimmed and can be up to 100 characters. Formulas ca
 
 v1.1.0 ignores sample filters and plots all samples. Saving any view in v1.1.0 can remove filter rules from the shared settings file. Back up the settings first and use a separate settings folder when testing rollback.
 
-Each signal object requires a string `name` of 1–255 characters. Optional `axis` is `left` or `right` (default left). Optional `color` is a seven-character hexadecimal color such as `#c8102e` (that value is the default). Unknown fields are not retained by validation.
+Each signal object requires a string `name` of 1–255 characters. Optional `axis` is `left`, `right`, `left2` or `right2` (default left). Older builds reject views using an outer scale. Back up the settings before rolling back. Optional `color` is a seven-character hexadecimal color such as `#c8102e` (that value is the default). Unknown fields are not retained by validation.
 
 v1.1.0 reads older time-based views. v1.0.x rejects views with `x: "signal"`; preserve a pre-upgrade backup for rollback. Missing X tags remain selected and are reported per recording, never substituted.
 

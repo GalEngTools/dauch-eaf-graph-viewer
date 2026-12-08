@@ -1,5 +1,11 @@
 # Validation and bug hunt — 2026-11-13
 
+## EAF-05 four Y axes — 2026-12-08
+
+- Twenty-one Python tests passed. Two private-recording tests skipped. The source regression covered four trace assignments, generated values, older defaults and saved outer bounds. The JavaScript cursor suite included outer-only pin capture.
+- In the freshly extracted Windows package, the browser displayed four separated scales, applied exact outer bounds and tick spacing, restored all four assignments from a saved view, and preserved applied bounds when an unfinished outer-axis edit was hidden. Cursor pins retained the outer values through zoom and worked with only the outer right scale populated.
+- The package and browser checks used generated recordings. The published Windows release remains v1.1.0.
+
 ## EAF-04 manual axis configuration — 2026-12-08
 
 - Twenty Python tests passed. Two private-recording tests skipped. New tests cover validation, legacy defaults, saved-view round trips, UTC units and unchanged plot data and statistics. The JavaScript cursor suite and inline syntax passed.

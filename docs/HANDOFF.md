@@ -57,6 +57,10 @@ EAF-02 adds named arithmetic formulas as Y traces. Saved views retain their form
 
 EAF-03 adds per-recording and per-signal summaries for time and X–Y plots, including calculated signals. The statistics follow the sample filter and use the chart's finite pairs before zoom. See the [operator guide](USER_GUIDE.md#view-signal-statistics).
 
+## Four Y axes in source — 2026-12-08
+
+Signals can use two inner and two outer Y scales. Older two-axis settings retain their meaning. The axis editor shows outer settings after a signal is assigned, and the pin readout includes outer coordinates.
+
 ## Manual axis configuration in source — 2026-12-08
 
 EAF-04 adds saved bounds and tick spacing for X and both Y scales. Review the [operator steps](USER_GUIDE.md#set-manual-axis-bounds-and-tick-spacing) for UTC units and reset behavior.
