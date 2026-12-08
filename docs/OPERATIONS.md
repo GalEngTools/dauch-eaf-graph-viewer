@@ -40,3 +40,9 @@ Older versions may not understand newer view fields. Preserve the new settings b
 Record the app release/tag, Windows and browser versions, exact error text, selected signals/axes, comparison mode, and whether the problem happens with one file or only an overlay. Include a view JSON when appropriate; it contains configuration, not the recording samples. Keep RPH files and screenshots with real values in an approved private location.
 
 The service does not maintain a persistent activity log. For startup diagnostics, a maintainer can run the bundled `engine\EAFGraphEngine.exe --no-browser --views <test-folder>` from a terminal. Keep its local session URL private while the process is running. Closing the terminal-launched engine is the maintainer's responsibility; the normal Windows launcher manages its own engine automatically.
+
+## Newer RPH fails to open
+
+First note the exact viewer release and error text. Record the producer version if available. Try one previously accepted recording in the same extracted viewer to distinguish an input-specific failure from a launcher or engine problem. Keep the rejected file unchanged in an approved private location.
+
+The viewer validates the binary layout before plotting. If only the newer file fails, use the error and a privately available sample to compare its header, counts, row widths, timestamp layout and footer with the [implemented format](ARCHITECTURE.md#observed-rph-layout). Confirm the format against an independent export or vendor reference before broadening the reader. The [published v1.1.0 Windows ZIP](https://github.com/TheIlluminate92/dauch-eaf-graph-viewer/releases/tag/v1.1.0) is the verified build for this comparison.

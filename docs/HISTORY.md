@@ -39,3 +39,9 @@ Potential extensions such as persisted annotations, including pins in image expo
 Sergio clarified that choosing X versus Y means one recorded variable on the horizontal axis and another on the vertical axis. Added a single X tag selector, Y checkboxes with left/right scales, default Scatter on entering X–Y, sample-paired traces and timestamps, variable-aware cursor/pin labels, and saved/exported X selections. Time-based starter views remain available.
 
 The bug hunt covered same-row pairing, nonmonotonic/duplicate X, missing/nonfinite values, gaps, file isolation, persistence, zoom/pins, stale errors and rapid display changes. The clean Windows build passed source, browser, all-644-axis packaged-engine checks and an automated native drop check with five real recordings plus one derived variant. Updated the packaged program guides and included the historian's project/Python/distribution notice collection. See VALIDATION for scope and limits. The user-authorized public GitHub release is a new immutable version; prior releases remain intact.
+
+## AMI Reporter comparison and follow-up
+
+A later project discussion compared the viewer with an AMI Reporter archive described as a compiled Windows program, a DLL and a manual. The comparison identified overlapping RPH trend and X–Y plotting workflows and reusable configurations. It proposed adding several analysis and reporting capabilities. The archive and screenshots were unavailable for independent review, so the product comparison is based on the discussion summary.
+
+The discussion also reported one RPH open error after a change to the software that generates the files and asked where to get the first automated Windows build. The exact error and recording were unavailable for this review. See the [release and compatibility evidence](VALIDATION.md#release-and-compatibility-review--2026-12-08) for the verified download and current limits.
