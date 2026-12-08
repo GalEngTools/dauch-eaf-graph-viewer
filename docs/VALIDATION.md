@@ -1,5 +1,10 @@
 # Validation and bug hunt — 2026-11-13
 
+## EAF-09 event alignment — 2026-12-08
+
+- Thirty-one Python tests and the Node cursor suite passed. Two private-recording tests skipped. Generated recordings covered first rising and falling crossings, missing tags, invalid crossings through gaps and nonfinite samples, filtering, exports and saved-rule reload.
+- Edge against the extracted Windows package verified two aligned recordings with different event times, original UTC and sample values, aligned preview, saved-rule restoration, clearing the rule and switching to UTC.
+
 ## EAF-08 synchronized charts — 2026-12-08
 
 - Thirty Python tests and the Node cursor suite passed. Two private-recording tests skipped. The new source check covers the default for older views, save/reload, invalid options and unchanged plot data.

@@ -45,6 +45,12 @@ main:has(#samplePanel[open]) #graphCard{min-height:360px}
 #sampleWarnings{max-height:6em;overflow:auto;white-space:pre-wrap}
 main:has(#graphCard.stacked){overflow-y:auto}
 #graphCard.stacked{min-height:var(--stack-height)}
+#alignmentControls{margin-top:8px}
+#alignmentForm{margin-top:6px}
+#alignmentSignal{max-width:240px}
+#alignmentThreshold{width:8em}
+main:has(#alignmentControls[open]:not([hidden])){overflow-y:auto}
+main:has(#alignmentControls[open]:not([hidden])) #graphCard:not(.stacked){min-height:360px}
 </style></head><body>
 <header><strong>DAUCH</strong><span>EAF Graph Viewer</span><span class="small" style="margin-left:auto">Local files · SmartArc review</span></header>
 <div class="shell"><aside>
@@ -92,6 +98,14 @@ main:has(#graphCard.stacked){overflow-y:auto}
 <label id="andFilterUpperLabel" hidden>Maximum <input id="andFilterUpper" type="number" step="any" disabled></label>
 </div>
 <button type="submit">Apply filter</button><button id="clearFilter" type="button" disabled>Clear filter</button>
+</form></details>
+<details id="alignmentControls">
+<summary id="alignmentSummary">Heat alignment</summary>
+<form id="alignmentForm" class="row">
+<label>Event signal <select id="alignmentSignal" required></select></label>
+<label>Crossing <select id="alignmentDirection"><option value="rising">Rising</option><option value="falling">Falling</option></select></label>
+<label>Event threshold <input id="alignmentThreshold" type="number" step="any" required></label>
+<button type="submit">Align to event</button><button id="clearAlignment" type="button" disabled>Use file start</button>
 </form></details>
 <details id="axisControls">
 <summary id="axisSummary">Axis settings</summary>
@@ -142,7 +156,7 @@ main:has(#graphCard.stacked){overflow-y:auto}
 // Session state stays separate from reusable views: a saved view never binds to a heat.
 const $=id=>document.getElementById(id), colors=['#c8102e','#2266bb','#18835c','#9c50ac','#c07413','#52616f'];
 let state={files:[],views:[],presets:[]}, selected=[], hidden=new Set(), current=null, generation=0, uploadBusy=false, activeName='', description='', xSignal='', sampleFilter=null;
-let editingCalculation=null, calculationRevision=0;
+let editingCalculation=null, calculationRevision=0, alignment=null;
 let axisSettings={},axisXContext='',axisRevision=0;
 const yAxes=Object.entries(EafCursor.Y_AXES);
 const axisNames={x:'X',...Object.fromEntries(yAxes.map(([key,axis])=>[key,axis.label]))};
@@ -157,7 +171,7 @@ function settings(){
  return {name:$('viewname').value.trim()||activeName||'My view',signals,calculated_signals,
   mode:$('mode').value,x:$('x').value,x_signal:$('x').value==='signal'?xSignal:'',
   lines:$('lines').value,width:Number($('width').value),chart:$('chart').value,chart_layout:$('chartLayout').value,
-  sample_filter:sampleFilter,axes:axisSettings};
+  sample_filter:sampleFilter,alignment,axes:axisSettings};
 }
 function viewFiles(view){
  return state.files.filter(f=>view.mode==='overlay'?!hidden.has(f.id):f.id===current);
@@ -176,6 +190,7 @@ function renderFiles(){
 function renderSignals(){
  const all=[...new Set(state.files.flatMap(f=>f.signals))].sort((a,b)=>a.localeCompare(b));$('signalTitle').textContent=`All signals (${all.length})`;$('signalList').replaceChildren();const q=$('search').value.toLowerCase();
  fillSignalChoices('xSignal', all, xSignal);
+ fillSignalChoices('alignmentSignal', all, $('alignmentSignal').value||alignment?.signal||'');
  renderFilterSignals(all);
  all.filter(n=>n.toLowerCase().includes(q)).forEach(name=>{const row=el('div',undefined,'signal-choice'),label=el('label'),cb=el('input'),xb=el('button','X','x-choice'+($('x').value==='signal'&&xSignal===name?' active':''));cb.type='checkbox';cb.setAttribute('aria-label','Plot '+name+' on Y');cb.checked=selected.some(s=>!s.formula&&s.name===name);cb.onchange=()=>{if(cb.checked)selected.push({name,axis:'left',color:colors[selected.length%colors.length]});else selected=selected.filter(s=>s.formula||s.name!==name);renderSignals();plot();};xb.setAttribute('aria-label','Use '+name+' on X');xb.title='Use '+name+' on X';xb.onclick=()=>setXSignal(name);label.append(cb,document.createTextNode(' '+name));row.append(label,xb);$('signalList').append(row);});
  $('selected').replaceChildren();
@@ -341,6 +356,15 @@ function filterDescription(rule){
   ? signal+' between '+rule.threshold+' and '+rule.upper
   : signal+' '+comparisonLabels[rule.operator]+' '+rule.threshold;
 }
+function setAlignment(rule){
+ alignment=rule;
+ $('alignmentSignal').value=rule?.signal??'';
+ $('alignmentDirection').value=rule?.direction??'rising';
+ $('alignmentThreshold').value=rule?.threshold??'';
+ $('alignmentSummary').textContent=rule?'Heat alignment · '+rule.signal+' '+rule.direction+' '+rule.threshold:'Heat alignment';
+ $('clearAlignment').disabled=!rule;
+ if(rule)$('alignmentControls').open=true;
+}
 function recordingCaption(files, rule, matches){
  const descriptions=files.map(file=>{
   const details=file.name+': '+file.rows.toLocaleString()+' samples · '+file.minutes.toFixed(1)+' min · '+file.gaps+' recording gaps'+(file.nonfinite?' · '+file.nonfinite+' missing values':'');
@@ -378,7 +402,7 @@ async function refreshSamplePreview(view=settings(),files=viewFiles(view)){
   files:files.map(f=>f.id),
   signals:view.signals.map(({name})=>({name})),
   calculated_signals:view.calculated_signals.map(({name,formula})=>({name,formula})),
-  x:view.x,x_signal:view.x_signal,sample_filter:view.sample_filter
+  x:view.x,x_signal:view.x_signal,sample_filter:view.sample_filter,alignment:view.alignment
  };
  const key=JSON.stringify(selection);
  if(key===sampleKey)return;
@@ -393,16 +417,17 @@ async function refreshSamplePreview(view=settings(),files=viewFiles(view)){
  try{
   const {rows,total,missing}=await api('sample-preview',selection);
   if(revision!==sampleRevision||!$('samplePanel').open)return;
-  const xy=view.x==='signal';
-  $('sampleX').hidden=!xy;
-  $('sampleX').textContent='X · '+view.x_signal;
+  const aligned=view.x==='elapsed'&&view.alignment;
+  const showX=view.x==='signal'||!!aligned;
+  $('sampleX').hidden=!showX;
+  $('sampleX').textContent=aligned?'Aligned time (min)':'X · '+view.x_signal;
   const body=document.createDocumentFragment();
   for(const row of rows){
    const tr=el('tr');
    const recording=el('td',row.recording);
    recording.title='Recording ID: '+row.recording_id;
    const x=el('td',String(row.x_value??''));
-   x.hidden=!xy;
+   x.hidden=!showX;
    tr.append(recording,el('td',String(row.sample)),el('td',row.utc),
     el('td',String(row.elapsed_minutes)),x,
     el('td',row.signal+(row.kind==='calculated'?' (calculated)':'')),el('td',String(row.value)));
@@ -428,7 +453,8 @@ async function refreshSamplePreview(view=settings(),files=viewFiles(view)){
  }
 }
 function activeXContext(){
- return JSON.stringify([$('x').value,$('x').value==='signal'?xSignal:'']);
+ const mode=$('x').value;
+ return JSON.stringify([mode,mode==='signal'?xSignal:mode==='elapsed'?alignment:null]);
 }
 function loadAxisSettings(axes){
  axisSettings=axes;
@@ -498,9 +524,9 @@ function axisLayout(settings,clock=false){
  }
  return layout;
 }
-function updatePlotControls(){const scatter=$('chart').value==='scatter';$('width').disabled=scatter;$('lines').disabled=scatter;$('xyControls').hidden=$('x').value!=='signal';}
+function updatePlotControls(){const scatter=$('chart').value==='scatter';$('width').disabled=scatter;$('lines').disabled=scatter;$('xyControls').hidden=$('x').value!=='signal';$('alignmentControls').hidden=$('x').value!=='elapsed';}
 function setXSignal(name){activeName='';description='';$('saved').value='';renderPresets();const entering=$('x').value!=='signal';xSignal=name;$('x').value='signal';if(entering)$('chart').value='scatter';selected=selected.filter(s=>s.formula||s.name!==name);resetXAxisSettings();updatePlotControls();renderSignals();plot();}
-function apply(v){selected=[...v.signals,...(v.calculated_signals??[])].map(s=>({...s}));showCalculationEditor(null);xSignal=v.x_signal||'';setSampleFilter(v.sample_filter??null);activeName=v.name;description=v.description||'Your saved signal selection and display settings.';$('viewname').value=v.name;['mode','x','lines'].forEach(id=>$(id).value=v[id]);loadAxisSettings(v.axes??{});if(Object.keys(axisSettings).length)axisRevision++;$('width').value=String(v.width??1);$('chart').value=v.chart||'lines';$('chartLayout').value=v.chart_layout??'single';const savedIndex=state.views.findIndex(t=>t.name===v.name);$('saved').value=savedIndex<0?'':String(savedIndex);updatePlotControls();renderPresets();renderFiles();renderSignals();plot();}
+function apply(v){selected=[...v.signals,...(v.calculated_signals??[])].map(s=>({...s}));showCalculationEditor(null);xSignal=v.x_signal||'';setSampleFilter(v.sample_filter??null);setAlignment(v.alignment??null);activeName=v.name;description=v.description||'Your saved signal selection and display settings.';$('viewname').value=v.name;['mode','x','lines'].forEach(id=>$(id).value=v[id]);loadAxisSettings(v.axes??{});if(Object.keys(axisSettings).length)axisRevision++;$('width').value=String(v.width??1);$('chart').value=v.chart||'lines';$('chartLayout').value=v.chart_layout??'single';const savedIndex=state.views.findIndex(t=>t.name===v.name);$('saved').value=savedIndex<0?'':String(savedIndex);updatePlotControls();renderPresets();renderFiles();renderSignals();plot();}
 // Render updates in order, using a snapshot of the requested view. An old
 // response cannot overwrite newer selections, and failed updates hide stale data.
 let renderQueue=Promise.resolve(),plotBusy=false,revealStatistics=false;
@@ -525,8 +551,9 @@ async function plot(){
   $('axis-'+key+'-row').hidden=unused;
   for(const field of axisFields)$('axis-'+key+'-'+field).disabled=unused;
  }
- const context=JSON.stringify([files.map(f=>f.id),ySignals.map(s=>[s.name,s.axis,s.formula]).sort((a,b)=>a[0].localeCompare(b[0])),view.x,view.x_signal,view.sample_filter,view.chart_layout]);
- const xy=view.x==='signal',xTitle=xy?'X · '+(view.x_signal||'choose a signal'):view.x==='clock'?'Recorded time (UTC)':'Minutes from file start';
+ const aligned=view.x==='elapsed'?view.alignment:null;
+ const context=JSON.stringify([files.map(f=>f.id),ySignals.map(s=>[s.name,s.axis,s.formula]).sort((a,b)=>a[0].localeCompare(b[0])),view.x,view.x_signal,view.sample_filter,view.chart_layout,aligned]);
+ const xy=view.x==='signal',xTitle=xy?'X · '+(view.x_signal||'choose a signal'):view.x==='clock'?'Recorded time (UTC)':aligned?'Minutes from alignment event':'Minutes from file start';
  const yTitle=side=>{
   const signals=ySignals.filter(s=>s.axis===side);
   const label=axisNames[side];
@@ -535,7 +562,7 @@ async function plot(){
  };
  const ySummary=ySignals.slice(0,6).map(signalLabel).join(', ')+(ySignals.length>6?' + '+(ySignals.length-6)+' more':'');
  $('heading').textContent=xy?'X–Y · '+(view.x_signal||'Choose X and Y signals'):activeName||'Custom signal view';$('description').textContent=xy?'X: '+(view.x_signal||'not selected')+' · Y: '+(ySummary||'check a signal in the sidebar')+'. Values are paired within each recording at the same sample.':description||'Select signals on the left and save a view to reuse this setup.';
- $('chartHelp').textContent='Click to pin (up to 10) · wheel to zoom · drag to zoom · double-click to reset. Crosshair = cursor coordinates; tooltips = recorded samples. '+(xy?'Lines follow recording order; X is not sorted. Gaps stay broken.':view.x==='elapsed'?'Overlays align at each file’s first sample.':'Recorded timestamps are UTC.');
+ $('chartHelp').textContent='Click to pin (up to 10) · wheel to zoom · drag to zoom · double-click to reset. Crosshair = cursor coordinates; tooltips = recorded samples. '+(xy?'Lines follow recording order; X is not sorted. Gaps stay broken.':aligned?'Zero marks the first qualifying crossing in each recording.':view.x==='elapsed'?'Overlays align at each file’s first sample.':'Recorded timestamps are UTC.');
  $('caption').textContent=recordingCaption(files,view.sample_filter);
  message('Updating graph…');
  try{
@@ -593,7 +620,7 @@ async function plot(){
    if(revision!==generation)return;
    if(stacked)$('chartHelp').textContent='Zoom or pan any panel to move the shared X axis. Click a panel to pin its Y coordinate. Tooltips show recorded samples.';
    else if(view.chart_layout==='stacked')$('chartHelp').textContent='Assign signals to different Y axes to show multiple panels. Existing pin and zoom controls are available.';
-   plotBusy=false;$('plot').style.visibility='visible';cursorController.ready(context,{kind:view.x,label:view.x_signal});
+   plotBusy=false;$('plot').style.visibility='visible';cursorController.ready(context,{kind:aligned?'aligned':view.x,label:view.x_signal});
    $('caption').textContent=recordingCaption(files,view.sample_filter,result.filter_matches);
    if(includeStatistics){
     const rows=result.statistics??[];
@@ -628,6 +655,19 @@ $('search').oninput=renderSignals;$('clear').onclick=()=>{selected=[];showCalcul
 $('x').onchange=()=>{if($('x').value==='signal'){$('chart').value='scatter';setXSignal(xSignal||selected.find(s=>!s.formula)?.name||'');}else{resetXAxisSettings();updatePlotControls();renderSignals();plot();}};$('xSignal').onchange=()=>setXSignal($('xSignal').value);
 $('chart').onchange=()=>{updatePlotControls();plot();};
 $('chartLayout').onchange=()=>plot();
+$('alignmentForm').onsubmit=event=>{
+ event.preventDefault();
+ const signal=$('alignmentSignal').value,threshold=$('alignmentThreshold').valueAsNumber;
+ if(!signal||!Number.isFinite(threshold))return;
+ setAlignment({signal,direction:$('alignmentDirection').value,threshold});
+ resetXAxisSettings();
+ plot();
+};
+$('clearAlignment').onclick=()=>{
+ setAlignment(null);
+ resetXAxisSettings();
+ plot();
+};
 $('axisForm').onsubmit=event=>{
  event.preventDefault();
  try{

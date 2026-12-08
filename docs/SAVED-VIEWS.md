@@ -15,6 +15,7 @@ The on-disk `views.json` root is a JSON list of view objects. Each object has th
 | x | elapsed, clock or signal | elapsed |
 | x_signal | Recorded tag string, 1–255 characters and not blank, required when x is signal | Empty string for time modes |
 | lines | linear or hv (step) | linear |
+| alignment | null or an object with a recorded `signal`, `direction` of rising or falling, and finite `threshold`. Applies to elapsed-time plots. | null |
 | axes | Object keyed by x, left, right, left2 or right2 with optional bounds and tick spacing | Empty object |
 | sample_filter | null or a condition with recorded `signal` or `source: "elapsed"`, an `operator` and finite `threshold`. The `between` operator adds inclusive `upper`; optional `and` holds a second condition. | null |
 | calculated_signals | Up to 32 objects with unique names, a formula, axis and color | Empty list |

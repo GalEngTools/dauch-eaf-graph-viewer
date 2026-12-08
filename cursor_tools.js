@@ -21,7 +21,7 @@
  function axisFraction(axis,value){const a=numeric(axis,axis.range[0]),b=numeric(axis,axis.range[1]);return b===a?NaN:(value-a)/(b-a);}
  function number(value){return Number.isFinite(value)?Number(value.toPrecision(7)).toLocaleString('en-US',{maximumFractionDigits:8}):'—';}
  function time(value,type){return type==='date'?new Date(value).toISOString().replace('T',' ').replace('Z',' UTC'):number(value)+(type==='signal'?'':' min');}
- function xLabel(point){return point.type==='signal'?'X ('+point.xLabel+')':'Time';}
+ function xLabel(point){return point.type==='signal'?'X ('+point.xLabel+')':point.type==='aligned'?'Aligned time':'Time';}
  class PinStore{
   constructor(){this.pins=[];this.active=null;this.context=null;}
   setContext(context){const changed=this.context!==null&&this.context!==context;this.context=context;if(changed)this.clear();return changed;}
@@ -82,7 +82,7 @@
    }
    const anchor=axes.find(([key])=>Number.isFinite(values[key]))?.[0];
    if(!anchor)return null;
-   return {x:axisValue(g.l.xaxis,fx),...values,type:axisInfo.kind==='signal'?'signal':g.l.xaxis.type,xLabel:axisInfo.label,anchor};
+   return {x:axisValue(g.l.xaxis,fx),...values,type:['signal','aligned'].includes(axisInfo.kind)?axisInfo.kind:g.l.xaxis.type,xLabel:axisInfo.label,anchor};
   }
   function yPixel(g,point,key){const panel=g.y[key];return panel&&Number.isFinite(point[key])?panel.top+(1-axisFraction(panel.scale,point[key]))*panel.height:NaN;}
   function yReadout(point){

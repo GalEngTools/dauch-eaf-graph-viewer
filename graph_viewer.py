@@ -101,6 +101,33 @@ def validate_sample_filter(rule):
     return condition
 
 
+def validate_alignment(rule):
+    if rule is None:
+        return None
+    if not isinstance(rule, dict):
+        raise ValueError("Invalid heat alignment.")
+    signal, direction, threshold = (rule.get(field) for field in ("signal", "direction", "threshold"))
+    if not isinstance(signal, str) or not 1 <= len(signal) <= 255 or not signal.strip():
+        raise ValueError("Choose a recorded signal for heat alignment.")
+    if direction not in ("rising", "falling") or not is_finite_number(threshold):
+        raise ValueError("Choose a crossing direction and enter a finite alignment threshold.")
+    return {"signal": signal, "direction": direction, "threshold": float(threshold)}
+
+
+def alignment_origin(recording, column, rule):
+    values = recording.values[:, column].astype(float)
+    previous, current = values[:-1], values[1:]
+    threshold = rule["threshold"]
+    if rule["direction"] == "rising":
+        crossed = (previous < threshold) & (current >= threshold)
+    else:
+        crossed = (previous > threshold) & (current <= threshold)
+    crossed &= np.isfinite(previous) & np.isfinite(current) & (np.diff(recording.seconds) <= 5)
+    if crossed.any():
+        return recording.seconds[int(crossed.argmax()) + 1]
+    return None
+
+
 def filter_mask(rule, recording, columns):
     if rule.get("source") == "elapsed":
         values = (recording.seconds - recording.seconds[0]) / 60
@@ -217,6 +244,7 @@ def validate_view(view):
             "x": x_mode, "x_signal": x_signal,
             "axes": validate_axes(view.get("axes", {}), x_mode),
             "sample_filter": validate_sample_filter(view.get("sample_filter")),
+            "alignment": validate_alignment(view.get("alignment")),
             "lines": "hv" if view.get("lines") == "hv" else "linear"}
 
 
@@ -271,8 +299,20 @@ def recording_inputs(files, view, missing, filter_matches):
                 continue
             # Keep the original row order, including repeated and decreasing X.
             base_x = recording.values[:, columns[tag]].astype(float)
+        elif view["x"] == "elapsed":
+            origin = recording.seconds[0]
+            if alignment := view["alignment"]:
+                tag = alignment["signal"]
+                if tag not in columns:
+                    missing.append(f'{file["name"]}: alignment signal {tag} is unavailable')
+                    continue
+                origin = alignment_origin(recording, columns[tag], alignment)
+                if origin is None:
+                    missing.append(f'{file["name"]}: no {alignment["direction"]} alignment crossing for {tag}')
+                    continue
+            base_x = (recording.seconds - origin) / 60
         else:
-            base_x = (recording.seconds - recording.seconds[0]) / 60 if view["x"] == "elapsed" else recording.seconds * 1000
+            base_x = recording.seconds * 1000
         if keep is not None:
             base_x = np.where(keep, base_x, np.nan)
         yield key, file, columns, base_x, keep
@@ -302,7 +342,7 @@ def format_utc(seconds):
     return datetime.fromtimestamp(seconds, timezone.utc).isoformat(timespec="milliseconds")
 
 
-def sample_rows(key, file, seconds, x_signal, base_x, series, eligible):
+def sample_rows(key, file, seconds, x_signal, include_x, base_x, series, eligible):
     previous = -1
     # Walk the mask in batches to avoid materializing millions of position pairs.
     batch = max(1, 65_536 // len(series))
@@ -315,7 +355,7 @@ def sample_rows(key, file, seconds, x_signal, base_x, series, eligible):
                 previous = sample
             signal, values = series[column]
             yield (file["name"], key, sample + 1, stamp, elapsed,
-                   x_signal, float(base_x[sample]) if x_signal else None,
+                   x_signal, float(base_x[sample]) if include_x else None,
                    signal["name"], "calculated" if "formula" in signal else "recorded", float(values[sample]))
 
 
@@ -432,6 +472,7 @@ class Session:
 
     def sample_groups(self, query, missing):
         view, files, signals = query
+        include_x = bool(view["x_signal"]) or (view["x"] == "elapsed" and view["alignment"] is not None)
         for key, file, columns, base_x, _ in recording_inputs(files, view, missing, {}):
             series = list(selected_values(file, columns, signals, missing))
             if not series:
@@ -440,7 +481,8 @@ class Session:
             eligible = np.column_stack([np.isfinite(values) for _, values in series])
             eligible &= np.isfinite(base_x)[:, None]
             seconds = file["recording"].seconds
-            yield int(np.count_nonzero(eligible)), sample_rows(key, file, seconds, view["x_signal"], base_x, series, eligible)
+            yield int(np.count_nonzero(eligible)), sample_rows(
+                key, file, seconds, view["x_signal"], include_x, base_x, series, eligible)
 
     def sample_preview(self, request):
         missing, rows = [], []
@@ -457,6 +499,7 @@ class Session:
     def data(self, request):
         traces, missing, filter_matches = [], [], {}
         view, files, signals = self.sample_query(request)
+        aligned = view["x"] == "elapsed" and view["alignment"] is not None
         statistics = [] if request.get("include_statistics") is True else None
         # Retain one slot per sample so filtered rows and recording gaps break lines.
         for key, f, columns, base_x, keep in recording_inputs(files, view, missing, filter_matches):
@@ -468,7 +511,7 @@ class Session:
             x = np.insert(base_x, gaps, np.nan)
             x = [float(v) if np.isfinite(v) else None for v in x]
             sample_info = None
-            if view["x"] == "signal":
+            if view["x"] == "signal" or aligned:
                 sample_times = r.seconds if keep is None else np.where(keep, r.seconds, np.nan)
                 stamps = np.insert(sample_times, gaps, np.nan)
                 sample_info = [[format_utc(t), float((t-r.seconds[0])/60)] if np.isfinite(t) else None for t in stamps]
@@ -495,6 +538,8 @@ class Session:
                 if sample_info is not None:
                     trace["customdata"] = sample_info
                     trace["hovertemplate"] = "X: %{x:.7g}<br>Y: %{y:.7g}<br>Recorded time: %{customdata[0]}<br>Elapsed: %{customdata[1]:.5g} min<extra>%{fullData.name}</extra>"
+                    if aligned:
+                        trace["hovertemplate"] = "Aligned: %{x:.7g} min<br>Y: %{y:.7g}<br>Recorded time: %{customdata[0]}<br>Elapsed: %{customdata[1]:.5g} min<extra>%{fullData.name}</extra>"
                 traces.append(trace)
         result = {"traces": traces, "missing": missing, "filter_matches": filter_matches}
         if statistics is not None:

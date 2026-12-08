@@ -25,7 +25,7 @@ The viewer opens supported binary RPH recordings, plots elapsed or UTC time tren
 | ID | Feature | Status | Current behavior and remaining work |
 | --- | --- | --- | --- |
 | EAF-08 | Multiple synchronized charts | Implemented in source | Stack up to four panels by occupied Y axis. Panels share the X range, keep independent Y bounds and retain the layout in saved views. |
-| EAF-09 | Heat alignment | Partial | Elapsed time aligns recordings at their first sample. Add alignment to a selected process event or comparable heat stage. |
+| EAF-09 | Heat alignment | Implemented in source | Align elapsed-time plots to the first rising or falling threshold crossing on a recorded signal in each heat. Starting at the first sample remains the default. |
 | EAF-10 | Persistent annotations and measurements | Partial | Session pins capture cursor coordinates and clear when the chart context changes. Add durable annotations and measurements with clear recording and sample context. |
 | EAF-11 | Improved file management | Partial | Drop, pick, remove, deduplicate, overlay and cycle files are available. Define the additional file-management workflow. |
 | EAF-12 | Date-based file selection | Open | Select recordings by date range from a configured folder. |

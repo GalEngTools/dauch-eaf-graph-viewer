@@ -158,6 +158,44 @@ class ViewerTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 validate_view({**view, "sample_filter": {**rule, "upper": -1}})
 
+    def test_align_recordings_on_first_adjacent_crossing(self):
+        with tempfile.TemporaryDirectory() as folder:
+            session = Session(folder)
+            names = ("Gate", "Response")
+            times = [(1000 + i, 0) for i in range(4)]
+            first = session.add("first.rph", sample_fixture(names, [(0, 10), (2, 11), (0, 12), (2, 13)], times))
+            second = session.add("second.rph", sample_fixture(names, [(0, 20), (0, 21), (2, 22), (2, 23)], times))
+            broken = session.add("gap.rph", sample_fixture(names, [(0, 30), (2, 31)], [(1000, 0), (1010, 0)]))
+            unknown = session.add("missing.rph", fixture(("Other", "Response")))
+            nonfinite = session.add("unknown-crossing.rph", sample_fixture(
+                names, [(0, 40), (float("nan"), 41), (2, 42), (2, 43)], times))
+            rule = {"signal": "Gate", "direction": "rising", "threshold": 2}
+            view = {"name": "Aligned", "files": [f["id"] for f in (first, second, broken, unknown, nonfinite)],
+                    "signals": [{"name": "Response"}], "mode": "overlay", "x": "elapsed", "alignment": rule}
+            result = session.data(view)
+            self.assertEqual([trace["x"] for trace in result["traces"]],
+                             [[-1/60, 0, 1/60, 2/60], [-2/60, -1/60, 0, 1/60]])
+            self.assertEqual([trace["y"] for trace in result["traces"]], [[10, 11, 12, 13], [20, 21, 22, 23]])
+            self.assertEqual(len(result["missing"]), 3)
+            self.assertEqual(session.save(view)["alignment"], rule)
+            self.assertEqual(Session(folder).views["Aligned"]["alignment"], rule)
+
+            filtered = {**view, "files": [first["id"]],
+                        "sample_filter": {"source": "elapsed", "operator": "ge", "threshold": 2/60}}
+            self.assertEqual(session.data(filtered)["traces"][0]["x"], [None, None, 1/60, 2/60])
+            rows = session.sample_preview(filtered)["rows"]
+            self.assertEqual([(row["sample"],row["elapsed_minutes"],row["x_value"]) for row in rows],
+                             [(3, 2/60, 1/60), (4, 3/60, 2/60)])
+            csv_rows = list(csv.DictReader(b"".join(session.sample_download(filtered)).decode("utf-8-sig").splitlines()))
+            self.assertEqual([float(row["x_value"]) for row in csv_rows], [1/60, 2/60])
+            clock = session.data({**filtered, "x": "clock", "sample_filter": None})["traces"][0]
+            self.assertEqual(clock["x"], [1_000_000, 1_001_000, 1_002_000, 1_003_000])
+            falling = session.data({**filtered, "sample_filter": None,
+                                    "alignment": {**rule, "direction": "falling", "threshold": 0}})
+            self.assertEqual(falling["traces"][0]["x"], [-2/60, -1/60, 0, 1/60])
+            with self.assertRaises(ValueError):
+                validate_view({**view, "alignment": {**rule, "direction": "unknown"}})
+
     def test_sample_filter_settings_validate_and_roundtrip(self):
         rule = {"signal": "Current1", "operator": "gt", "threshold": 1.25}
         with tempfile.TemporaryDirectory() as d:
