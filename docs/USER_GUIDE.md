@@ -42,6 +42,14 @@ Scatter is usually easiest to read for this comparison. If you choose Lines or L
 
 Crosshairs and pins show the chosen X variable's value, plus the left/right Y coordinates. These cursor coordinates can fall between actual samples. Changing X clears old pins and zoom. To return to a time plot, choose **Minutes from file start** or **Recorded time (UTC)** under **X axis**, or select a standard view.
 
+## Plot a calculated signal
+
+Open **Calculated signals** below the Y selection. Enter a name, then enter a formula such as `Current1 - Current2` and click **Add calculation**. Use recorded tags, numbers, parentheses and the operators `+`, `-`, `*` and `/`. For a tag with spaces or punctuation, use `signal("tag name")`. Match the recorded tag's spelling and case.
+
+The calculation appears under **Selected Y signals**, where you can set its axis and color, edit it or remove it. Formulas apply separately within each recording and use values from the same sample. The existing sample filter applies to calculated and recorded traces. Missing source tags skip the calculation for that recording. Nonfinite inputs, division by zero and overflow leave gaps in the trace.
+
+Save or export the view to keep its formulas. Formula inputs, X and the filter signal use recorded tags.
+
 ## Filter recorded samples
 
 Open **Sample filter**, choose a recorded signal, select a comparison and enter a numeric threshold in the signal's recorded units. Click **Apply filter**. For example, **MWTot > 10** keeps samples whose recorded MWTot exceeds 10, even if MWTot is absent from the plotted signals.

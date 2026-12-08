@@ -113,6 +113,76 @@ class ViewerTests(unittest.TestCase):
                 with self.subTest(bad=bad), self.assertRaises(ValueError):
                     validate_view({**STANDARD_VIEWS[0], "sample_filter": bad})
 
+    def test_calculated_signal_stays_aligned_and_respects_sample_filters(self):
+        with tempfile.TemporaryDirectory() as folder:
+            session = Session(folder)
+            first = session.add("first.rph", fixture())
+            second = session.add("second.rph", fixture(delta=100))
+            missing = session.add("missing.rph", fixture(("Other", "Current2")))
+            view = {
+                "name": "Ratio view",
+                "files": [first["id"], second["id"], missing["id"]],
+                "x": "signal",
+                "x_signal": "Current1",
+                "signals": [],
+                "calculated_signals": [{
+                    "name": "Ratio",
+                    "formula": 'signal("Current2") / Current1',
+                    "axis": "right",
+                    "color": "#112233",
+                }],
+            }
+            result = session.data(view)
+            self.assertEqual(len(result["traces"]), 2)
+            first_trace, second_trace = result["traces"]
+            self.assertEqual(first_trace["x"], [0, 1, None, 2])
+            self.assertEqual(first_trace["y"], [None, 2, None, 1.5])
+            self.assertEqual(first_trace["yaxis"], "y2")
+            self.assertEqual(first_trace["line"]["color"], "#112233")
+            self.assertEqual(first_trace["customdata"][1][1], 1 / 60)
+            self.assertAlmostEqual(second_trace["y"][0], 1.01)
+            self.assertIn("Current1", result["missing"][0])
+            self.assertIn("missing.rph", result["missing"][0])
+
+            rule = {"signal": "Current2", "operator": "gt", "threshold": 2}
+            filtered = session.data({**view, "files": [first["id"]], "sample_filter": rule})
+            self.assertEqual(filtered["traces"][0]["y"], [None, None, None, 1.5])
+            session.save(view)
+            self.assertEqual(Session(folder).views["Ratio view"]["calculated_signals"],
+                             view["calculated_signals"])
+            raw = session.data({**view, "files": [first["id"]],
+                                "calculated_signals": [], "signals": [{"name": "Current2"}]})
+            self.assertEqual(raw["traces"][0]["y"], [1, 2, None, 3])
+
+    def test_calculated_signals_with_punctuation_and_nonfinite_values(self):
+        with tempfile.TemporaryDirectory() as folder:
+            session = Session(folder)
+            raw = bytearray(fixture(("Current1", "Line / A")))
+            row_start = 23 + sum(1 + len(name) for name in ("Current1", "Line / A")) + 4
+            struct.pack_into("<f", raw, row_start + 10 + 6, float("inf"))
+            record = session.add("values.rph", bytes(raw))
+            view = {"files": [record["id"]], "signals": [], "calculated_signals": [
+                {"name": "Adjusted", "formula": '1 / signal("Line / A") - (-Current1 + 2)'},
+                {"name": "Baseline", "formula": "1 + 2 * 3"},
+                {"name": "Nested division", "formula": "1 / (1 / (Current1 - 1))"},
+            ]}
+            result = session.data(view)
+            self.assertEqual([t["y"] for t in result["traces"]],
+                             [[-1, None, None, 1 / 3], [7, 7, None, 7], [-1, None, None, 1]])
+
+    def test_calculated_signal_validation_rejects_unsupported_expressions(self):
+        invalid = ("Current1.real", "sin(Current1)", "Current1 ** 2", "signal(Current1)",
+                   "signal('')", "Current1 +", "True", "1e400", "1" * 257)
+        view = {**STANDARD_VIEWS[0], "calculated_signals": []}
+        for formula in invalid:
+            with self.subTest(formula=formula), self.assertRaises(ValueError):
+                validate_view({**view, "calculated_signals": [{"name": "Value", "formula": formula}]})
+        with self.assertRaises(ValueError):
+            validate_view({**view, "calculated_signals": [
+                {"name": "Same", "formula": "Current1"},
+                {"name": " Same ", "formula": "Current2"},
+            ]})
+
     def test_missing_signal_and_view_roundtrip(self):
         with tempfile.TemporaryDirectory() as d:
             s=Session(d);a=s.add('first.rph',fixture())

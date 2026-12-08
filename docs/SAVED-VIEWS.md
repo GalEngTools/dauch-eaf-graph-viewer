@@ -15,6 +15,9 @@ The on-disk `views.json` root is a JSON list of view objects. Each object has th
 | x_signal | Recorded tag string, 1–255 characters and not blank, required when x is signal | Empty string for time modes |
 | lines | linear or hv (step) | linear |
 | sample_filter | null or an object with recorded tag `signal`, comparison `operator` (`lt`, `le`, `gt` or `ge`), and finite numeric `threshold` | null |
+| calculated_signals | Up to 32 objects with unique names, a formula, axis and color | Empty list |
+
+Calculated signal names are trimmed and can be up to 100 characters. Formulas can be up to 256 characters. The default axis and color match recorded signals. Older builds ignore this field and may strip formulas when saving to the shared settings file. Use a separate settings folder for rollback testing.
 
 v1.1.0 ignores sample filters and plots all samples. Saving any view in v1.1.0 can remove filter rules from the shared settings file. Back up the settings first and use a separate settings folder when testing rollback.
 
