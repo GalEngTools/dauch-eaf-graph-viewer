@@ -370,6 +370,36 @@ def summarize_samples(samples):
             "stddev": stddev, "final": float(samples[-1])}
 
 
+def pearson_pair(left, right):
+    if left is None or right is None:
+        return {"count": 0, "r": None}
+    eligible = np.isfinite(left) & np.isfinite(right)
+    count = int(np.count_nonzero(eligible))
+    if count < 3:
+        return {"count": count, "r": None}
+
+    def centered(values):
+        samples = values[eligible]
+        low, high = float(samples.min()), float(samples.max())
+        if low == high:
+            return None
+        span = high - low
+        # Shift before scaling to retain close values, unless the span overflows.
+        if np.isfinite(span):
+            normalized = (samples - low) / span
+        else:
+            normalized = samples / max(abs(low), abs(high))
+        return normalized - normalized.mean()
+
+    a, b = centered(left), centered(right)
+    if a is None or b is None:
+        return {"count": count, "r": None}
+    if left is right:
+        return {"count": count, "r": 1.0}
+    r = np.sum(a * b) / np.sqrt(np.sum(a * a) * np.sum(b * b))
+    return {"count": count, "r": float(np.clip(r, -1.0, 1.0))}
+
+
 def recording_inputs(files, view, missing, filter_matches):
     for key, file in files:
         recording = file["recording"]
@@ -728,6 +758,26 @@ class Session:
             yield int(np.count_nonzero(eligible)), sample_rows(
                 key, file, seconds, view["x_signal"], include_x, base_x, series, eligible)
 
+    def correlation(self, request):
+        view, files, signals = self.sample_query(request)
+        if len(files) != 1:
+            raise ValueError("Choose one recording for the correlation matrix.")
+        if not 2 <= len(signals) <= 12:
+            raise ValueError("Choose 2 to 12 Y signals for the correlation matrix.")
+        labels = [signal_display_text(signal, calculated=formula is not None) for signal, formula in signals]
+        missing, values_by_signal = [], {}
+        for _, file, columns, base_x, _ in recording_inputs(files, view, missing, {}):
+            eligible = np.isfinite(base_x)
+            for signal, values in selected_values(file, columns, signals, missing):
+                values_by_signal[(signal["name"], "formula" in signal)] = values[eligible]
+        columns = [values_by_signal.get((signal["name"], formula is not None)) for signal, formula in signals]
+        count = len(columns)
+        cells = [[None] * count for _ in columns]
+        for i, left in enumerate(columns):
+            for j in range(i + 1):
+                cells[i][j] = cells[j][i] = pearson_pair(left, columns[j])
+        return {"recording": files[0][1]["name"], "labels": labels, "cells": cells, "missing": missing}
+
     def sample_preview(self, request):
         missing, rows = [], []
         total = 0
@@ -972,6 +1022,8 @@ def make_server(session, port=0):
                     self.send(session.sample_preview(data))
                 elif route == "histogram":
                     self.send(session.histogram(data))
+                elif route == "correlation":
+                    self.send(session.correlation(data))
                 elif route == "save":
                     self.send(session.save(data))
                 elif route == "save-recording-folder":

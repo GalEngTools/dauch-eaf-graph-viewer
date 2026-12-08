@@ -28,6 +28,18 @@ main:has(#statisticsPanel[open],#axisControls[open]) #graphCard{min-height:360px
 #signalDisplayForm label{display:block;margin:6px 0}
 #statisticsPanel summary{cursor:pointer;width:fit-content;font-weight:600}
 #statisticsStatus{margin-top:5px}
+main:has(#correlationPanel[open]){overflow-y:auto}
+main:has(#correlationPanel[open]) #graphCard:not(.stacked){min-height:360px}
+#correlationPanel summary{cursor:pointer;width:fit-content;font-weight:600}
+#correlationPanel .row{margin:6px 0}
+#correlationRecording{max-width:min(320px,100%)}
+#correlationWarnings{max-height:6em;overflow:auto;white-space:pre-wrap}
+#correlationScroll{overflow:auto;margin-top:6px}
+#correlationTable{border-collapse:collapse;font-size:12px}
+#correlationTable th,#correlationTable td{padding:6px 8px;border:1px solid #e2e4e9}
+#correlationTable th{min-width:5em;max-width:15em;text-align:left;overflow-wrap:anywhere;background:#f1f2f4}
+#correlationTable td{text-align:center;white-space:nowrap;font-variant-numeric:tabular-nums}
+#correlationTable td small{display:block;color:#424953}
 #statisticsScroll{max-height:clamp(68px,18vh,180px);overflow:auto;margin-top:6px}
 #statisticsTable{width:100%;border-collapse:collapse;font-size:12px}
 #statisticsTable th,#statisticsTable td{padding:6px 8px;text-align:left;border-bottom:1px solid #e2e4e9}
@@ -218,6 +230,14 @@ main:has(#alignmentControls[open]:not([hidden]),#chartAppearance[open]) #graphCa
 <thead><tr><th scope="col">Recording</th><th scope="col">Sample</th><th scope="col">Time (UTC)</th><th scope="col">Elapsed (min)</th><th scope="col" id="sampleX">X</th><th scope="col">Y signal</th><th scope="col">Y value</th></tr></thead>
 <tbody id="sampleRows"></tbody>
 </table></div>
+</details>
+<details id="correlationPanel" class="card">
+<summary>Correlation matrix</summary>
+<div class="row"><label>Recording <select id="correlationRecording" disabled></select></label><span id="correlationStatus" class="muted" role="status"></span></div>
+<div id="correlationWarnings" class="muted"></div>
+<div id="correlationScroll" role="region" aria-label="Correlation matrix" tabindex="0" hidden>
+<table id="correlationTable" aria-label="Pearson coefficients and sample-pair counts"></table>
+</div>
 </details>
 <details id="statisticsPanel" class="card">
 <summary>Signal statistics</summary>
@@ -562,6 +582,73 @@ function formatStatistic(value){
  if(magnitude>=1e7||(magnitude>0&&magnitude<1e-4))return value.toExponential(6);
  return statisticsFormat.format(value);
 }
+function renderCorrelation({labels,cells}){
+ const head=el('thead'),headerRow=el('tr'),body=el('tbody');
+ headerRow.append(el('th','Signal'));
+ for(const label of labels){
+  const col=el('th',label);
+  col.scope='col';
+  headerRow.append(col);
+ }
+ head.append(headerRow);
+ cells.forEach((row,i)=>{
+  const tr=el('tr'),heading=el('th',labels[i]);
+  heading.scope='row';
+  tr.append(heading);
+  for(const {r,count} of row){
+   const td=el('td',formatStatistic(r));
+   td.append(el('small','n = '+count.toLocaleString()));
+   if(r!==null){
+    const channels=r<0?'194,87,46':'37,115,172';
+    td.style.backgroundColor='rgba('+channels+','+(Math.abs(r)*.32)+')';
+   }else{
+    td.setAttribute('aria-label','Unavailable, '+count.toLocaleString()+' sample pairs');
+   }
+   tr.append(td);
+  }
+  body.append(tr);
+ });
+ $('correlationTable').replaceChildren(head,body);
+ $('correlationScroll').hidden=false;
+}
+let correlationKey='',correlationRevision=0;
+async function refreshCorrelation(view=settings(),files=viewFiles(view)){
+ if(!$('correlationPanel').open)return;
+ const picker=$('correlationRecording'),status=$('correlationStatus');
+ const previous=picker.value;
+ picker.replaceChildren(...files.map(file=>new Option(file.name,file.id)));
+ if(files.some(file=>file.id===previous))picker.value=previous;
+ picker.disabled=files.length<2;
+ const count=view.signals.length+view.calculated_signals.length;
+ if(!picker.value||count<2||count>12){
+  correlationKey='';
+  correlationRevision++;
+  $('correlationScroll').hidden=true;
+  $('correlationWarnings').textContent='';
+  status.textContent='Choose a recording and 2 to 12 Y signals.';
+  return;
+ }
+ const selection={files:[picker.value],signals:view.signals,calculated_signals:view.calculated_signals,
+  x:view.x,x_signal:view.x_signal,sample_filter:view.sample_filter,alignment:view.alignment};
+ const key=JSON.stringify(selection);
+ if(key===correlationKey)return;
+ correlationKey=key;
+ const revision=++correlationRevision;
+ $('correlationScroll').hidden=true;
+ $('correlationWarnings').textContent='';
+ status.textContent='Calculating correlation…';
+ try{
+  const result=await api('correlation',selection);
+  if(revision!==correlationRevision)return;
+  $('correlationWarnings').textContent=result.missing.join('\n');
+  renderCorrelation(result);
+  status.textContent='Pearson r · n = sample pairs · — = constant signal or fewer than 3 pairs.';
+ }catch(error){
+  if(revision!==correlationRevision)return;
+  correlationKey='';
+  status.textContent='Correlation unavailable. '+error.message;
+ }
+}
 function renderStatistics(rows, status){
  $('statisticsStatus').textContent=status;
  $('statisticsScroll').hidden=!rows.length;
@@ -905,6 +992,7 @@ async function plot(){
  void refreshSamplePreview(view,files);
  void refreshThreeSignal(view,files);
  void refreshHistogram(view,files);
+ void refreshCorrelation(view,files);
  const ySignals=[...view.signals,...view.calculated_signals];
  for(const key of ['left2','right2']){
   const unused=!ySignals.some(signal=>signal.axis===key);
@@ -1135,6 +1223,16 @@ $('axisAuto').onclick=()=>{
  loadAxisSettings({});
  return plot();
 };
+$('correlationPanel').ontoggle=()=>{
+ if($('correlationPanel').open){
+  $('correlationPanel').scrollIntoView({block:'nearest'});
+  void refreshCorrelation();
+ }else{
+  correlationKey='';
+  correlationRevision++;
+ }
+};
+$('correlationRecording').onchange=()=>void refreshCorrelation();
 $('statisticsPanel').ontoggle=()=>{
  revealStatistics=$('statisticsPanel').open;
  if(revealStatistics)plot();

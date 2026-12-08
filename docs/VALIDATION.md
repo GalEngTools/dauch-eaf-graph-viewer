@@ -10,6 +10,11 @@
 - Forty-three Python tests and the Node cursor suite passed. Two private-recording tests skipped. Source checks verified same-sample finite triplets, repeated X values, filtering, recording attribution, original sample numbers and timestamps, missing tags, and the 25,000-point limit.
 - Edge against a fresh Windows extraction verified color-coded X–Y with a shared color scale, 3D scatter with the third signal on Z, filtered and individual-recording results, missing-tag notices, and preservation of primary chart traces and a pin.
 
+## EAF-19 correlation matrix — 2026-12-08
+
+- Forty-two Python tests and the Node cursor suite passed. Two private-recording tests skipped. Generated recordings covered positive and negative correlation, calculated values, pairwise nonfinite exclusions, the active filter, recording isolation, constants, missing signals, insufficient pairs and selection limits.
+- Edge against a fresh Windows extraction verified the sample counts, X–Y eligibility, filter changes, the recording selector in overlay and individual modes, missing and constant signals, an empty selection, and preservation of the main chart traces.
+
 ## EAF-16 X–Y curve fitting — 2026-12-08
 
 - Thirty-seven Python tests and the Node cursor suite passed. Two private-recording tests skipped. Source checks covered fit accuracy, per-recording isolation, filtering, unsupported settings, saved views, and unchanged sample traces and CSV output.

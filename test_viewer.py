@@ -495,6 +495,58 @@ class ViewerTests(unittest.TestCase):
             self.assertEqual(rows[1]["count"], 0)
             self.assertTrue(all(rows[1][key] is None for key in ("min", "max", "mean", "stddev", "final")))
 
+    def test_correlation_uses_same_recording_pairwise_and_filtered_samples(self):
+        with tempfile.TemporaryDirectory() as d:
+            session = Session(d)
+            records = [
+                [1, 12, 5, 1, 1], [2, 8, 5, 1, 2], [3, 4, 5, 1, 3],
+                [4, np.nan, 5, 1, 4], [5, 99, 5, 0, 5], [6, 99, 5, 1, np.nan],
+            ]
+            first = session.add("heat-one.rph", sample_fixture(
+                ("A", "B", "C", "Mask", "XAxis"), records,
+                [(1000, 0), (1001, 0), (1002, 0), (1006, 50), (1007, 0), (1008, 0)]))
+            second = session.add("heat-two.rph", sample_fixture(
+                ("A", "B", "Mask", "XAxis"), [[11, 11, 1, 1], [12, 22, 1, 2], [13, 33, 1, 3]],
+                [(2000, 0), (2001, 0), (2002, 0)]))
+            request = {
+                "files": [first["id"]],
+                "signals": [{"name": "A", "label": "Drive", "unit": "A"}, {"name": "B"}, {"name": "C"}],
+                "calculated_signals": [{"name": "Scaled", "formula": "A * 1e307"}],
+                "x": "signal", "x_signal": "XAxis",
+                "sample_filter": {"signal": "Mask", "operator": "ge", "threshold": 1},
+            }
+            matrix = session.correlation(request)
+            self.assertEqual(matrix["labels"], ["Drive [A]", "B", "C", "Scaled (calculated)"])
+            self.assertEqual(matrix["recording"], "heat-one.rph")
+            self.assertEqual(matrix["cells"][0][0], {"count": 4, "r": 1})
+            self.assertEqual(matrix["cells"][0][1], matrix["cells"][1][0])
+            self.assertEqual(matrix["cells"][0][1]["count"], 3)
+            self.assertAlmostEqual(matrix["cells"][0][1]["r"], -1)
+            self.assertEqual(matrix["cells"][0][2], {"count": 4, "r": None})
+            self.assertEqual(matrix["cells"][1][3]["count"], 3)
+            self.assertAlmostEqual(matrix["cells"][1][3]["r"], -1)
+            self.assertEqual(matrix["missing"], [])
+
+            other = session.correlation({**request, "files": [second["id"]]})
+            self.assertEqual(other["recording"], "heat-two.rph")
+            self.assertAlmostEqual(other["cells"][0][1]["r"], 1)
+            self.assertEqual(other["cells"][2][0], {"count": 0, "r": None})
+            self.assertEqual(other["missing"], ["heat-two.rph: C"])
+            fewer = session.correlation({**request, "sample_filter": {
+                "signal": "XAxis", "operator": "ge", "threshold": 3,
+            }})
+            self.assertEqual(fewer["cells"][0][0], {"count": 3, "r": 1})
+            self.assertEqual(fewer["cells"][0][1], {"count": 2, "r": None})
+            empty = session.correlation({**request, "sample_filter": {
+                "signal": "Mask", "operator": "gt", "threshold": 2,
+            }})
+            self.assertEqual(empty["cells"][0][0], {"count": 0, "r": None})
+
+            with self.assertRaises(ValueError):
+                session.correlation({**request, "files": [first["id"], second["id"]]})
+            with self.assertRaises(ValueError):
+                session.correlation({**request, "signals": [{"name": str(i)} for i in range(12)]})
+
     def test_statistics_are_finite_for_large_calculated_values(self):
         with tempfile.TemporaryDirectory() as folder:
             session = Session(folder)
