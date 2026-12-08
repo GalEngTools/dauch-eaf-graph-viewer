@@ -12,8 +12,17 @@ html,body{height:100%;overflow:hidden}body{height:100dvh;display:flex;flex-direc
 #calculationForm{display:grid;gap:7px;margin-top:6px}
 #calculationForm input{margin-top:3px}#calculationFormula{font-family:monospace}
 .calculation-edit{margin-left:5px;font-size:11px}
-main:has(#statisticsPanel[open]){overflow-y:auto}
-main:has(#statisticsPanel[open]) #graphCard{min-height:360px}
+main:has(#statisticsPanel[open],#axisControls[open]){overflow-y:auto}
+main:has(#statisticsPanel[open],#axisControls[open]) #graphCard{min-height:360px}
+#axisControls{margin-top:8px}
+#axisControls summary{cursor:pointer;width:fit-content}
+#axisForm{margin-top:6px}
+.axis-grid{overflow-x:auto;margin-bottom:6px}
+.axis-grid table{border-collapse:collapse;font-size:12px}
+.axis-grid th,.axis-grid td{text-align:left;padding:3px 6px 3px 0;white-space:nowrap}
+.axis-grid input{width:8em;padding:5px}
+.axis-grid input[type=datetime-local]{width:17em}
+#axisStatus{margin:4px 0 0;color:#8b172c}
 #statisticsPanel summary{cursor:pointer;width:fit-content;font-weight:600}
 #statisticsStatus{margin-top:5px}
 #statisticsScroll{max-height:clamp(68px,18vh,180px);overflow:auto;margin-top:6px}
@@ -49,6 +58,21 @@ main:has(#statisticsPanel[open]) #graphCard{min-height:360px}
 <label>Threshold <input id="filterThreshold" type="number" step="any" required></label>
 <button type="submit">Apply filter</button><button id="clearFilter" type="button" disabled>Clear filter</button>
 </form></details>
+<details id="axisControls">
+<summary id="axisSummary">Axis settings</summary>
+<form id="axisForm">
+<div class="axis-grid">
+<table aria-label="Manual axis settings">
+<thead><tr><th scope="col">Axis</th><th scope="col">Minimum</th><th scope="col">Maximum</th><th scope="col">Tick spacing</th></tr></thead>
+<tbody>
+<tr><th scope="row" id="axisXLabel">X</th><td><input id="axis-x-min" aria-label="X minimum" type="number" step="any" placeholder="Auto"></td><td><input id="axis-x-max" aria-label="X maximum" type="number" step="any" placeholder="Auto"></td><td><input id="axis-x-tick" aria-label="X tick spacing" type="number" step="any" placeholder="Auto"></td></tr>
+<tr><th scope="row">Y left</th><td><input id="axis-left-min" aria-label="Y-left minimum" type="number" step="any" placeholder="Auto"></td><td><input id="axis-left-max" aria-label="Y-left maximum" type="number" step="any" placeholder="Auto"></td><td><input id="axis-left-tick" aria-label="Y-left tick spacing" type="number" step="any" placeholder="Auto"></td></tr>
+<tr><th scope="row">Y right</th><td><input id="axis-right-min" aria-label="Y-right minimum" type="number" step="any" placeholder="Auto"></td><td><input id="axis-right-max" aria-label="Y-right maximum" type="number" step="any" placeholder="Auto"></td><td><input id="axis-right-tick" aria-label="Y-right tick spacing" type="number" step="any" placeholder="Auto"></td></tr>
+</tbody></table>
+</div>
+<div class="row"><button type="submit">Apply axis settings</button><button id="axisAuto" type="button">Use automatic axes</button></div>
+<div id="axisStatus" class="muted" role="status"></div>
+</form></details>
 <div class="row" style="margin-top:12px"><button id="prev">← Previous</button><select id="activeFile" aria-label="Current recording"></select><button id="next">Next →</button><span id="counter" class="muted"></span></div></div>
 <div class="card" id="graphCard"><h1 id="heading" style="font-size:23px;margin:0">Open an RPH to begin</h1><p id="description">Choose a standard view, then compare recordings or step through them without rebuilding your signal selection.</p><div id="caption" class="muted"></div><div id="message" role="status" aria-live="polite"></div><div id="plotShell"><div id="plot"></div><div id="pinMarkers" aria-hidden="true"></div><div id="cursorOverlay" hidden aria-hidden="true"><div id="cursorVertical" class="cursor-line cursor-v"></div><div id="cursorHorizontal" class="cursor-line cursor-h"></div><div id="cursorOtherHorizontal" class="cursor-line cursor-h" hidden></div><div id="cursorLeft" class="cursor-badge"></div><div id="cursorRight" class="cursor-badge"></div><div id="cursorTime" class="cursor-badge"></div></div></div><div id="cursorReadout">Move over the graph to read time and both axes.</div><div id="chartHelp" class="muted">Click to pin (up to 10) · wheel to zoom · drag to zoom a region · double-click to reset. Crosshair = cursor coordinates; tooltips = recorded samples. Gaps over 5 seconds remain blank. Overlays align at each file’s first sample.</div></div>
 <details id="statisticsPanel" class="card">
@@ -67,6 +91,10 @@ main:has(#statisticsPanel[open]) #graphCard{min-height:360px}
 const $=id=>document.getElementById(id), colors=['#c8102e','#2266bb','#18835c','#9c50ac','#c07413','#52616f'];
 let state={files:[],views:[],presets:[]}, selected=[], hidden=new Set(), current=null, generation=0, uploadBusy=false, activeName='', description='', xSignal='', sampleFilter=null;
 let editingCalculation=null, calculationRevision=0;
+let axisSettings={},axisXContext='',axisRevision=0;
+const axisNames={x:'X',left:'Y left',right:'Y right'};
+const axisFields=['min','max','tick'];
+const earliestUtc=-62135596800000,latestUtc=253402300799999;
 const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;};
 const message=t=>$('message').textContent=t;
 async function api(route,body,raw=false){const r=await fetch(route,body===undefined?{}:{method:'POST',headers:raw?{}:{'Content-Type':'application/json'},body:raw?body:JSON.stringify(body)});const data=await r.json();if(!r.ok)throw Error(data.error||'Request failed');return data;}
@@ -75,7 +103,7 @@ function settings(){
  const calculated_signals=selected.filter(s=>s.formula).map(s=>({...s}));
  return {name:$('viewname').value.trim()||activeName||'My view',signals,calculated_signals,
   mode:$('mode').value,x:$('x').value,x_signal:$('x').value==='signal'?xSignal:'',
-  lines:$('lines').value,width:Number($('width').value),chart:$('chart').value,sample_filter:sampleFilter};
+  lines:$('lines').value,width:Number($('width').value),chart:$('chart').value,sample_filter:sampleFilter,axes:axisSettings};
 }
 function guard(action){return async(...args)=>{try{await action(...args);}catch(e){message(e.message);}};}
 async function refresh(){state=await api('state');if(!state.files.some(f=>f.id===current))current=state.files[0]?.id||null;renderFiles();renderSignals();renderSaved();renderPresets();if(state.warning)message(state.warning);}
@@ -203,9 +231,76 @@ function renderStatistics(rows, status){
  }
  $('statisticsRows').replaceChildren(body);
 }
+function activeXContext(){
+ return JSON.stringify([$('x').value,$('x').value==='signal'?xSignal:'']);
+}
+function loadAxisSettings(axes){
+ axisSettings=axes;
+ axisXContext=activeXContext();
+ const clock=$('x').value==='clock';
+ $('axisXLabel').textContent=clock?'X (UTC, ticks in seconds)':$('x').value==='elapsed'?'X (minutes)':'X';
+ $('axisSummary').textContent=Object.keys(axes).length?'Axis settings (manual)':'Axis settings';
+ for(const axis of Object.keys(axisNames)){
+  for(const key of axisFields){
+   const input=$('axis-'+axis+'-'+key),date=clock&&axis==='x'&&key!=='tick';
+   const value=axes[axis]?.[key];
+   input.type=date?'datetime-local':'number';
+   input.step=date?'0.001':'any';
+   input.value=value===undefined?'':date?new Date(value).toISOString().slice(0,-1):String(value);
+  }
+ }
+ $('axisStatus').textContent='';
+}
+function resetXAxisSettings(){
+ if(axisXContext!==activeXContext()){
+  const {x,...yAxes}=axisSettings;
+  loadAxisSettings(yAxes);
+ }
+}
+function readAxisSettings(){
+ const axes={};
+ for(const [axis,label] of Object.entries(axisNames)){
+  const limits={},clock=axis==='x'&&$('x').value==='clock';
+  for(const key of axisFields){
+   const field=$('axis-'+axis+'-'+key);
+   if(field.validity.badInput)throw Error(label+' values must be valid numbers or UTC dates.');
+   if(field.value==='')continue;
+   const value=clock&&key!=='tick'?Date.parse(field.value+'Z'):field.valueAsNumber;
+   if(!Number.isFinite(value))throw Error(label+' values must be finite.');
+   limits[key]=value;
+  }
+  const {min,max,tick}=limits;
+  if((min===undefined)!==(max===undefined)||(min!==undefined&&(max<=min||!Number.isFinite(max-min))))
+   throw Error(label+' needs both bounds with a finite span and a maximum greater than the minimum.');
+  if(tick!==undefined&&tick<=0)throw Error(label+' tick spacing must be positive.');
+  if(clock&&min!==undefined&&(min<earliestUtc||max>latestUtc))
+   throw Error('Enter UTC bounds within years 0001–9999.');
+  if(clock&&tick!==undefined&&(tick<0.001||tick>(latestUtc-earliestUtc)/1000))
+   throw Error('Enter UTC tick spacing in seconds, at least 0.001.');
+  if(Object.keys(limits).length)axes[axis]=limits;
+ }
+ return axes;
+}
+function plotlyUtc(value){
+ // Plotly treats numeric date inputs as local time. Use explicit UTC clock fields.
+ return new Date(value).toISOString().replace('T',' ').slice(0,-1);
+}
+function axisLayout(settings,clock=false){
+ const layout={};
+ if(settings?.min!==undefined){
+  const range=[settings.min,settings.max];
+  layout.range=clock?range.map(plotlyUtc):range;
+  layout.autorange=false;
+ }
+ if(settings?.tick!==undefined){
+  layout.tickmode='linear';
+  layout.dtick=clock?settings.tick*1000:settings.tick;
+ }
+ return layout;
+}
 function updatePlotControls(){const scatter=$('chart').value==='scatter';$('width').disabled=scatter;$('lines').disabled=scatter;$('xyControls').hidden=$('x').value!=='signal';}
-function setXSignal(name){activeName='';description='';$('saved').value='';renderPresets();const entering=$('x').value!=='signal';xSignal=name;$('x').value='signal';if(entering)$('chart').value='scatter';selected=selected.filter(s=>s.formula||s.name!==name);updatePlotControls();renderSignals();plot();}
-function apply(v){selected=[...v.signals,...(v.calculated_signals??[])].map(s=>({...s}));showCalculationEditor(null);xSignal=v.x_signal||'';setSampleFilter(v.sample_filter??null);activeName=v.name;description=v.description||'Your saved signal selection and display settings.';$('viewname').value=v.name;['mode','x','lines'].forEach(id=>$(id).value=v[id]);$('width').value=String(v.width??1);$('chart').value=v.chart||'lines';const savedIndex=state.views.findIndex(t=>t.name===v.name);$('saved').value=savedIndex<0?'':String(savedIndex);updatePlotControls();renderPresets();renderFiles();renderSignals();plot();}
+function setXSignal(name){activeName='';description='';$('saved').value='';renderPresets();const entering=$('x').value!=='signal';xSignal=name;$('x').value='signal';if(entering)$('chart').value='scatter';selected=selected.filter(s=>s.formula||s.name!==name);resetXAxisSettings();updatePlotControls();renderSignals();plot();}
+function apply(v){selected=[...v.signals,...(v.calculated_signals??[])].map(s=>({...s}));showCalculationEditor(null);xSignal=v.x_signal||'';setSampleFilter(v.sample_filter??null);activeName=v.name;description=v.description||'Your saved signal selection and display settings.';$('viewname').value=v.name;['mode','x','lines'].forEach(id=>$(id).value=v[id]);loadAxisSettings(v.axes??{});if(Object.keys(axisSettings).length)axisRevision++;$('width').value=String(v.width??1);$('chart').value=v.chart||'lines';const savedIndex=state.views.findIndex(t=>t.name===v.name);$('saved').value=savedIndex<0?'':String(savedIndex);updatePlotControls();renderPresets();renderFiles();renderSignals();plot();}
 // Render updates in order, using a snapshot of the requested view. An old
 // response cannot overwrite newer selections, and failed updates hide stale data.
 let renderQueue=Promise.resolve(),plotBusy=false,revealStatistics=false;
@@ -215,6 +310,7 @@ const cursorController=EafCursor.mount($('plot'),()=>{
 });
 async function plot(){
  const revision=++generation,view=settings(),includeStatistics=$('statisticsPanel').open;
+ const viewportRevision=axisRevision;
  if(includeStatistics)renderStatistics([],'Updating statistics…');
  plotBusy=true;cursorController.begin();$('plot').style.visibility='hidden';
  const files=view.mode==='overlay'?state.files.filter(f=>!hidden.has(f.id)):state.files.filter(f=>f.id===current);
@@ -233,10 +329,25 @@ async function plot(){
  message('Updating graph…');
  try{
   const result=await api('plot',{...view,files:files.map(f=>f.id),include_statistics:includeStatistics});if(revision!==generation)return;
-  const traces=result.traces.map(t=>({...t,type:t.mode==='lines'?'scatter':'scattergl'}));
+  const clock=view.x==='clock';
+  const traces=result.traces.map(t=>({
+   ...t,type:t.mode==='lines'?'scatter':'scattergl',
+   x:clock?t.x.map(value=>value===null?null:plotlyUtc(value)):t.x,
+  }));
   const render=renderQueue.catch(()=>{}).then(async()=>{
    if(revision!==generation)return;
-   await Plotly.react('plot',traces,{paper_bgcolor:'white',plot_bgcolor:'#fafbfc',margin:{t:12,b:70,l:85,r:85},font:{family:'Segoe UI',color:'#30343b'},hovermode:'closest',xaxis:{title:{text:xTitle},type:view.x==='clock'?'date':'linear'},yaxis:{title:{text:yTitle('left')},automargin:true},yaxis2:{title:{text:yTitle('right')},overlaying:'y',side:'right',showgrid:false,automargin:true},legend:{orientation:'h',y:-.3,maxheight:0.22},uirevision:context},{responsive:false,scrollZoom:true,displaylogo:false,modeBarButtonsToRemove:['sendChartToCloud'],toImageButtonOptions:{filename:'Dauch_EAF_graph',format:'png',scale:2}});
+   const manualBounds=Object.values(view.axes).some(axis=>axis.min!==undefined);
+   await Plotly.react('plot',traces,{
+    paper_bgcolor:'white',plot_bgcolor:'#fafbfc',margin:{t:12,b:70,l:85,r:85},
+    font:{family:'Segoe UI',color:'#30343b'},hovermode:'closest',
+    xaxis:{title:{text:xTitle},type:clock?'date':'linear',...axisLayout(view.axes.x,clock)},
+    yaxis:{title:{text:yTitle('left')},automargin:true,...axisLayout(view.axes.left)},
+    yaxis2:{title:{text:yTitle('right')},overlaying:'y',side:'right',showgrid:false,automargin:true,...axisLayout(view.axes.right)},
+    legend:{orientation:'h',y:-.3,maxheight:0.22},uirevision:JSON.stringify([context,view.axes,viewportRevision]),
+   },{
+    responsive:false,scrollZoom:true,displaylogo:false,doubleClick:manualBounds?'reset':'reset+autosize',
+    modeBarButtonsToRemove:['sendChartToCloud'],toImageButtonOptions:{filename:'Dauch_EAF_graph',format:'png',scale:2},
+   });
    if(revision!==generation)return;
    plotBusy=false;$('plot').style.visibility='visible';cursorController.ready(context,{kind:view.x,label:view.x_signal});
    $('caption').textContent=recordingCaption(files,view.sample_filter,result.filter_matches);
@@ -268,8 +379,24 @@ $('calculationForm').onsubmit=submitCalculation;
 $('calculationForm').oninput=()=>{calculationRevision++;$('calculationStatus').textContent='';};
 $('cancelCalculation').onclick=()=>showCalculationEditor(null);
 $('search').oninput=renderSignals;$('clear').onclick=()=>{selected=[];showCalculationEditor(null);renderSignals();plot();};['mode','lines'].forEach(id=>$(id).onchange=()=>{renderFiles();plot();});$('width').onchange=()=>plot();$('activeFile').onchange=()=>{current=$('activeFile').value;plot();renderFiles();};
-$('x').onchange=()=>{if($('x').value==='signal'){$('chart').value='scatter';setXSignal(xSignal||selected.find(s=>!s.formula)?.name||'');}else{updatePlotControls();renderSignals();plot();}};$('xSignal').onchange=()=>setXSignal($('xSignal').value);
+$('x').onchange=()=>{if($('x').value==='signal'){$('chart').value='scatter';setXSignal(xSignal||selected.find(s=>!s.formula)?.name||'');}else{resetXAxisSettings();updatePlotControls();renderSignals();plot();}};$('xSignal').onchange=()=>setXSignal($('xSignal').value);
 $('chart').onchange=()=>{updatePlotControls();plot();};
+$('axisForm').onsubmit=event=>{
+ event.preventDefault();
+ try{
+  const axes=readAxisSettings();
+  axisRevision++;
+  loadAxisSettings(axes);
+  plot();
+ }catch(error){
+  $('axisStatus').textContent=error.message;
+ }
+};
+$('axisAuto').onclick=()=>{
+ axisRevision++;
+ loadAxisSettings({});
+ return plot();
+};
 $('statisticsPanel').ontoggle=()=>{
  revealStatistics=$('statisticsPanel').open;
  if(revealStatistics)plot();

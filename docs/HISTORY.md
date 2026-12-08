@@ -52,6 +52,10 @@ Added arithmetic formulas on recorded tags. The engine computes each trace by sa
 
 Added an on-demand chart table for sample count, minimum, maximum, mean, population standard deviation and final valid value. The table respects sample filtering and reports each trace independently in recording order.
 
+## Manual axes in source — 2026-12-08
+
+Added optional manual bounds and tick spacing for all three axes. Settings persist in named and exported views. The X entry resets when the X mode or tag changes.
+
 ## AMI Reporter comparison and follow-up
 
 A later project discussion compared the viewer with an AMI Reporter archive described as a compiled Windows program, a DLL and a manual. The comparison identified overlapping RPH trend and X–Y plotting workflows and reusable configurations. It proposed adding several analysis and reporting capabilities. The archive and screenshots were unavailable for independent review, so the product comparison is based on the discussion summary.
