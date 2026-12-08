@@ -23,6 +23,9 @@ main:has(#statisticsPanel[open],#axisControls[open]) #graphCard{min-height:360px
 .axis-grid input{width:8em;padding:5px}
 .axis-grid input[type=datetime-local]{width:17em}
 #axisStatus{margin:4px 0 0;color:#8b172c}
+#signalDisplayEditor{margin-top:8px}
+#signalDisplayEditor summary{cursor:pointer;width:fit-content}
+#signalDisplayForm label{display:block;margin:6px 0}
 #statisticsPanel summary{cursor:pointer;width:fit-content;font-weight:600}
 #statisticsStatus{margin-top:5px}
 #statisticsScroll{max-height:clamp(68px,18vh,180px);overflow:auto;margin-top:6px}
@@ -55,6 +58,17 @@ main:has(#samplePanel[open]) #graphCard{min-height:360px}
 <label>Formula <input id="calculationFormula" class="wide" required maxlength="256" spellcheck="false" placeholder="Current1 - Current2"></label>
 <div class="row"><button id="applyCalculation" type="submit">Add calculation</button><button id="cancelCalculation" type="button" hidden>Cancel edit</button></div>
 <div id="calculationStatus" class="muted" role="status"></div>
+</form>
+</details>
+<details id="signalDisplayEditor">
+<summary>Signal labels and units</summary>
+<form id="signalDisplayForm">
+<label>Selected Y signal <select id="displaySignal" class="wide"></select></label>
+<label>Display label <input id="displayLabel" class="wide" maxlength="100" placeholder="Use original name"></label>
+<label>Unit <input id="displayUnit" class="wide" maxlength="40" placeholder="e.g. kA"></label>
+<p class="muted">Units are display text. Values stay on their original scale.</p>
+<button id="applySignalDisplay" type="submit">Apply label and unit</button>
+<div id="signalDisplayStatus" class="muted" role="status"></div>
 </form>
 </details>
 </aside><main>
@@ -157,8 +171,8 @@ function renderSignals(){
   const row=el('div',undefined,'selected'),axis=el('select'),color=el('input'),remove=el('button','×');
   const label=signalLabel(s);
   const name=el('span',label);
+  name.title=s.formula?s.name+': '+s.formula:s.name;
   if(s.formula){
-   name.title=s.formula;
    const edit=el('button','Edit','calculation-edit');
    edit.setAttribute('aria-label','Edit calculation '+s.name);
    edit.onclick=()=>{showCalculationEditor(s);$('calculationName').focus();};
@@ -176,10 +190,53 @@ function renderSignals(){
   };
   row.append(name,axis,color,remove);$('selected').append(row);
  });
+ renderSignalDisplayOptions();
+}
+function signalIdentity(signal){
+ return signalLabel({name:signal.name,formula:signal.formula});
 }
 function signalLabel(signal){
- return signal.formula?signal.name+' (calculated)':signal.name;
+ let label=signal.label||signal.name;
+ if(signal.formula)label+=' (calculated)';
+ if(signal.unit)label+=' ['+signal.unit+']';
+ return label;
 }
+let editingSignalDisplay=null;
+function loadSignalDisplay(signal){
+ editingSignalDisplay=signal;
+ $('displayLabel').value=signal?.label??'';
+ $('displayUnit').value=signal?.unit??'';
+ $('signalDisplayStatus').textContent='';
+}
+function renderSignalDisplayOptions(){
+ const control=$('displaySignal'),currentIndex=selected.indexOf(editingSignalDisplay);
+ control.replaceChildren(...selected.map((signal,index)=>new Option(signalIdentity(signal),String(index))));
+ const hasSelection=selected.length>0;
+ if(!hasSelection)control.add(new Option('Select a Y signal first',''));
+ ['displaySignal','displayLabel','displayUnit','applySignalDisplay'].forEach(id=>$(id).disabled=!hasSelection);
+ control.value=hasSelection?String(Math.max(currentIndex,0)):'';
+ if(currentIndex<0)loadSignalDisplay(selected[0]??null);
+}
+$('displaySignal').onchange=()=>loadSignalDisplay(selected[Number($('displaySignal').value)]);
+$('signalDisplayForm').onsubmit=event=>{
+ event.preventDefault();
+ const signal=editingSignalDisplay;
+ if(!selected.includes(signal))return;
+ const label=$('displayLabel').value,unit=$('displayUnit').value;
+ const invalid=/[\x00-\x1f\x7f\x85\u2028\u2029]/;
+ if(invalid.test(label)||invalid.test(unit)){
+  $('signalDisplayStatus').textContent='Use single-line text for the label and unit.';
+  return;
+ }
+ for(const [field,value] of Object.entries({label,unit})){
+  if(value.trim())signal[field]=value.trim();
+  else delete signal[field];
+ }
+ loadSignalDisplay(signal);
+ $('signalDisplayStatus').textContent='Applied. Save the view to keep these settings.';
+ renderSignals();
+ plot();
+};
 function showCalculationEditor(signal){
  calculationRevision++;
  editingCalculation=signal;
@@ -400,6 +457,10 @@ const cursorController=EafCursor.mount($('plot'),()=>{
  // Plotly resize and react both mutate renderer state; never run them together.
  renderQueue=renderQueue.catch(()=>{}).then(async()=>{if(!plotBusy&&$('plot')._fullLayout)await Plotly.Plots.resize($('plot'));}).catch(()=>{});
 });
+// Plotly accepts markup in chart text. Treat display labels and units as text.
+function plotlyText(value){
+ return value.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+}
 async function plot(){
  const revision=++generation,view=settings(),includeStatistics=$('statisticsPanel').open;
  const viewportRevision=axisRevision;
@@ -418,7 +479,7 @@ async function plot(){
  const yTitle=side=>{
   const signals=ySignals.filter(s=>s.axis===side);
   const label=axisNames[side];
-  if(signals.length===1)return signalLabel(signals[0])+' · '+label;
+  if(signals.length===1)return plotlyText(signalLabel(signals[0]))+' · '+label;
   return label+(signals.some(s=>s.formula)?' · values':' · recorded values');
  };
  const ySummary=ySignals.slice(0,6).map(signalLabel).join(', ')+(ySignals.length>6?' + '+(ySignals.length-6)+' more':'');
@@ -430,7 +491,7 @@ async function plot(){
   const result=await api('plot',{...view,files:files.map(f=>f.id),include_statistics:includeStatistics});if(revision!==generation)return;
   const clock=view.x==='clock';
   const traces=result.traces.map(t=>({
-   ...t,type:t.mode==='lines'?'scatter':'scattergl',
+   ...t,type:t.mode==='lines'?'scatter':'scattergl',name:plotlyText(t.name),
    x:clock?t.x.map(value=>value===null?null:plotlyUtc(value)):t.x,
   }));
   const render=renderQueue.catch(()=>{}).then(async()=>{

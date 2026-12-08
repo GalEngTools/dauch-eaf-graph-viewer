@@ -131,6 +131,60 @@ class ViewerTests(unittest.TestCase):
                 with self.subTest(bad=bad), self.assertRaises(ValueError):
                     validate_view({**STANDARD_VIEWS[0], "sample_filter": bad})
 
+    def test_signal_display_text_preserves_plot_identity_and_statistics(self):
+        with tempfile.TemporaryDirectory() as folder:
+            session = Session(folder)
+            record = session.add("generated.rph", fixture())
+            request = {
+                "files": [record["id"]],
+                "x": "signal",
+                "x_signal": "Current1",
+                "signals": [{"name": "Current2"}],
+                "calculated_signals": [{"name": "Ratio", "formula": "Current2 / Current1"}],
+                "sample_filter": {"signal": "Current1", "operator": "gt", "threshold": 0},
+                "include_statistics": True,
+            }
+            original = session.data(request)
+            customized = session.data({
+                **request,
+                "signals": [{"name": "Current2", "label": " Phase <B> & C ", "unit": " kA "}],
+                "calculated_signals": [
+                    {"name": "Ratio", "formula": "Current2 / Current1", "label": "Phase <B> & C", "unit": "%"}
+                ],
+            })
+            expected_labels = ["Phase <B> & C [kA]", "Phase <B> & C (calculated) [%]"]
+            for trace, before, label in zip(customized["traces"], original["traces"], expected_labels, strict=True):
+                self.assertEqual(trace, {**before, "name": f"generated.rph · {label}"})
+            for row, before, label in zip(customized["statistics"], original["statistics"], expected_labels, strict=True):
+                self.assertEqual(row, {**before, "signal": label})
+            self.assertNotEqual(customized["traces"][0]["uid"], customized["traces"][1]["uid"])
+            self.assertEqual(customized["filter_matches"], original["filter_matches"])
+            self.assertEqual(customized["missing"], original["missing"])
+
+    def test_signal_display_text_roundtrips_and_old_views_keep_defaults(self):
+        recorded = {"name": "Current2", "axis": "right", "color": "#123456", "unit": "µA"}
+        calculated = {"name": "Delta", "formula": "Current2 - Current1", "axis": "left", "color": "#654321",
+                      "label": "Phase difference"}
+        view = {"name": "Signal display", "signals": [{**recorded, "label": "  "}],
+                "calculated_signals": [{**calculated, "label": " Phase difference ", "unit": ""}]}
+        with tempfile.TemporaryDirectory() as folder:
+            saved = Session(folder).save(json.loads(json.dumps(view)))
+            self.assertEqual(Session(folder).views["Signal display"], saved)
+            self.assertEqual(saved["signals"], [recorded])
+            self.assertEqual(saved["calculated_signals"], [calculated])
+        for preset in STANDARD_VIEWS:
+            self.assertEqual(validate_view(preset)["signals"], preset["signals"])
+
+    def test_signal_display_fields_reject_invalid_types_and_lengths(self):
+        for field, limit in (("label", 100), ("unit", 40)):
+            for bad in (None, 5, {}, "\nmultiline\nlabel", "x" * (limit + 1)):
+                for collection, signal in (
+                    ("signals", {"name": "Current1"}),
+                    ("calculated_signals", {"name": "Formula", "formula": "Current1"}),
+                ):
+                    with self.subTest(field=field, bad=bad, collection=collection), self.assertRaises(ValueError):
+                        validate_view({"name": "Invalid", "signals": [], collection: [{**signal, field: bad}]})
+
     def test_calculated_signal_stays_aligned_and_respects_sample_filters(self):
         with tempfile.TemporaryDirectory() as folder:
             session = Session(folder)

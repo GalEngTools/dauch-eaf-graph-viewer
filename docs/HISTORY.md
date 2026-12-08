@@ -48,6 +48,10 @@ The viewer gained an optional per-sample threshold rule on a recorded tag. Time 
 
 Added arithmetic formulas on recorded tags. The engine computes each trace by sample and recording, preserves missing values and gaps, and stores the formula in the saved view.
 
+## Signal labels and units in source — 2026-12-08
+
+EAF-07 adds per-Y display labels and units to the chart, statistics, and saved views. Recorded tag identity, formulas and numeric scale remain the same. See the [validation record](VALIDATION.md#eaf-07-signal-labels-and-units--2026-12-08).
+
 ## Signal statistics in source — 2026-12-08
 
 Added an on-demand chart table for sample count, minimum, maximum, mean, population standard deviation and final valid value. The table respects sample filtering and reports each trace independently in recording order.

@@ -26,6 +26,8 @@ v1.1.0 ignores sample filters and plots all samples. Saving any view in v1.1.0 c
 
 Each signal object requires a string `name` of 1–255 characters. Optional `axis` is `left`, `right`, `left2` or `right2` (default left). Older builds reject views using an outer scale. Back up the settings before rolling back. Optional `color` is a seven-character hexadecimal color such as `#c8102e` (that value is the default). Unknown fields are not retained by validation.
 
+Recorded and calculated signal objects accept optional `label` and `unit` strings. Use single-line text up to 100 and 40 characters respectively, before trimming. Blank strings are omitted. Without a label the display uses the original name, and without a unit it leaves off the unit text. Both fields are presentation settings. The `name` remains the recorded tag or calculation name. Older builds may drop display fields when saving to the same settings file.
+
 v1.1.0 reads older time-based views. v1.0.x rejects views with `x: "signal"`; preserve a pre-upgrade backup for rollback. Missing X tags remain selected and are reported per recording, never substituted.
 
 A minimal on-disk example with no selected signals:

@@ -53,6 +53,10 @@ EAF-01 adds a single recorded-signal threshold to time and X–Y plots. See the 
 
 EAF-02 adds named arithmetic formulas as Y traces. Saved views retain their formula and styling. The [operator guide](USER_GUIDE.md#plot-a-calculated-signal) covers supported syntax and missing-data behavior.
 
+## Signal labels and units in source — 2026-12-08
+
+EAF-07 adds optional display labels and unit text for recorded and calculated Y signals. Named and exported views retain the overrides. Use the [operator steps](USER_GUIDE.md#customize-a-y-signals-label-and-unit) and [saved-view reference](SAVED-VIEWS.md).
+
 ## Signal statistics in source — 2026-12-08
 
 EAF-03 adds per-recording and per-signal summaries for time and X–Y plots, including calculated signals. The statistics follow the sample filter and use the chart's finite pairs before zoom. See the [operator guide](USER_GUIDE.md#view-signal-statistics).

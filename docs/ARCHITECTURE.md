@@ -48,6 +48,10 @@ The engine accepts a bounded formula containing numeric literals, recorded tag r
 
 Each recording evaluates the formula independently on original sample rows in float64. A missing source tag skips that calculated trace for the file. Nonfinite input and invalid intermediate results become null output. The trace shares X coordinates, filter exclusions, gap markers and sample timestamps with the recorded traces. Calculated entries count toward the plot size limit. Editing a formula changes chart context and clears old pins and zoom.
 
+## Signal display text
+
+Recorded and calculated Y definitions may carry `label` and `unit` for chart and statistics display. Plot trace IDs, recording lookups, calculation inputs and the sample filter use their original identity. The graph renders label and unit text as text, and uses the same numeric data regardless of display settings.
+
 ## Signal statistics
 
 When the table is open, the plot request sets `include_statistics`. The engine reports one summary per returned trace after the sample filter and finite X/Y checks. It excludes gap placeholders and uses the original sample order for the final valid value. Mean and population standard deviation use the eligible samples for that trace. The engine scales the arithmetic to keep finite results for very large calculated values. The frontend renders the summary for the same plot request before any display zoom.
