@@ -213,6 +213,10 @@ The source archive and release manifest bind this dated source/documentation sna
 - The fresh Windows ZIP extraction served byte-identical frontend files. Its engine passed HTTP checks for all four comparisons, overlay counts, X–Y pairing and saved-rule persistence.
 - This is validation of a local development package. The newer RPH report, private-recording browser checks and clean-machine acceptance are still open.
 
+## EAF-20 recording comparison heatmaps — 2026-12-08
+
+The source suite passed 42 tests, with two private-fixture skips. The Node cursor suite passed. Source checks verified shared bin edges, exact boundary assignment, alignment, active filters, missing signals, empty cells and finite means for large calculated values. Edge against the freshly extracted Windows package verified both comparison modes, bin changes, eligible sample counts and unchanged main traces using generated recordings.
+
 ## VisualKB header compatibility (2026-12-08)
 
 The original reader reproduced the reported signal-count failure. The updated source accepted the private recording and generated a chart trace. The synthetic regression compares names, samples, timestamps and gaps across both header layouts and checks truncated input. Ten Python tests and the Node cursor suite passed. Two older private-fixture tests were skipped. Windows package and browser verification remain open.

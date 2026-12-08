@@ -83,6 +83,13 @@ main:has(#alignmentControls[open]:not([hidden]),#chartAppearance[open]) #graphCa
 #folderDatePicker{margin:8px 0}#folderDatePicker form{display:grid;gap:6px;margin-top:6px}
 #folderDatePicker label{display:grid;gap:3px;flex:1;min-width:7.5em}
 #folderDatePicker input{min-width:0;padding:5px}
+main:has(#heatmapPanel[open]){overflow-y:auto}
+main:has(#heatmapPanel[open]) #graphCard:not(.stacked){min-height:360px}
+#heatmapPanel summary{cursor:pointer;width:fit-content;font-weight:600}
+#heatmapPanel .row{margin-top:6px}
+#heatmapSignal{max-width:min(300px,100%)}
+#heatmapChart{min-height:300px}
+#heatmapWarnings{white-space:pre-wrap}
 </style></head><body>
 <header><strong>DAUCH</strong><span>EAF Graph Viewer</span><span class="small" style="margin-left:auto">Local files · SmartArc review</span></header>
 <div class="shell"><aside>
@@ -269,6 +276,16 @@ main:has(#alignmentControls[open]:not([hidden]),#chartAppearance[open]) #graphCa
 </div>
 <div id="histogramWarnings" class="muted"></div>
 <div id="histogramChart" role="img" aria-label="Histogram of sample counts by value range and recording" hidden></div>
+</details>
+<details id="heatmapPanel" class="card">
+<summary>Heatmap comparison</summary>
+<div class="row">
+ <label>Signal <select id="heatmapSignal" disabled></select></label>
+ <label>Time bins <select id="heatmapBins"><option>20</option><option selected>40</option><option>80</option></select></label>
+ <span id="heatmapStatus" class="muted" role="status"></span>
+</div>
+<div id="heatmapWarnings" class="muted"></div>
+<div id="heatmapChart" role="img" aria-label="Heatmap of mean signal values by time and recording" hidden></div>
 </details>
 </main></div>
 <script>
@@ -908,6 +925,8 @@ const cursorController=EafCursor.mount($('plot'),()=>{
   if(!plotBusy&&$('plot')._fullLayout)await Plotly.Plots.resize($('plot'));
   const threeSignal=$('threeSignalPlot');
   if($('threeSignalPanel').open&&!threeSignal.hidden&&threeSignal._fullLayout)await Plotly.Plots.resize(threeSignal);
+  const heatmap=$('heatmapChart');
+  if($('heatmapPanel').open&&!heatmap.hidden&&heatmap._fullLayout)await Plotly.Plots.resize(heatmap);
   const histogram=$('histogramChart');
   if($('histogramPanel').open&&!histogram.hidden&&histogram._fullLayout)await Plotly.Plots.resize(histogram);
  }).catch(()=>{});
@@ -989,6 +1008,7 @@ async function plot(){
  updateImageExport();
  $('fitStatus').textContent='';
  const files=viewFiles(view);
+ void refreshHeatmap(view,files);
  void refreshSamplePreview(view,files);
  void refreshThreeSignal(view,files);
  void refreshHistogram(view,files);
@@ -1108,6 +1128,76 @@ async function plot(){
 function setUploadBusy(busy){uploadBusy=busy;$('choose').disabled=busy;updateFolderMatches();}
 async function upload(files){if(uploadBusy){message('Please wait for the current files to load.');return;}setUploadBusy(true);const errors=[];try{for(const file of files){message('Loading '+file.name+'…');try{if(!file.name.toLowerCase().endsWith('.rph'))throw Error('Choose an RPH file.');if(file.size>128*1024*1024)throw Error('File exceeds 128 MB.');await api('upload?name='+encodeURIComponent(file.name),file,true);}catch(e){errors.push(file.name+': '+e.message);}}await refresh();await plot();if(errors.length)message(errors.join('\n'));}finally{$('filesInput').value='';setUploadBusy(false);}}
 $('choose').onclick=()=>$('filesInput').click();$('filesInput').onchange=guard(()=>upload([...$('filesInput').files]));
+let heatmapKey='',heatmapRevision=0;
+async function refreshHeatmap(view=settings(),files=viewFiles(view)){
+ if(!$('heatmapPanel').open)return;
+ const select=$('heatmapSignal'),chart=$('heatmapChart'),status=$('heatmapStatus'),warnings=$('heatmapWarnings');
+ const signals=[...view.signals,...view.calculated_signals];
+ const signalKey=signal=>JSON.stringify([signal.name,!!signal.formula]);
+ const previous=select.value;
+ select.replaceChildren(...signals.map(signal=>{
+  const option=el('option',signalLabel(signal));
+  option.value=signalKey(signal);
+  return option;
+ }));
+ select.disabled=!signals.length;
+ if(signals.some(signal=>signalKey(signal)===previous))select.value=previous;
+ const signal=signals.find(signal=>signalKey(signal)===select.value);
+ if(!signal||!files.length){
+  heatmapKey='';heatmapRevision++;chart.hidden=true;warnings.textContent='';
+  status.textContent='Select a recording and a Y signal to see a heatmap.';
+  return;
+ }
+ const selection={files:files.map(file=>file.id),
+  signals:signal.formula?[]:[signal],calculated_signals:signal.formula?[signal]:[],
+  sample_filter:view.sample_filter,alignment:view.x==='elapsed'?view.alignment:null,bins:Number($('heatmapBins').value)};
+ const key=JSON.stringify(selection);
+ if(key===heatmapKey)return;
+ heatmapKey=key;
+ const revision=++heatmapRevision;
+ chart.hidden=true;warnings.textContent='';status.textContent='Grouping samples by time…';
+ try{
+  const {signal:label,aligned,edges,rows,missing}=await api('heatmap',selection);
+  if(revision!==heatmapRevision)return;
+  warnings.textContent=missing.length?'Unavailable in selected recordings:\n'+missing.join('\n'):'';
+  if(!edges.length){
+   status.textContent='No eligible samples. Check the recordings, signal and filter.';
+   return;
+  }
+  const render=renderQueue.catch(()=>{}).then(async()=>{
+   if(revision!==heatmapRevision)return;
+   const ranges=edges.slice(0,-1).map((edge,i)=>
+    '['+Number(edge.toPrecision(7))+', '+Number(edges[i+1].toPrecision(7))+(i===edges.length-2?']':')'));
+   const means=rows.map(row=>row.means);
+   const limit=means.flat().reduce((max,value)=>Math.max(max,Math.abs(value??0)),0);
+   // A color scale expressed in very large units can overflow during plotting.
+   const scale=limit>Number.MAX_VALUE/2?limit:1;
+   const data={type:'heatmap',x:edges,y:rows.map(row=>row.id),
+    z:means.map(row=>row.map(value=>value===null?null:value/scale)),colorscale:'Viridis',hoverongaps:false,
+    colorbar:{title:{text:'Mean'},...(scale===1?{}:{tickvals:[-1,-.5,0,.5,1],
+     ticktext:[-1,-.5,0,.5,1].map(value=>formatStatistic(value*scale))})},
+    customdata:rows.map(row=>row.means.map((mean,i)=>[
+     plotlyText(row.recording),ranges[i],mean===null?'':formatStatistic(mean),row.counts[i]])),
+    hovertemplate:'%{customdata[0]}<br>Time bin: %{customdata[1]} min<br>Mean: %{customdata[2]}<br>Samples: %{customdata[3]}<extra></extra>'};
+   chart.style.height=Math.max(300,rows.length*24+100)+'px';
+   chart.hidden=false;
+   await Plotly.react(chart,[data],{margin:{t:8,b:50,l:8,r:56},paper_bgcolor:'white',plot_bgcolor:'#fafbfc',
+    xaxis:{title:{text:aligned?'Minutes from alignment event':'Minutes from recording start'},type:'linear',range:[edges[0],edges.at(-1)]},
+    yaxis:{type:'category',tickmode:'array',tickvals:rows.map(row=>row.id),ticktext:rows.map(row=>plotlyText(row.recording)),
+     autorange:'reversed',automargin:true}
+   },{displayModeBar:false,responsive:false});
+   if(revision===heatmapRevision){
+    status.textContent='Mean '+label+' per time bin. Blank cells have no eligible samples.';
+   }
+  });
+  renderQueue=render;
+  await render;
+ }catch(error){
+  if(revision!==heatmapRevision)return;
+  heatmapKey='';chart.hidden=true;status.textContent='Heatmap unavailable. '+error.message;
+ }
+}
+
 let folderFiles=null,savedFolder='',folderSettingsWarning='',folderResult='',savingFolder=false,loadingFolder=false;
 function useSavedFolder(){return $('folderSource').value==='saved';}
 function updateFolderMatches(){
@@ -1258,6 +1348,12 @@ $('threeSignalPanel').ontoggle=()=>{
  }
 };
 for(const id of ['threeSignalX','threeSignalY','threeSignalThird','threeSignalMode'])$(id).onchange=()=>void refreshThreeSignal();
+$('heatmapPanel').ontoggle=()=>{
+ if($('heatmapPanel').open){$('heatmapPanel').scrollIntoView({block:'nearest'});void refreshHeatmap();}
+ else{heatmapKey='';heatmapRevision++;}
+};
+$('heatmapSignal').onchange=()=>void refreshHeatmap();
+$('heatmapBins').onchange=()=>void refreshHeatmap();
 $('samplePanel').ontoggle=()=>{
  revealSamplePreview=$('samplePanel').open;
  if(revealSamplePreview){

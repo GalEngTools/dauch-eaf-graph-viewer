@@ -83,6 +83,40 @@ class ViewerTests(unittest.TestCase):
         bad=bytearray(raw);bad[-12:-10]=b'\xff\xff'
         with self.assertRaises(ValueError):read_rph(bad)
 
+    def test_heatmap_shares_aligned_time_bins_and_leaves_unsampled_cells_blank(self):
+        with tempfile.TemporaryDirectory() as folder:
+            engine = Session(Path(folder))
+            alpha = engine.add("alpha.rph", sample_fixture(("Y", "Gate", "Trigger"),
+                [(1, 1, 0), (2, 1, 1), (4, 1, 1), (99, 0, 1), (10, 1, 1), (float("nan"), 1, 1)],
+                [(100, 0), (101, 0), (102, 0), (103, 0), (111, 0), (115, 0)]))
+            beta = engine.add("beta.rph", sample_fixture(("Y", "Gate", "Trigger"),
+                [(5, 1, 0), (6, 1, 1), (9, 1, 1)], [(200, 0), (202, 0), (212, 0)]))
+            missing = engine.add("missing.rph", sample_fixture(("Z", "Gate", "Trigger"),
+                [(5, 1, 0), (6, 1, 1)], [(200, 0), (202, 0)]))
+            result = engine.heatmap({
+                "files": [alpha["id"], beta["id"], missing["id"]],
+                "signals": [{"name": "Y"}], "bins": 4,
+                "sample_filter": {"signal": "Gate", "operator": "ge", "threshold": 1},
+                "alignment": {"signal": "Trigger", "direction": "rising", "threshold": 1},
+            })
+            self.assertTrue(result["aligned"])
+            self.assertEqual(result["signal"], "Y")
+            self.assertEqual(result["missing"], ["missing.rph: Y"])
+            np.testing.assert_allclose(result["edges"], np.linspace(-2 / 60, 10 / 60, 5))
+            self.assertEqual([row["recording"] for row in result["rows"]], ["alpha.rph", "beta.rph", "missing.rph"])
+            self.assertEqual([row["counts"] for row in result["rows"]], [[2, 1, 0, 1], [2, 0, 0, 1], [0, 0, 0, 0]])
+            self.assertEqual([row["means"] for row in result["rows"]], [[1.5, 4, None, 10], [5.5, None, None, 9], [None, None, None, None]])
+
+            calculated = engine.heatmap({"files": [alpha["id"]], "bins": 1,
+                "calculated_signals": [{"name": "Large", "formula": "Y * 1e307", "label": "Scaled", "unit": "A"}]})
+            self.assertFalse(calculated["aligned"])
+            self.assertEqual(calculated["signal"], "Scaled (calculated) [A]")
+            self.assertEqual(calculated["rows"][0]["counts"], [4])
+            self.assertAlmostEqual(calculated["rows"][0]["means"][0] / 1e307, 4.25)
+            with self.assertRaisesRegex(ValueError, "Choose one"):
+                engine.heatmap({"files": [alpha["id"]]})
+            with self.assertRaisesRegex(ValueError, "bins"):
+                engine.heatmap({"files": [alpha["id"]], "signals": [{"name": "Y"}], "bins": True})
     def test_overlay_preserves_values_and_breaks_gaps(self):
         with tempfile.TemporaryDirectory() as d:
             s=Session(d);a=s.add('first.rph',fixture());b=s.add('second.rph',fixture(delta=100))

@@ -140,6 +140,12 @@ Select 2 to 12 Y signals and open **Correlation matrix** below the chart. In ove
 
 Each cell shows Pearson's linear correlation from −1 to +1 and the number of sample pairs (**n**). The viewer uses finite values from the same sample and recording. The current sample filter and X eligibility apply, including finite X in X–Y mode. Different signal pairs can have different counts. A dash indicates a constant signal, a missing signal, or fewer than three pairs. Zoom and manual axis bounds leave the population unchanged.
 
+## Compare recordings with a heatmap
+
+Open **Heatmap comparison** below the chart, then choose one recorded or calculated Y signal and the number of time bins. With **Overlay files**, each included recording gets a row on the same color scale. With **One file at a time**, only the active recording appears. The horizontal axis shows elapsed minutes, or minutes from the active event when the main chart uses event-aligned elapsed time.
+
+Each cell shows the mean of finite samples that pass the current filter. Hover to see the time range, mean and sample count. Bins share the eligible time span across the recordings. Empty cells stay blank, and the viewer does not fill gaps. The panel supports up to 30 recordings. Changes to its signal and bins apply for the current session.
+
 ## Read and pin coordinates
 
 Move the mouse inside the plotting area for a vertical X line and a horizontal coordinate line. Labels show time or the chosen X signal value along the bottom and the inner axis coordinates. The readout and pin list include coordinates for any visible outer scales. Signal tooltips separately show actual recorded samples.
