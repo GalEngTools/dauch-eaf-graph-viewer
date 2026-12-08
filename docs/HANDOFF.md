@@ -10,6 +10,8 @@ The source reader now recognizes the VisualKB header variant reported under EAF-
 
 Overlay traces use solid lines for every recording. The legend still shows recording names and point modes retain their per-file markers.
 
+Sample filtering now supports inclusive ranges and a second AND condition on recorded tags or elapsed time.
+
 ## Current implementation — v1.1.0
 
 Sergio clarified that X must be a chosen recorded variable and Y another variable. v1.1.0 adds that workflow: the sidebar X button or X signal dropdown selects one horizontal tag; checkboxes select Y variables with Y-L/Y-R scales. Views persist the X tag, tooltips retain sample timestamps, and pins label the chosen variable. Pairing is within each file and sample, without sorting or interpolation.

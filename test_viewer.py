@@ -132,6 +132,32 @@ class ViewerTests(unittest.TestCase):
             trace = session.data({**time_view, "sample_filter": None})["traces"][0]
             self.assertEqual(trace["y"], [1, 2, None, 3])
 
+    def test_combined_sample_filter_matches_plot_statistics_and_csv(self):
+        import csv
+        rule = {
+            "signal": "Current1", "operator": "between", "threshold": 0, "upper": 2,
+            "and": {"source": "elapsed", "operator": "between", "threshold": 1 / 60, "upper": 10 / 60},
+        }
+        with tempfile.TemporaryDirectory() as folder:
+            session = Session(folder)
+            first = session.add("first.rph", fixture())
+            second = session.add("second.rph", fixture(delta=100))
+            view = {
+                "files": [first["id"], second["id"]], "signals": [{"name": "Current2"}],
+                "sample_filter": rule, "include_statistics": True,
+            }
+            plot = session.data(view)
+            self.assertEqual(plot["filter_matches"], {first["id"]: 2, second["id"]: 0})
+            self.assertEqual(plot["traces"][0]["y"], [None, 2, None, 3])
+            self.assertEqual(plot["statistics"][0]["count"], 2)
+            self.assertEqual([row["sample"] for row in session.sample_preview(view)["rows"]], [2, 3])
+            export = csv.DictReader(b"".join(session.sample_download(view)).decode().splitlines())
+            self.assertEqual([int(row["sample"]) for row in export], [2, 3])
+            session.save({**view, "name": "Filtered"})
+            self.assertEqual(Session(folder).views["Filtered"]["sample_filter"], rule)
+            with self.assertRaises(ValueError):
+                validate_view({**view, "sample_filter": {**rule, "upper": -1}})
+
     def test_sample_filter_settings_validate_and_roundtrip(self):
         rule = {"signal": "Current1", "operator": "gt", "threshold": 1.25}
         with tempfile.TemporaryDirectory() as d:
