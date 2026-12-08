@@ -143,3 +143,7 @@ The source archive and release manifest bind this dated source/documentation sna
 - Browser checks with generated recordings covered applying, clearing and restoring a saved filter, separate overlay counts, a missing filter signal, switching to X–Y and zero matches.
 - The fresh Windows ZIP extraction served byte-identical frontend files. Its engine passed HTTP checks for all four comparisons, overlay counts, X–Y pairing and saved-rule persistence.
 - This is validation of a local development package. The newer RPH report, private-recording browser checks and clean-machine acceptance are still open.
+
+## VisualKB header compatibility (2026-12-08)
+
+The original reader reproduced the reported signal-count failure. The updated source accepted the private recording and generated a chart trace. The synthetic regression compares names, samples, timestamps and gaps across both header layouts and checks truncated input. Ten Python tests and the Node cursor suite passed. Two older private-fixture tests were skipped. Windows package and browser verification remain open.
