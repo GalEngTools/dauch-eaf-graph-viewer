@@ -96,3 +96,7 @@ The source archive and release manifest bind this dated source/documentation sna
 - The audited source includes local build and packaging scripts. The source tree had no GitHub Actions workflows and GitHub listed no Actions runs. The published release is the verified download. An automated Windows build could not be verified.
 - A newer RPH failed to open according to a project discussion. The exact error, producer build and file bytes were unavailable for this review. The producer change is a possible explanation. The source still validates the single observed layout in the [format notes](ARCHITECTURE.md#observed-rph-layout).
 - This review verified the release download and inspected source and repository history. The packaged and browser tests recorded above are historical. The newer recording and clean-machine acceptance remain unverified.
+
+## VisualKB header compatibility (2026-12-08)
+
+The original reader reproduced the reported signal-count failure. The updated source accepted the private recording and generated a chart trace. The synthetic regression compares names, samples, timestamps and gaps across both header layouts and checks truncated input. Ten Python tests and the Node cursor suite passed. Two older private-fixture tests were skipped. Windows package and browser verification remain open.

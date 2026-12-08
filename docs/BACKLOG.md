@@ -51,7 +51,7 @@ The viewer opens supported binary RPH recordings, plots elapsed or UTC time tren
 | EAF-22 | Individual heat summary reports | Open | Generate a report for one recording inside the viewer. |
 | EAF-23 | Historical trend reports | Open | Add multi-heat reporting, including the daily and monthly workflows discussed in the comparison. |
 | EAF-24 | PDF report exports | Open | Add PDF export for reports once report content is defined. |
-| EAF-25 | Additional RPH format compatibility | Open | Reproduce the reported newer-file failure using its exact error and an approved private sample. Confirm the layout before extending validation. |
+| EAF-25 | Additional RPH format compatibility | Partial | The source reader supports the VisualKB header variant. Validate it in a packaged Windows build. |
 | EAF-26 | Application versioning and update notifications | Partial | Versioned GitHub releases exist. In-app version display and update notifications remain open. GitHub Actions builds were unverified. |
 | EAF-27 | Reliability and compatibility improvements | Partial | The release documents several fixes and checks. End-user acceptance, a clean-machine/browser matrix and recovery acceptance remain open. See [current handoff](HANDOFF.md#open-work-and-owners). |
 

@@ -20,10 +20,14 @@ class Recording:
 def read_rph(raw: bytes) -> Recording:
     if len(raw) < 27 or raw[:4] != b"\x81\x07\x0f\x2c":
         raise ValueError("Unrecognized RPH format. This reader supports the supplied Hoeganaes layout.")
-    columns = struct.unpack_from("<H", raw, 21)[0]
+    # Some recordings place a length-prefixed VisualKB marker before the count.
+    count_offset = 29 if raw[20:29] == b"\x08VisualKB" else 21
+    if len(raw) < count_offset + 2:
+        raise ValueError("RPH signal count is truncated.")
+    columns = struct.unpack_from("<H", raw, count_offset)[0]
     if not 1 <= columns <= 4096:
         raise ValueError("Invalid RPH signal count.")
-    offset, names = 23, []
+    offset, names = count_offset + 2, []
     for _ in range(columns):
         if offset >= len(raw):
             raise ValueError("RPH signal list is truncated.")

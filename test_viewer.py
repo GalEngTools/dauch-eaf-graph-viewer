@@ -44,6 +44,19 @@ class ViewerTests(unittest.TestCase):
         for view in STANDARD_VIEWS:
             self.assertTrue(set(s['name'] for s in view['signals']) <= set(r.names))
 
+    def test_visualkb_header_preserves_recording(self):
+        raw = fixture()
+        tagged = raw[:20] + b"\x08VisualKB" + raw[21:]
+        expected = read_rph(raw)
+        actual = read_rph(tagged)
+        self.assertEqual(actual.names, expected.names)
+        np.testing.assert_array_equal(actual.values, expected.values)
+        np.testing.assert_array_equal(actual.seconds, expected.seconds)
+        self.assertEqual(actual.gaps, expected.gaps)
+        for bad in (tagged[:29], tagged[:30], tagged[:-1]):
+            with self.assertRaises(ValueError):
+                read_rph(bad)
+
     def test_corrupt_files_rejected(self):
         raw=fixture()
         for bad in (raw[:20],raw[:-1],raw+b'\0',b'CSV!'+raw[4:]):
