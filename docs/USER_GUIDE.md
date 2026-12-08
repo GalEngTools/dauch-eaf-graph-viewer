@@ -52,6 +52,12 @@ Scatter is usually easiest to read for this comparison. If you choose Lines or L
 
 Crosshairs and pins show the chosen X variable's value, plus the visible Y coordinates. These cursor coordinates can fall between actual samples. Changing X clears old pins and zoom. To return to a time plot, choose **Minutes from file start** or **Recorded time (UTC)** under **X axis**, or select a standard view.
 
+## Fit a curve to X–Y samples
+
+In **Recorded signal (X–Y)** mode, choose a recorded X signal and at least one Y signal. Choose **Linear**, **Quadratic**, or **Cubic** under **Curve fit**. A dashed curve shows each successful fit over that recording and Y signal’s observed X range. Hover over it for the fitted Y value, R², and the number of pairs used.
+
+The fit uses only finite X–Y pairs that pass the active sample filter. Repeated X values count as separate recorded samples. If there are too few distinct X values, the chart lists the skipped fit. R² is undefined when Y is constant. The sample table, CSV, and signal statistics still use the recorded or calculated samples. Save the view to retain the fit setting, or choose **Off** to show the data alone.
+
 ## Customize a Y signal's label and unit
 
 1. Select a recorded Y signal or add a calculated signal.

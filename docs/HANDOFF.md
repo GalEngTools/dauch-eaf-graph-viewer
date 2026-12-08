@@ -22,6 +22,8 @@ EAF-14 adds [saved grid and legend choices and chart-only PNG/JPEG downloads](US
 
 EAF-15 reduces trace conversion time for large overlays. See the [packaged overlay measurements](VALIDATION.md#eaf-15-overlay-performance--2026-12-08).
 
+EAF-16 adds optional [polynomial fits for X–Y charts](USER_GUIDE.md#fit-a-curve-to-xy-samples).
+
 EAF-11 adds [recording search and bulk overlay controls](USER_GUIDE.md#open-and-compare-recordings) for files already loaded into the session.
 
 ## Current implementation — v1.1.0

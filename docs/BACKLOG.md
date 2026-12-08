@@ -49,7 +49,7 @@ The [shared comparison discussion](https://chatgpt.com/share/6b1819d0-bdb0-83ea-
 
 | ID | Feature | Status | Current behavior and remaining work |
 | --- | --- | --- | --- |
-| EAF-16 | Curve fitting and regression | Open | Add fitted curves to X–Y plots, including the polynomial fitting discussed in the comparison. |
+| EAF-16 | Curve fitting and regression | Implemented in source | Add per-trace linear, quadratic, and cubic fits to X–Y views, with an eligible pair count and R² on each fitted curve. |
 | EAF-17 | Histograms | Open | Add a distribution view with interpretable bins and counts. |
 | EAF-18 | 3D and color-coded scatter plots | Open | Add a third recorded dimension as color or a 3D coordinate. Existing X–Y charts use two recorded dimensions. |
 | EAF-19 | Correlation matrix | Open | Compute and display correlations across selected signals over a defined sample population. |

@@ -137,7 +137,11 @@ main:has(#alignmentControls[open]:not([hidden]),#chartAppearance[open]) #graphCa
  <p class="muted" style="margin:4px 0">Images contain the chart without pins or saved annotations.</p>
  <div id="chartExportStatus" class="muted" role="status"></div>
 </details>
-<div id="xyControls" class="row" hidden><label>X signal <select id="xSignal" aria-label="X signal"><option value="">Choose a signal…</option></select></label><span class="muted">Y variables: check signals in the sidebar. Each point pairs values from the same sample.</span></div>
+<div id="xyControls" class="row" hidden>
+ <label>X signal <select id="xSignal" aria-label="X signal"><option value="">Choose a signal…</option></select></label>
+ <label>Curve fit <select id="fitDegree"><option value="0">Off</option><option value="1">Linear</option><option value="2">Quadratic</option><option value="3">Cubic</option></select></label>
+ <span id="fitStatus" class="muted" role="status"></span>
+</div>
 <details id="filterControls">
 <summary>Sample filter</summary>
 <form id="filterForm" class="row">
@@ -226,7 +230,7 @@ function settings(){
  return {name:$('viewname').value.trim()||activeName||'My view',group:$('viewGroup').value.trim(),signals,calculated_signals,
   mode:$('mode').value,x:$('x').value,x_signal:$('x').value==='signal'?xSignal:'',
   lines:$('lines').value,width:Number($('width').value),chart:$('chart').value,chart_layout:$('chartLayout').value,
-  show_grid:$('showGrid').checked,legend:$('chartLegend').value,
+  show_grid:$('showGrid').checked,legend:$('chartLegend').value,fit_degree:Number($('fitDegree').value),
   sample_filter:sampleFilter,alignment,axes:axisSettings};
 }
 function viewFiles(view){
@@ -659,7 +663,7 @@ function axisLayout(settings,clock=false){
 }
 function updatePlotControls(){const scatter=$('chart').value==='scatter';$('width').disabled=scatter;$('lines').disabled=scatter;$('xyControls').hidden=$('x').value!=='signal';$('alignmentControls').hidden=$('x').value!=='elapsed';}
 function setXSignal(name){activeName='';description='';$('saved').value='';renderPresets();const entering=$('x').value!=='signal';xSignal=name;$('x').value='signal';if(entering)$('chart').value='scatter';selected=selected.filter(s=>s.formula||s.name!==name);resetXAxisSettings();updatePlotControls();renderSignals();plot();}
-function apply(v){selected=[...v.signals,...(v.calculated_signals??[])].map(s=>({...s}));showCalculationEditor(null);xSignal=v.x_signal||'';setSampleFilter(v.sample_filter??null);setAlignment(v.alignment??null);activeName=v.name;description=v.description||'Your saved signal selection and display settings.';$('viewname').value=v.name;$('viewGroup').value=v.group??'';['mode','x','lines'].forEach(id=>$(id).value=v[id]);loadAxisSettings(v.axes??{});if(Object.keys(axisSettings).length)axisRevision++;$('width').value=String(v.width??1);$('chart').value=v.chart||'lines';$('chartLayout').value=v.chart_layout??'single';$('showGrid').checked=v.show_grid??true;$('chartLegend').value=v.legend??'auto';renderSaved(v.name);updatePlotControls();renderPresets();renderFiles();renderSignals();plot();}
+function apply(v){selected=[...v.signals,...(v.calculated_signals??[])].map(s=>({...s}));showCalculationEditor(null);xSignal=v.x_signal||'';setSampleFilter(v.sample_filter??null);setAlignment(v.alignment??null);activeName=v.name;description=v.description||'Your saved signal selection and display settings.';$('viewname').value=v.name;$('viewGroup').value=v.group??'';['mode','x','lines'].forEach(id=>$(id).value=v[id]);loadAxisSettings(v.axes??{});if(Object.keys(axisSettings).length)axisRevision++;$('width').value=String(v.width??1);$('chart').value=v.chart||'lines';$('chartLayout').value=v.chart_layout??'single';$('showGrid').checked=v.show_grid??true;$('chartLegend').value=v.legend??'auto';$('fitDegree').value=String(v.fit_degree??0);renderSaved(v.name);updatePlotControls();renderPresets();renderFiles();renderSignals();plot();}
 // Render updates in order, using a snapshot of the requested view. An old
 // response cannot overwrite newer selections, and failed updates hide stale data.
 let renderQueue=Promise.resolve(),plotBusy=false,revealStatistics=false,exportBusy=false;
@@ -697,12 +701,24 @@ const cursorController=EafCursor.mount($('plot'),()=>{
 function plotlyText(value){
  return value.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
 }
+function fittedTraces(fits,traces,degree){
+ const sources=new Map(traces.map(trace=>[trace.uid,trace]));
+ const label=['','Linear fit','Quadratic fit','Cubic fit'][degree];
+ return fits.map(fit=>{
+  const source=sources.get(fit.trace_uid);
+  const score=fit.r_squared===null?'undefined (constant Y)':formatStatistic(fit.r_squared);
+  return {uid:'f'+source.uid,name:source.name+' · '+label,type:'scatter',mode:'lines',
+   x:fit.x,y:fit.y,yaxis:source.yaxis,line:{color:source.line.color,dash:'dash',width:2},
+   hovertemplate:'X: %{x:.7g}<br>Fitted Y: %{y:.7g}<br>R²: '+score+' · '+fit.count+' pairs<extra>%{fullData.name}</extra>'};
+ });
+}
 async function plot(){
  const revision=++generation,view=settings(),includeStatistics=$('statisticsPanel').open;
  const viewportRevision=axisRevision;
  if(includeStatistics)renderStatistics([],'Updating statistics…');
  plotBusy=true;cursorController.begin();$('plot').style.visibility='hidden';
  updateImageExport();
+ $('fitStatus').textContent='';
  const files=viewFiles(view);
  void refreshSamplePreview(view,files);
  const ySignals=[...view.signals,...view.calculated_signals];
@@ -762,7 +778,8 @@ async function plot(){
    const previousHeight=$('plot').clientHeight;
    graphCard.classList.toggle('stacked',stacked);
    graphCard.style.setProperty('--stack-height', (190+panels.length*138)+'px');
-   await Plotly.react('plot',traces,{
+   const fits=result.fits?.length?fittedTraces(result.fits,traces,view.fit_degree):[];
+   await Plotly.react('plot',[...traces,...fits],{
     paper_bgcolor:'white',plot_bgcolor:'#fafbfc',margin:{t:12,b:70,l:85,r:85},
     font:{family:'Segoe UI',color:'#30343b'},hovermode:'closest',
     xaxis:{title:{text:xTitle},type:clock?'date':'linear',domain,showgrid:view.show_grid,
@@ -776,6 +793,9 @@ async function plot(){
     modeBarButtonsToRemove:['sendChartToCloud'],toImageButtonOptions:{filename:'Dauch_EAF_graph',format:'png',scale:2},
    });
    if(revision!==generation)return;
+   if(result.fits)$('fitStatus').textContent=fits.length
+    ?'Hover over a dashed curve for R² and pair count.'
+    :'No curves fit the selected pairs.';
    // The observer can fire while react is busy. Resize within the same queue
    // when changing the card height so the panels and cursor use the same pixels.
    if(previousHeight!==$('plot').clientHeight)await Plotly.Plots.resize($('plot'));
@@ -794,7 +814,11 @@ async function plot(){
    const series=yAxes.map(([key,axis])=>[axis.label,ySignals.filter(s=>s.axis===key).map(signalLabel)])
     .filter(([,signals])=>signals.length).map(([label,signals])=>label+': '+signals.join(', '));
    $('plot').setAttribute('aria-label',[xTitle,...series].join('; '));
-   message(result.missing.length?'Signals missing from these recordings:\n'+result.missing.join('\n'):state.warning||(!files.length?'Add or select a recording.':!ySignals.length?'Choose a standard view or select signals on the left.':''));
+   const warnings=[
+    ...(result.missing.length?['Unavailable in selected recordings:',...result.missing]:[]),
+    ...(result.fit_warnings?.length?['Curve fit skipped:',...result.fit_warnings]:[]),
+   ];
+   message(warnings.length?warnings.join('\n'):state.warning||(!files.length?'Add or select a recording.':!ySignals.length?'Choose a standard view or select signals on the left.':''));
   });renderQueue=render;await render;
  }catch(e){
   if(revision!==generation)return;
@@ -848,6 +872,7 @@ $('search').oninput=renderSignals;$('clear').onclick=()=>{selected=[];showCalcul
 $('x').onchange=()=>{if($('x').value==='signal'){$('chart').value='scatter';setXSignal(xSignal||selected.find(s=>!s.formula)?.name||'');}else{resetXAxisSettings();updatePlotControls();renderSignals();plot();}};$('xSignal').onchange=()=>setXSignal($('xSignal').value);
 $('chart').onchange=()=>{updatePlotControls();plot();};
 $('chartLayout').onchange=()=>plot();
+$('fitDegree').onchange=()=>plot();
 $('showGrid').onchange=()=>plot();
 $('chartLegend').onchange=()=>plot();
 $('downloadChart').onclick=downloadChart;
