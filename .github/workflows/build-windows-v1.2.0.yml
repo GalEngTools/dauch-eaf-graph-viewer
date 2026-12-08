@@ -1,0 +1,58 @@
+name: Build and test Windows v1.2.0
+on:
+  push:
+    branches: [release/windows-v1.2.0]
+permissions:
+  contents: read
+jobs:
+  release:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 1884b7a784ca33a996670cb3acf795341457e802
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Test and package
+        shell: powershell
+        run: |
+          python -m venv .venv
+          .\.venv\Scripts\python.exe -m pip install -r requirements-graph.txt
+          if ($LASTEXITCODE) { throw 'Dependency installation failed' }
+          .\.venv\Scripts\python.exe -m unittest test_viewer
+          if ($LASTEXITCODE) { throw 'Python tests failed' }
+          node --test test_cursor_tools.cjs
+          if ($LASTEXITCODE) { throw 'Node tests failed' }
+          .\build_graph_viewer.ps1 -ReleaseVersion 1.2.0
+          .\.venv\Scripts\python.exe package_graph_viewer.py
+          if ($LASTEXITCODE) { throw 'Packaging failed' }
+      - name: Test staged installation and restart
+        shell: powershell
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP ('eaf-test-' + [guid]::NewGuid())
+          $stage = Join-Path $root 'stage'
+          $install = Join-Path $root 'Viewer'
+          New-Item -ItemType Directory -Path $stage,$install | Out-Null
+          Set-Content -LiteralPath (Join-Path $install VERSION.txt) -Value '1.1.0'
+          Set-Content -LiteralPath (Join-Path $install sentinel.txt) -Value 'retained'
+          Expand-Archive -LiteralPath Dauch_EAF_Graph_Viewer_Windows.zip -DestinationPath $stage
+          $worker = Join-Path $stage 'Apply-Update.ps1'
+          Copy-Item Update-GraphViewer.ps1 $worker
+          powershell.exe -NoProfile -ExecutionPolicy Bypass -File $worker -Apply -InstallDir $install -PreviousVersion 1.1.0
+          if ($LASTEXITCODE) { throw 'Update subprocess failed' }
+          if ((Get-Content -LiteralPath (Join-Path $install VERSION.txt) -Raw).Trim() -ne '1.2.0') { throw 'Update did not install' }
+          $backups = @(Get-ChildItem -LiteralPath $root -Directory -Filter 'Dauch EAF Graph Viewer backup *')
+          if ($backups.Count -ne 1 -or !(Test-Path -LiteralPath (Join-Path $backups[0].FullName sentinel.txt))) { throw 'Recovery folder missing' }
+          Start-Sleep -Seconds 5
+          $viewer = Get-Process -Name 'Dauch EAF Graph Viewer' -ErrorAction Stop
+          $engine = Get-Process -Name EAFGraphEngine -ErrorAction Stop
+          $viewer | Stop-Process
+          $engine | Stop-Process -ErrorAction SilentlyContinue
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Dauch-EAF-Graph-Viewer-Windows-v1.2.0
+          path: Dauch_EAF_Graph_Viewer_Windows.zip
+          if-no-files-found: error
+          retention-days: 14
