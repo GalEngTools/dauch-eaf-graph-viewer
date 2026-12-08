@@ -93,3 +93,7 @@ EAF-08 adds an optional layout that stacks occupied Y axes into separate panels 
 ## Event alignment in source — 2026-12-08
 
 EAF-09 can align recordings by the first qualifying threshold crossing and retains the alignment rule in a saved view.
+
+## Saved annotations and measurements in source — 2026-12-08
+
+EAF-10 adds named points and measurements based on temporary chart pins. Stored items match the recording contents and chart context. Measurements retain both endpoints and show signed differences on comparable axes.

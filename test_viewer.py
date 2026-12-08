@@ -635,6 +635,54 @@ class ViewerTests(unittest.TestCase):
             self.assertEqual(alone[0]['uid'],together[count*3]['uid'])
             for trace in together:self.assertRegex(trace['uid'],r'^t[0-9a-f]{24}$')
 
+    def test_annotations_restore_for_matching_chart_and_preserve_other_window_saves(self):
+        with tempfile.TemporaryDirectory() as folder:
+            session = Session(folder)
+            second_window = Session(folder)
+            raw = fixture()
+            other = fixture(delta=100)
+            keys = [session.add("one.rph", raw)["id"], session.add("two.rph", other)["id"]]
+            second_window.add("renamed.rph", other)
+            second_window.add("another-name.rph", raw)
+            signals = [["Current1", "left", None]]
+            context = json.dumps([keys, signals, "elapsed", "", None, "single"])
+            reverse = json.dumps([keys[::-1], signals, "elapsed", "", None, "single"])
+            aligned = json.dumps([keys, signals, "elapsed", "", None, "single", {"tag": "Current2"}])
+            first = {"x": 0.5, "left": 1, "anchor": "left", "type": "linear", "xLabel": ""}
+            last = {**first, "x": 1.5, "left": 4}
+            note = session.save_annotation({"context": context, "label": "Start", "points": [first]})
+            measurement = second_window.save_annotation({"context": reverse, "label": "Spacing", "points": [first, last]})
+            self.assertEqual(session.list_annotations(context), [note, measurement])
+            self.assertEqual(session.list_annotations(aligned), [])
+            reopened = Session(folder)
+            self.assertEqual(reopened.list_annotations(context), [])
+            reopened.add("one.rph", raw)
+            reopened.add("two.rph", other)
+            self.assertEqual(reopened.list_annotations(context), [note, measurement])
+            reopened.remove_annotation({"context": aligned, "id": note["id"]})
+            self.assertEqual(reopened.list_annotations(context), [note, measurement])
+            reopened.remove_annotation({"context": context, "id": note["id"]})
+            self.assertEqual(session.list_annotations(context), [measurement])
+            self.assertFalse((Path(folder) / "views.json").exists())
+
+    def test_annotations_reject_invalid_coordinates_and_do_not_rewrite_damaged_settings(self):
+        with tempfile.TemporaryDirectory() as folder:
+            session = Session(folder)
+            key = session.add("test.rph", fixture())["id"]
+            context = json.dumps([[key], [["Current1", "left", None]], "elapsed", "", None, "single"])
+            point = {"x": 0, "left": 1, "anchor": "left", "type": "linear", "xLabel": ""}
+            entry = {"context": context, "label": "Point", "points": [point]}
+            for bad in ({"label": " "}, {"points": [{**point, "x": float("nan")}]},
+                        {"points": [{**point, "anchor": "right"}]}, {"points": [point, {**point, "type": "date"}]},
+                        {"context": "[[]]"}, {"context": json.dumps([["f" * 24]])}):
+                with self.subTest(bad=bad), self.assertRaises(ValueError):
+                    session.save_annotation({**entry, **bad})
+            saved = Path(folder) / "annotations.json"
+            saved.write_text("damaged data", encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "Original settings retained"):
+                session.save_annotation(entry)
+            self.assertEqual(saved.read_text(encoding="utf-8"), "damaged data")
+
     def test_external_view_changes_and_recovery(self):
         with tempfile.TemporaryDirectory() as d:
             first=Session(d);second=Session(d)

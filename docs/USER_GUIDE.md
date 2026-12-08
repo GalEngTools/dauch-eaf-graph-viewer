@@ -118,6 +118,14 @@ Pins keep their numeric coordinates while zooming or changing line thickness, co
 
 A click is briefly delayed so double-click reset still works. A drag selects a zoom region rather than adding a pin.
 
+## Save annotations and measurements
+
+Pin a chart coordinate and open **Annotations and measurements** in the sidebar. Enter a name and select a **Start pin**. Leave **End pin** blank to save a single point, or select another pin to measure the difference from start to end. Choose **Save item**.
+
+The measurement shows elapsed or aligned time in minutes, UTC differences in seconds, or the selected X signal difference. Y differences are shown for scales present on both pins. These are differences between cursor coordinates. Hover over the plotted trace when you need actual recorded samples.
+
+To find the item again, reopen the same recordings and return to the same signal selections, axes, X mode, layout and filter. Use **Show** to restore its coordinates as temporary pins or **Remove** to delete the saved item. The app stores these items on this computer separately from named views. View exports and chart PNGs omit them.
+
 ## Chart controls
 
 Use the mouse wheel over the chart to zoom, drag a region to zoom into it, and double-click to reset. The toolbar also offers pan, zoom, reset, and PNG export. Click legend entries to hide/show individual traces.

@@ -16,4 +16,6 @@ reference/
 views.json
 views.lock
 views-*.tmp
+annotations.json
+annotations-*.tmp
 .env

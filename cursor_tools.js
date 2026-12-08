@@ -22,6 +22,18 @@
  function number(value){return Number.isFinite(value)?Number(value.toPrecision(7)).toLocaleString('en-US',{maximumFractionDigits:8}):'—';}
  function time(value,type){return type==='date'?new Date(value).toISOString().replace('T',' ').replace('Z',' UTC'):number(value)+(type==='signal'?'':' min');}
  function xLabel(point){return point.type==='signal'?'X ('+point.xLabel+')':point.type==='aligned'?'Aligned time':'Time';}
+ function yReadout(point){
+  return axes.filter(([key,axis])=>key===axis.side||Number.isFinite(point[key]))
+   .map(([key,axis])=>axis.label+': '+number(point[key])).join('  |  ');
+ }
+ function annotationSummary(points){
+  const [first,last]=points;
+  if(!last)return xLabel(first)+': '+time(first.x,first.type)+'  |  '+yReadout(first);
+  const dx=last.x-first.x;
+  const horizontal=first.type==='date'?number(dx/1000)+' s':number(dx)+(first.type==='signal'?'':' min');
+  return ['Δ'+(first.type==='signal'?xLabel(first):'Time')+': '+horizontal,...axes.filter(([key])=>Number.isFinite(first[key])&&Number.isFinite(last[key]))
+   .map(([key,axis])=>'Δ'+axis.label+': '+number(last[key]-first[key]))].join('  |  ');
+ }
  class PinStore{
   constructor(){this.pins=[];this.active=null;this.context=null;}
   setContext(context){const changed=this.context!==null&&this.context!==context;this.context=context;if(changed)this.clear();return changed;}
@@ -49,7 +61,7 @@
    this.pendingValue=start;this.pending=this.timer(()=>this.commit(),this.delay);
   }
  }
- function mount(gd,resize){
+ function mount(gd,resize,request){
   const $=id=>document.getElementById(id),store=new PinStore();
   let pointer=null,frame=0,enabled=false,bound=false,axisInfo={kind:'elapsed',label:''};
   const create=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;};
@@ -85,12 +97,63 @@
    return {x:axisValue(g.l.xaxis,fx),...values,type:['signal','aligned'].includes(axisInfo.kind)?axisInfo.kind:g.l.xaxis.type,xLabel:axisInfo.label,anchor};
   }
   function yPixel(g,point,key){const panel=g.y[key];return panel&&Number.isFinite(point[key])?panel.top+(1-axisFraction(panel.scale,point[key]))*panel.height:NaN;}
-  function yReadout(point){
-   return axes.filter(([key,axis])=>key===axis.side||Number.isFinite(point[key]))
-    .map(([key,axis])=>axis.label+': '+number(point[key])).join('  |  ');
-  }
   function inY(panel,y,padding=0.5){return !!panel&&Number.isFinite(y)&&y>=panel.top-padding&&y<=panel.top+panel.height+padding;}
   function hide(){ $('cursorOverlay').hidden=true;$('cursorReadout').textContent='Move to read coordinates · click to pin (up to 10).'; }
+  let annotationRevision=0,listedContext=null,savingAnnotation=false;
+  const annotationStatus=text=>$('annotationStatus').textContent=text;
+  function updateAnnotationForm(){
+   for(const [id,placeholder] of [['annotationStart','Choose a pin'],['annotationEnd','No end pin']]){
+    const select=$(id),previous=select.value;
+    select.replaceChildren(new Option(placeholder,''),...store.pins.map(pin=>new Option('P'+pin.id,pin.id)));
+    select.value=store.pins.some(pin=>String(pin.id)===previous)?previous:'';
+   }
+   $('saveAnnotation').disabled=!enabled||!store.pins.length||savingAnnotation;
+  }
+  function showAnnotation(points){
+   const fields=['x','type','xLabel','anchor',...axes.map(([key])=>key)];
+   const existing=point=>store.pins.find(pin=>fields.every(key=>(pin[key]??null)===(point[key]??null)));
+   if(store.pins.length+points.filter(point=>!existing(point)).length>10){
+    annotationStatus('Clear some temporary pins before showing this item.');
+    return;
+   }
+   for(const point of points)store.active=(existing(point)??store.add(point)).id;
+   renderTable();schedule();
+  }
+  async function loadAnnotations(){
+   const context=store.context,revision=++annotationRevision;
+   const list=$('annotationList');
+   listedContext=null;
+   list.replaceChildren();
+   if(!enabled||!$('annotations').open)return;
+   annotationStatus('Loading saved items…');
+   try{
+    const entries=await request('annotations',{context});
+    if(revision!==annotationRevision||context!==store.context)return;
+    listedContext=context;
+    annotationStatus(entries.length?'':'No saved items for this chart.');
+    for(const entry of entries){
+     const row=create('li',undefined,'annotation-entry');
+     const actions=create('div',undefined,'row');
+     const show=create('button','Show');
+     show.setAttribute('aria-label','Show '+entry.label);
+     show.onclick=()=>{if(enabled&&context===store.context)showAnnotation(entry.points);};
+     const remove=create('button','Remove');
+     remove.setAttribute('aria-label','Remove '+entry.label);
+     remove.onclick=async()=>{
+      if(!enabled||context!==store.context||!confirm('Remove saved item “'+entry.label+'”?'))return;
+      try{
+       await request('remove-annotation',{context,id:entry.id});
+       if(context===store.context)await loadAnnotations();
+      }catch(error){if(context===store.context)annotationStatus(error.message);}
+     };
+     actions.append(show,remove);
+     row.append(create('strong',entry.label),create('div',annotationSummary(entry.points),'muted'),actions);
+     list.append(row);
+    }
+   }catch(error){
+    if(revision===annotationRevision&&context===store.context)annotationStatus(error.message);
+   }
+  }
   function renderTable(){
    $('pinCount').textContent=store.pins.length+' / 10';$('pinList').replaceChildren();
    $('clearPins').disabled=!store.pins.length;$('liveCursor').disabled=store.active===null;
@@ -101,6 +164,7 @@
     const remove=create('button','×','pin-remove');remove.setAttribute('aria-label','Remove pin '+pin.id);remove.onclick=()=>{store.remove(pin.id);$('pinNotice').textContent='';renderTable();schedule();};
     row.append(select,remove);$('pinList').append(row);
    }
+   updateAnnotationForm();
   }
   function drawPins(g){
    $('pinMarkers').replaceChildren();if(!enabled||!g)return;
@@ -157,12 +221,29 @@
    $('clearPins').onclick=()=>{clicks.cancel();store.clear();$('pinNotice').textContent='';renderTable();schedule();};
    $('liveCursor').onclick=()=>{store.active=null;pointer=null;renderTable();schedule();};
   }
+  $('annotations').ontoggle=()=>{if($('annotations').open&&enabled)loadAnnotations();};
+  $('annotationForm').onsubmit=async event=>{
+   event.preventDefault();
+   if(!enabled||savingAnnotation)return;
+   const context=store.context,start=store.pins.find(pin=>String(pin.id)===$('annotationStart').value);
+   const endId=$('annotationEnd').value,end=store.pins.find(pin=>String(pin.id)===endId);
+   if(!start||start===end||endId&&!end){
+    annotationStatus('Choose a start pin and, for a measurement, a different end pin.');
+    return;
+   }
+   savingAnnotation=true;updateAnnotationForm();
+   try{
+    await request('save-annotation',{context,label:$('annotationLabel').value,points:end?[start,end]:[start]});
+    if(context===store.context){$('annotationLabel').value='';await loadAnnotations();}
+   }catch(error){if(context===store.context)annotationStatus(error.message);}
+   finally{savingAnnotation=false;updateAnnotationForm();}
+  };
   renderTable();
   return {
-   begin(){enabled=false;pointer=null;clicks.cancel();hide();$('pinMarkers').replaceChildren();},
-   ready(context,info={kind:'elapsed',label:''}){axisInfo=info;const count=store.pins.length;const changed=store.setContext(context);if(changed&&count)$('pinNotice').textContent='Pins cleared because the chart selection or layout changed.';enabled=true;bind();renderTable();schedule();},
-   fail(){store.clear();renderTable();enabled=false;hide();$('pinMarkers').replaceChildren();}
+   begin(){enabled=false;updateAnnotationForm();pointer=null;clicks.cancel();hide();$('pinMarkers').replaceChildren();},
+   ready(context,info={kind:'elapsed',label:''}){axisInfo=info;const count=store.pins.length;const changed=store.setContext(context);if(changed&&count)$('pinNotice').textContent='Pins cleared because the chart selection or layout changed.';enabled=true;bind();renderTable();if($('annotations').open&&listedContext!==context)loadAnnotations();schedule();},
+   fail(){enabled=false;listedContext=null;annotationRevision++;$('annotationList').replaceChildren();annotationStatus('Saved items appear when the chart is ready.');store.clear();renderTable();hide();$('pinMarkers').replaceChildren();}
   };
  }
- return {Y_AXES,PinStore,ClickTracker,axisValue,axisFraction,number,time,xLabel,mount};
+ return {Y_AXES,PinStore,ClickTracker,axisValue,axisFraction,number,time,xLabel,annotationSummary,mount};
 });

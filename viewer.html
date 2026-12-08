@@ -51,11 +51,23 @@ main:has(#graphCard.stacked){overflow-y:auto}
 #alignmentThreshold{width:8em}
 main:has(#alignmentControls[open]:not([hidden])){overflow-y:auto}
 main:has(#alignmentControls[open]:not([hidden])) #graphCard:not(.stacked){min-height:360px}
+#annotations{margin-top:8px}#annotationForm{display:grid;gap:6px;margin:8px 0}
+#annotationStatus{margin:6px 0}#annotationList{padding:0;margin:0;list-style:none;max-height:230px;overflow:auto}
+.annotation-entry{border-top:1px solid #e2e4e9;padding:6px 0;overflow-wrap:anywhere}.annotation-entry button{padding:4px 6px;font-size:12px}
 </style></head><body>
 <header><strong>DAUCH</strong><span>EAF Graph Viewer</span><span class="small" style="margin-left:auto">Local files · SmartArc review</span></header>
 <div class="shell"><aside>
 <h2>Recordings</h2><div id="drop"><button id="choose" class="primary">Add RPH files</button><div class="muted">or drop one or several anywhere here</div><input id="filesInput" type="file" accept=".rph" multiple hidden></div><div id="fileList"></div>
 <h2>Pinned points <span id="pinCount">0 / 10</span></h2><div class="muted">Click the chart to pin coordinates. Pins belong to the current files and signal axes.</div><div id="pinControls" class="row"><button id="liveCursor" disabled>Live cursor</button><button id="clearPins" disabled>Clear pins</button></div><div id="pinNotice" role="status"></div><div id="pinList"></div>
+<details id="annotations"><summary>Annotations and measurements</summary>
+<form id="annotationForm">
+<label>Name <input id="annotationLabel" class="wide" required maxlength="120"></label>
+<div class="row"><label>Start pin <select id="annotationStart" required></select></label>
+<label>End pin <select id="annotationEnd"></select></label><button id="saveAnnotation" disabled>Save item</button></div>
+<div class="muted">Choose a start pin for a note. Add an end pin to measure the difference between cursor coordinates.</div>
+</form>
+<div id="annotationStatus" class="muted" role="status"></div><ul id="annotationList"></ul>
+</details>
 <h2>Standard views</h2><div id="presets"></div>
 <h2>My saved views</h2><div class="row"><select id="saved" class="wide"><option value="">Choose a saved view…</option></select></div><div class="row" style="margin-top:8px"><input id="viewname" placeholder="Name this view" maxlength="100"><button id="save">Save</button></div><div class="row" style="margin-top:8px"><button id="export">Export view</button><button id="import">Import view</button><input id="importInput" type="file" accept=".json" hidden></div>
 <h2 id="signalTitle">All signals</h2><div class="muted">Check variables for Y · click X for the horizontal variable.</div><input id="search" class="wide" type="search" placeholder="Find a signal…"><div id="signalList" class="signals"></div><h2>Selected Y signals</h2><div class="muted">Y-L and Y-R are the inner scales. Y-L2 and Y-R2 are the outer scales.</div><div id="selected"></div><button id="clear">Clear Y selection</button>
@@ -533,7 +545,7 @@ let renderQueue=Promise.resolve(),plotBusy=false,revealStatistics=false;
 const cursorController=EafCursor.mount($('plot'),()=>{
  // Plotly resize and react both mutate renderer state; never run them together.
  renderQueue=renderQueue.catch(()=>{}).then(async()=>{if(!plotBusy&&$('plot')._fullLayout)await Plotly.Plots.resize($('plot'));}).catch(()=>{});
-});
+},api);
 // Plotly accepts markup in chart text. Treat display labels and units as text.
 function plotlyText(value){
  return value.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');

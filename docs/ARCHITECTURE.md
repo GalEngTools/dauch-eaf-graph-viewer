@@ -12,7 +12,7 @@
 | `viewer.html` | Dauch interface, file/signal/view controls, serialized Plotly rendering. |
 | `cursor_tools.js` | Axis coordinate math, pin store, click/drag distinction and overlays. |
 
-The launcher starts the bundled engine without opening a console, reads its local URL, and opens the user's browser. The browser and launcher send file bytes to that engine. Decoded recordings remain in memory; only named view settings are persisted. Closing the launcher terminates the engine it created, not other viewer sessions.
+The launcher starts the bundled engine without opening a console, reads its local URL, and opens the user's browser. The browser and launcher send file bytes to that engine. Decoded recordings remain in memory. The engine persists named view settings and saved chart annotations. Closing the launcher terminates the engine it created.
 
 The engine binds only to `127.0.0.1` on a dynamically assigned port. Every session uses a random URL path; requests require the expected Host and, if provided, Origin. Plotly and page assets are bundled locally. This is a single-computer application, not a network-hosted multi-user service. The URL is a local access secret, not a user authentication system.
 
@@ -84,6 +84,8 @@ Pin identity is scoped to the recording IDs, signal/axis mapping, chart layout, 
 
 Single clicks are delayed 360 ms to distinguish double-click reset; movement over four pixels is treated as a drag. Mouse release is observed at the window because Plotly creates a temporary drag cover outside the plot. Pins and crosshairs are HTML overlays, separate from Plotly's PNG export.
 
+Saved chart annotations use a separate `annotations.json` file. Each item stores a name, an opaque hash of its chart context, and one or two original cursor coordinates. File content IDs are sorted for matching when an overlay's files are loaded in a different order. Measurements derive signed deltas at display time and show Y differences only on shared axes. Reads and mutations use the same settings lock, and writes replace the file atomically. A malformed file stays intact.
+
 ## Saved views and limits
 
 `views.json` is a list of validated view objects. Saves re-read it under an operating-system file lock and replace it atomically. Invalid existing settings are preserved and block saving until repaired or moved aside. Reading session state reloads the saved view file, allowing another window's completed saves to be discovered on refresh.
@@ -103,4 +105,5 @@ All routes are relative to the random session URL. They are implementation detai
 | POST | `sample-preview` | JSON settings and recording IDs. Returns a bounded preview, eligible row count and missing-tag notices. |
 | POST | `samples.csv` | Form field `selection` containing JSON settings and recording IDs. Returns a streamed CSV attachment. |
 | POST | `save` | Validated named view JSON. |
+| POST | `annotations`, `save-annotation`, `remove-annotation` | List, add or remove a chart-scoped saved point or measurement. |
 | POST | `remove` | Remove a recording ID from memory. |
