@@ -22,7 +22,7 @@ The engine binds only to `127.0.0.1` on a dynamically assigned port. Every sessi
 
 ## Observed RPH layout
 
-The VisualKB variant stores a length byte and the ASCII marker `VisualKB` at bytes 20–28. Its signal count starts at byte 29 and its signal list at byte 31. The sample and timestamp layouts are shared.
+The VisualKB variant stores a length byte and the ASCII marker `VisualKB` at bytes 20–28. Its signal count starts at byte 29 and its signal list at byte 31. The sample and timestamp layouts are shared. After validation the recording metadata exposes `rph_layout` as `legacy` or `visualkb` for the browser's recording tooltip.
 
 All integer and float fields below are little-endian. This describes the layout implemented from the supplied files, not a vendor-wide format specification.
 

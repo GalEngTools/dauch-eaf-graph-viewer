@@ -38,6 +38,8 @@ EAF-23 adds [daily and monthly historical reports](USER_GUIDE.md#compare-daily-o
 
 EAF-24 adds [PDF export](USER_GUIDE.md#save-a-report-as-pdf) for the heat summary and historical trend table through the browser's print destination.
 
+EAF-25 makes the recognized RPH header visible in the recording tooltip and adds [a packaged compatibility check](DEVELOPMENT.md#test-the-actual-package) for supplied legacy or VisualKB recordings. Additional layouts still need representative examples.
+
 ## Current implementation — v1.1.0
 
 Sergio clarified that X must be a chosen recorded variable and Y another variable. v1.1.0 adds that workflow: the sidebar X button or X signal dropdown selects one horizontal tag; checkboxes select Y variables with Y-L/Y-R scales. Views persist the X tag, tooltips retain sample timestamps, and pins label the chosen variable. Pairing is within each file and sample, without sorting or interpolation.

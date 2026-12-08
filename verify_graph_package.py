@@ -1,8 +1,9 @@
-"""Exercise the packaged executable, not the source interpreter.
+"""Exercise the packaged executable with local RPH recordings.
 
-Five modified copies of the one supplied RPH exercise multi-file comparison.
-They are test fixtures only, never represented as additional production heats.
+With --recording, verify the supplied file without modifying it. The optional
+legacy comparison check uses one original recording and five in-memory variants.
 """
+import argparse
 import json
 import os
 from pathlib import Path
@@ -11,11 +12,12 @@ import subprocess
 import sys
 import tempfile
 import math
-from urllib.request import Request, urlopen
 from urllib.error import HTTPError
+from urllib.parse import urlencode
+from urllib.request import Request, urlopen
+import numpy as np
 from rph_reader import read_rph
 
-EXE = Path(sys.argv[1]).resolve()
 REAL = Path(os.environ.get("EAF_RPH_DIR", Path.home() / "Downloads")) / "Hoeganaes23217.rph"
 
 
@@ -24,19 +26,78 @@ def call(url, route, body=None, raw=False):
     with urlopen(req,timeout=60) as r:return json.load(r)
 
 
-def launch(directory):
-    p=subprocess.Popen([str(EXE),'--no-browser','--views',directory],stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True)
+def launch(directory, executable=None):
+    executable = Path(executable or sys.argv[1]).resolve()
+    p=subprocess.Popen([str(executable),'--no-browser','--views',directory],stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True)
     url=p.stdout.readline().strip()
     if not url.startswith('http://127.0.0.1:'):
         p.terminate();raise AssertionError('Packaged viewer failed to start: '+p.stderr.read())
     return p,url
 
 
+def verify_recording(executable, path):
+    raw = path.read_bytes()
+    recording = read_rph(raw)
+    gaps = np.flatnonzero(np.diff(recording.seconds) > 5) + 1
+    with tempfile.TemporaryDirectory() as directory:
+        process, url = launch(directory, executable)
+        try:
+            route = "upload?" + urlencode({"name": path.name})
+            info = call(url, route, raw, True)
+            assert info["rph_layout"] == recording.layout
+            assert info["signals"] == recording.names and info["rows"] == len(recording.seconds)
+            assert info["gaps"] == recording.gaps
+            query = {"files": [info["id"]], "chart": "scatter"}
+
+            def expected_column(index):
+                padded = np.insert(recording.values[:, index].astype(float), gaps, np.nan)
+                return [value if math.isfinite(value) else None for value in padded]
+
+            times = np.insert(recording.seconds * 1000, gaps, np.nan)
+            clock = call(url, "plot", {**query, "x": "clock", "signals": [{"name": recording.names[0]}]})
+            assert not clock["missing"] and len(clock["traces"]) == 1
+            assert clock["traces"][0]["x"] == [value if math.isfinite(value) else None for value in times]
+
+            for offset in range(0, len(recording.names), 16):
+                names = recording.names[offset:offset + 16]
+                result = call(url, "plot", {**query, "signals": [{"name": name} for name in names]})
+                assert not result["missing"] and len(result["traces"]) == len(names)
+                for index, trace in enumerate(result["traces"], offset):
+                    assert trace["y"] == expected_column(index), f"Y values differ in column {index + 1}"
+
+            for index, name in enumerate(recording.names):
+                result = call(url, "plot", {**query, "x": "signal", "x_signal": name,
+                                           "signals": [{"name": name}]})
+                assert not result["missing"] and len(result["traces"]) == 1
+                assert result["traces"][0]["x"] == expected_column(index), f"X values differ in column {index + 1}"
+
+            try:
+                call(url, "upload?name=truncated.rph", raw[:-1], True)
+            except HTTPError as error:
+                assert error.code == 400
+            else:
+                raise AssertionError("Truncated file accepted")
+            assert len(call(url, "state")["files"]) == 1
+        finally:
+            process.terminate()
+            process.wait(timeout=10)
+    print(f"PASS: {recording.layout} header, {len(recording.names)} signals on X and Y, UTC timestamps, and truncated-file rejection.")
+
+
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("executable", type=Path)
+    parser.add_argument("--recording", type=Path, action="append",
+                        help="Verify a supplied legacy or VisualKB RPH. Repeat for multiple files.")
+    args = parser.parse_args()
+    if args.recording:
+        for path in args.recording:
+            verify_recording(args.executable, path)
+        return
     if not REAL.is_file():
         raise SystemExit("Private fixture Hoeganaes23217.rph is required; set EAF_RPH_DIR to its folder.")
     with tempfile.TemporaryDirectory() as d:
-        p,url=launch(d)
+        p,url=launch(d, args.executable)
         try:
             raw=REAL.read_bytes()
             real=call(url,'upload?name=Hoeganaes23217.rph',raw,True)
@@ -91,7 +152,7 @@ def main():
             with urlopen(url) as r:assert b'Previous' in r.read()
             with urlopen(url+'cursor_tools.js') as r:assert b'PinStore' in r.read()
         finally:p.terminate();p.wait(timeout=10)
-        p,url=launch(d)
+        p,url=launch(d, args.executable)
         try:
             state=call(url,'state');assert state['views'][0]['name']==saved['name'];assert state['views'][0]['mode']=='overlay'
             assert state['views'][0]['width']==0.5

@@ -30,6 +30,8 @@ On 2026-12-08, EAF-23 added historical reports for one signal across loaded reco
 
 On 2026-12-08, EAF-24 added print-ready heat summaries and historical trend tables that the browser can save as PDF.
 
+On 2026-12-08, EAF-25 exposed the recognized legacy or VisualKB RPH header and extended the Windows package verifier to use local examples of either.
+
 ## Current handoff
 
 The primary product is the Windows RPH viewer. The entry point is `EAFGraphViewer.cs`; its service is `graph_viewer.py`. See DEVELOPMENT for source/build/test instructions and VALIDATION for the completed evidence. Runtime data remains local, saved views use the per-user application directory, and pins are session-only overlays.
