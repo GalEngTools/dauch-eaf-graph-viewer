@@ -1,6 +1,6 @@
 # Feature backlog
 
-The AMI Reporter comparison and follow-up discussion proposed EAF-01 through EAF-27. Their IDs, priorities and feature names follow that discussion. EAF-28 tracks IIS intranet hosting in the finalization phase. Status reflects the current source, with the [v1.1.0 release](https://github.com/TheIlluminate92/dauch-eaf-graph-viewer/releases/tag/v1.1.0) as the published baseline. **Open** means the proposed capability has no verified implementation. **Partial** means the baseline covers part of it and the listed follow-up remains open. **Implemented in source** identifies features beyond that release.
+The AMI Reporter comparison and follow-up discussion proposed EAF-01 through EAF-27. Their IDs, priorities and feature names follow that discussion. EAF-28 through EAF-31 track finalization. **Open** means the proposed capability has no verified implementation. **Partial** means part of the capability is available and the listed follow-up remains open. **Implemented in source** identifies capabilities on the main branch. See the [changelog](../CHANGELOG.md) for the version that includes each capability.
 
 The discussion reported saving a backlog to GitHub with acceptance criteria and effort estimates. No backlog file or matching GitHub issues were present in the audited repository. The shared discussion lists the items, but omits the original criteria and estimates. The remaining work below is based on the observed gaps.
 
@@ -63,8 +63,8 @@ The [shared comparison discussion](https://chatgpt.com/share/6b1819d0-bdb0-83ea-
 | EAF-22 | Individual heat summary reports | Open | Generate a report for one recording inside the viewer. |
 | EAF-23 | Historical trend reports | Open | Add multi-heat reporting, including the daily and monthly workflows discussed in the comparison. |
 | EAF-24 | PDF report exports | Open | Add PDF export for reports once report content is defined. |
-| EAF-25 | Additional RPH format compatibility | Partial | VisualKB header support shipped in v1.3.0 and passed the generated-recording package checks. Broader compatibility and acceptance with an approved real recording remain open. |
-| EAF-26 | Application versioning and update notifications | Partial | The versioned Windows launcher displays its version and can check and install a newer release. Packaged Windows verification and automated builds remain open. |
+| EAF-25 | Additional RPH format compatibility | Partial | VisualKB header support shipped in v1.3.0 and passed package checks with generated files and four real recordings. Broader format compatibility remains open. |
+| EAF-26 | Application versioning and update notifications | Partial | The versioned launcher displays its version. The private-repository update check opened the release page in the signed-in browser during Windows package testing. Automatic installation, rollback and automated builds remain open. |
 | EAF-27 | Reliability and compatibility improvements | Partial | The release documents several fixes and checks. End-user acceptance, a clean-machine/browser matrix and recovery acceptance remain open. See [current handoff](HANDOFF.md#open-work-and-owners). |
 
 ## Finalization

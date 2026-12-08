@@ -13,6 +13,7 @@ collect(app)
 # Ship an offline program manual, not the repository/developer README.
 shutil.copyfile(root / 'GRAPH VIEWER - START HERE.txt', app / 'START HERE.txt')
 shutil.copyfile(root / 'docs' / 'PROGRAM-README.md', app / 'README.md')
+shutil.copyfile(root / 'CHANGELOG.md', app / 'CHANGELOG.md')
 shutil.copyfile(root / 'Open Guides in VS Code.cmd', app / 'Open Guides in VS Code.cmd')
 guide = (root / 'docs' / 'USER_GUIDE.md').read_text(encoding='utf-8')
 guide = guide.replace('# Operator guide', '# Dauch EAF Graph Viewer — program walkthrough', 1)

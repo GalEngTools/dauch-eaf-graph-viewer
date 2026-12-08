@@ -75,7 +75,7 @@ Read current source and changed guides, identify the affected contract, and pres
 
 ## Sample filtering in source — 2026-12-08
 
-EAF-01 adds a single recorded-signal threshold to time and X–Y plots. See the [operator steps](USER_GUIDE.md#filter-recorded-samples) and [saved-view fields](SAVED-VIEWS.md). The published Windows release is still v1.1.0.
+EAF-01 started with a single recorded-signal threshold and gained a range and a second AND condition in v1.3.0. See the [operator steps](USER_GUIDE.md#filter-recorded-samples) and [saved-view fields](SAVED-VIEWS.md).
 
 ## Calculated variables in source — 2026-12-08
 

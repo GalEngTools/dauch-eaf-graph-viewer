@@ -1,5 +1,46 @@
 # Changes
 
+## v1.4.0 — 2026-12-08
+
+### Compare recordings
+
+- **EAF-08 — Synchronized charts.** Stack up to four Y-axis panels with a shared X range and independent Y scales. Save the layout with a view.
+- **EAF-09 — Event alignment.** Align elapsed-time plots to the first rising or falling threshold crossing on a recorded signal in each heat. Sample tooltips and exports preserve their original timestamps.
+- **EAF-10 — Annotations and measurements.** Save a named cursor point or the signed differences between two pins. Reopen the matching recordings and chart selection to recover them.
+- **EAF-11 — Recording management.** Search by filename and include or exclude matching recordings together in overlay mode.
+- **EAF-12 — Date-based file loading.** Choose a folder once or remember a local or network folder. On request, load top-level RPH files within an inclusive range of local modification dates. A failed file is reported alongside any successful loads. Site-share access and AMI Reporter's original date rule still need verification.
+- **EAF-13 — Saved-view groups.** Add optional groups and search by view or group name. JSON import and export retain the group.
+- **EAF-14 — Chart styling and image export.** Save grid and legend preferences. Export the current chart as PNG or JPEG at 1×, 2×, or 3×. Images exclude cursor pins and saved annotations.
+- **EAF-15 — Overlay performance.** Reuse validity masks and convert large overlay traces with array operations. Sample values, gaps, and plot responses matched the prior implementation in regression checks.
+
+### Analyze selected samples
+
+- **EAF-16 — Curve fitting.** Add per-recording linear, quadratic, or cubic overlays to X–Y plots. Each fit uses eligible pairs within the observed X range and reports R² and sample count.
+- **EAF-17 — Histograms.** Compare one Y signal across recordings using shared bin boundaries and per-recording sample counts.
+- **EAF-18 — Three-signal scatter.** View recorded X and Y values with a third signal encoded as color, or rotate a 3D plot of all three. The panel uses filtered same-sample triplets and shows original sample numbers and UTC timestamps.
+- **EAF-19 — Correlation matrix.** Inspect Pearson coefficients and finite pair counts for up to 12 recorded or calculated Y signals in one recording at a time.
+- **EAF-20 — Heatmap comparisons.** Compare mean values and eligible sample counts for one Y signal across recordings using shared time bins and a common color scale. The heatmap follows the active filter and elapsed-time event alignment. Empty intervals stay blank.
+
+### Documentation and packaging
+
+- Added AMI Reporter coverage mapping and updated the operator guide for the new analysis and comparison workflows. IIS, the final bug hunt, and full Dauch theming remain finalization items.
+- Both ZIPs include this changelog and the project license. The Windows ZIP also includes the offline guide and bundled dependency notices.
+
+## v1.3.0 — 2026-12-08
+
+- Recording overlays now use solid lines for all files.
+- Sample filters support inclusive ranges and a second condition joined by AND.
+- The versioned Windows launcher adds **Check for updates**. The private GalEngTools repository uses the signed-in browser release page for downloads.
+- Release validation covered generated legacy and VisualKB recordings, the native launcher drop handler, and packaged Microsoft Edge checks.
+
+## v1.2.0 — 2026-12-08
+
+- Added sample filters, calculated Y signals, and per-recording signal statistics.
+- Added exact manual axis bounds and tick spacing and support for four independent Y axes.
+- Added sample preview and CSV export for recorded and calculated signals.
+- Added custom display labels and units and support for observed RPH recordings with a VisualKB header.
+- Published Windows and source ZIPs with a SHA-256 manifest and bundled license notices.
+
 ## v1.1.0 — 2026-11-13
 
 - Added true X–Y plotting: choose one recorded signal for X and one or more for Y, with left/right Y scales. Switching from time to a signal starts in Scatter.
