@@ -86,3 +86,5 @@ GitHub has a [published v1.1.0 Windows ZIP](https://github.com/TheIlluminate92/d
 ## Windows updater
 
 The versioned Windows launcher can check the latest stable GitHub release and install a matching Windows ZIP after confirmation and SHA-256 verification. The first updater-enabled release must be installed manually. Validate the in-place upgrade and restart with two versioned Windows packages before publishing.
+
+When the GitHub API returns 404 for a private release, the launcher opens the GalEngTools release page for a signed-in download. See [the Windows update instructions](USER_GUIDE.md#update-the-windows-app).

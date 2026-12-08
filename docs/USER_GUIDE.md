@@ -155,3 +155,5 @@ Close the launcher when finished. Next time, reopen the app, add the recordings,
 ## Update the Windows app
 
 In a versioned Windows release, click **Check for updates** in the launcher. Choose **OK** to install a newer compatible GitHub release and restart. Reopen your RPH files after restarting. Saved views remain in your Windows profile. The updater retains the previous app folder next to the installation, including any files you kept there. The installation folder and its parent must be writable.
+
+For a private release, **Check for updates** opens GitHub Releases in your browser. Sign in with an account that has repository access, then download and extract the Windows ZIP to a new folder. Open the new launcher and reopen your recordings. Saved views remain in your Windows profile.
