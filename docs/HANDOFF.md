@@ -6,6 +6,14 @@ Reviewed November 13, 2026 (America/Chicago). This is the concise continuation s
 
 As of November 13, 2026, GitHub reports this repository public, matching the owner's publication instruction. The owner subsequently authorized MIT for original project code. See [LICENSING](../LICENSING.md); the older private-publication checks below are historical, not the current visibility. v1.1.0 includes project/Python/distribution notices and the tested X–Y runtime; earlier release assets remain unchanged.
 
+The source reader now recognizes the VisualKB header variant reported under EAF-25. See the dated validation entry for test coverage.
+
+Overlay traces use solid lines for every recording. The legend still shows recording names and point modes retain their per-file markers.
+
+Sample filtering now supports inclusive ranges and a second AND condition on recorded tags or elapsed time.
+
+EAF-08 adds a saved [stacked chart layout](USER_GUIDE.md#stack-synchronized-charts) that shares X navigation across up to four Y panels.
+
 ## Current implementation — v1.1.0
 
 Sergio clarified that X must be a chosen recorded variable and Y another variable. v1.1.0 adds that workflow: the sidebar X button or X signal dropdown selects one horizontal tag; checkboxes select Y variables with Y-L/Y-R scales. Views persist the X tag, tooltips retain sample timestamps, and pins label the chosen variable. Pairing is within each file and sample, without sorting or interpolation.
@@ -76,3 +84,9 @@ EAF-04 adds saved bounds and tick spacing for X and both Y scales. Review the [o
 ## Release and RPH follow-up — 2026-12-08
 
 GitHub has a [published v1.1.0 Windows ZIP](https://github.com/TheIlluminate92/dauch-eaf-graph-viewer/releases/tag/v1.1.0) with a matching checksum. The repository had local packaging scripts and no GitHub Actions build at audit time. One newer RPH was reported to fail. Obtain the exact error and a privately available sample before changing the reader. See the [review evidence](VALIDATION.md#release-and-compatibility-review--2026-12-08) and [diagnostic steps](OPERATIONS.md#newer-rph-fails-to-open).
+
+## Windows updater
+
+The versioned Windows launcher can check the latest stable GitHub release and install a matching Windows ZIP after confirmation and SHA-256 verification. The first updater-enabled release must be installed manually. Validate the in-place upgrade and restart with two versioned Windows packages before publishing.
+
+When the GitHub API returns 404 for a private release, the launcher opens the GalEngTools release page for a signed-in download. See [the Windows update instructions](USER_GUIDE.md#update-the-windows-app).

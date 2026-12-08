@@ -33,7 +33,7 @@ with zipfile.ZipFile(bundle) as z:
     assert z.testzip() is None
     z.extractall(root / 'outputs' / 'graph-extracted-release')
 sources = ['rph_reader.py', 'graph_viewer.py', 'calculated_signals.py', 'standard_views.py', 'viewer.html', 'cursor_tools.js', 'test_cursor_tools.cjs',
-           'EAFGraphViewer.cs', 'test_viewer.py', 'test_graph_drop.cs',
+           'EAFGraphViewer.cs', 'Update-GraphViewer.ps1', 'test_viewer.py', 'test_graph_drop.cs',
            'verify_graph_package.py', 'build_graph_viewer.ps1',
            'package_graph_viewer.py', 'GRAPH VIEWER - START HERE.txt', 'requirements-graph.txt',
            'LICENSE', 'LICENSING.md', 'collect_license_notices.py', 'README.md', 'CHANGELOG.md', 'AGENTS.md', 'Open Guides in VS Code.cmd', '.gitignore']

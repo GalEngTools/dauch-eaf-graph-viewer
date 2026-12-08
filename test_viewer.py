@@ -62,6 +62,19 @@ class ViewerTests(unittest.TestCase):
         for view in STANDARD_VIEWS:
             self.assertTrue(set(s['name'] for s in view['signals']) <= set(r.names))
 
+    def test_visualkb_header_preserves_recording(self):
+        raw = fixture()
+        tagged = raw[:20] + b"\x08VisualKB" + raw[21:]
+        expected = read_rph(raw)
+        actual = read_rph(tagged)
+        self.assertEqual(actual.names, expected.names)
+        np.testing.assert_array_equal(actual.values, expected.values)
+        np.testing.assert_array_equal(actual.seconds, expected.seconds)
+        self.assertEqual(actual.gaps, expected.gaps)
+        for bad in (tagged[:29], tagged[:30], tagged[:-1]):
+            with self.assertRaises(ValueError):
+                read_rph(bad)
+
     def test_corrupt_files_rejected(self):
         raw=fixture()
         for bad in (raw[:20],raw[:-1],raw+b'\0',b'CSV!'+raw[4:]):
@@ -75,7 +88,8 @@ class ViewerTests(unittest.TestCase):
             request={'files':[a['id'],b['id']], 'signals':[{'name':'Current1','axis':'right','color':'#112233'}]}
             traces=s.data(request)['traces'];self.assertEqual(len(traces),2)
             self.assertEqual(traces[0]['x'],traces[1]['x']);self.assertEqual(traces[0]['y'],[0,1,None,2]);self.assertEqual(traces[1]['y'],[100,101,None,102])
-            self.assertEqual(traces[0]['yaxis'],'y2');self.assertNotEqual(traces[0]['line']['dash'],traces[1]['line']['dash'])
+            self.assertEqual(traces[0]['yaxis'], 'y2')
+            self.assertEqual([trace['line']['dash'] for trace in traces], ['solid', 'solid'])
             request['x']='clock';t=s.data(request)['traces'];self.assertEqual(t[1]['x'][0]-t[0]['x'][0],100000)
             request['files']=[b['id']];self.assertEqual(len(s.data(request)['traces']),1)
             self.assertEqual(s.add('duplicate.rph',fixture())['id'],a['id']);self.assertEqual(len(s.files),2)
@@ -118,6 +132,32 @@ class ViewerTests(unittest.TestCase):
             trace = session.data({**time_view, "sample_filter": None})["traces"][0]
             self.assertEqual(trace["y"], [1, 2, None, 3])
 
+    def test_combined_sample_filter_matches_plot_statistics_and_csv(self):
+        import csv
+        rule = {
+            "signal": "Current1", "operator": "between", "threshold": 0, "upper": 2,
+            "and": {"source": "elapsed", "operator": "between", "threshold": 1 / 60, "upper": 10 / 60},
+        }
+        with tempfile.TemporaryDirectory() as folder:
+            session = Session(folder)
+            first = session.add("first.rph", fixture())
+            second = session.add("second.rph", fixture(delta=100))
+            view = {
+                "files": [first["id"], second["id"]], "signals": [{"name": "Current2"}],
+                "sample_filter": rule, "include_statistics": True,
+            }
+            plot = session.data(view)
+            self.assertEqual(plot["filter_matches"], {first["id"]: 2, second["id"]: 0})
+            self.assertEqual(plot["traces"][0]["y"], [None, 2, None, 3])
+            self.assertEqual(plot["statistics"][0]["count"], 2)
+            self.assertEqual([row["sample"] for row in session.sample_preview(view)["rows"]], [2, 3])
+            export = csv.DictReader(b"".join(session.sample_download(view)).decode().splitlines())
+            self.assertEqual([int(row["sample"]) for row in export], [2, 3])
+            session.save({**view, "name": "Filtered"})
+            self.assertEqual(Session(folder).views["Filtered"]["sample_filter"], rule)
+            with self.assertRaises(ValueError):
+                validate_view({**view, "sample_filter": {**rule, "upper": -1}})
+
     def test_sample_filter_settings_validate_and_roundtrip(self):
         rule = {"signal": "Current1", "operator": "gt", "threshold": 1.25}
         with tempfile.TemporaryDirectory() as d:
@@ -130,6 +170,21 @@ class ViewerTests(unittest.TestCase):
                         {**rule, "threshold": float("nan")}, {**rule, "threshold": 10**400}):
                 with self.subTest(bad=bad), self.assertRaises(ValueError):
                     validate_view({**STANDARD_VIEWS[0], "sample_filter": bad})
+
+    def test_chart_layout_roundtrips_without_changing_plot_data(self):
+        legacy = {"name": "Comparison", "signals": [{"name": "Current1"}, {"name": "Current2", "axis": "right"}]}
+        stacked = {**legacy, "chart_layout": "stacked"}
+        self.assertEqual(validate_view(legacy)["chart_layout"], "single")
+        with tempfile.TemporaryDirectory() as folder:
+            session = Session(folder)
+            recording = session.add("generated.rph", fixture())
+            saved = session.save(stacked)
+            self.assertEqual(Session(folder).views["Comparison"]["chart_layout"], "stacked")
+            self.assertEqual(saved["chart_layout"], "stacked")
+            files = [recording["id"]]
+            self.assertEqual(session.data({**stacked, "files": files}), session.data({**legacy, "files": files}))
+        with self.assertRaises(ValueError):
+            validate_view({**legacy, "chart_layout": "unknown"})
 
     def test_signal_display_text_preserves_plot_identity_and_statistics(self):
         with tempfile.TemporaryDirectory() as folder:

@@ -10,6 +10,12 @@ Five starter views were then added for SmartArc review. Subsequent requests adde
 
 On 2026-11-13 the user requested GitHub publication with all documentation and a check-in with the local historian. The repository was initially private and later made public under the owner’s instruction; recording files and derived plant data are kept out of Git and release assets.
 
+On 2026-12-08, a newer recording reproduced the signal-count failure. The source reader gained support for its VisualKB header variant.
+
+On 2026-12-08, the viewer switched to solid lines for all overlaid recordings.
+
+EAF-01 gained inclusive ranges and a second AND condition on 2026-12-08.
+
 ## Current handoff
 
 The primary product is the Windows RPH viewer. The entry point is `EAFGraphViewer.cs`; its service is `graph_viewer.py`. See DEVELOPMENT for source/build/test instructions and VALIDATION for the completed evidence. Runtime data remains local, saved views use the per-user application directory, and pins are session-only overlays.
@@ -73,3 +79,13 @@ Added optional manual bounds and tick spacing for all three axes. Settings persi
 A later project discussion compared the viewer with an AMI Reporter archive described as a compiled Windows program, a DLL and a manual. The comparison identified overlapping RPH trend and X–Y plotting workflows and reusable configurations. It proposed adding several analysis and reporting capabilities. The archive and screenshots were unavailable for independent review, so the product comparison is based on the discussion summary.
 
 The discussion also reported one RPH open error after a change to the software that generates the files and asked where to get the first automated Windows build. The exact error and recording were unavailable for this review. See the [release and compatibility evidence](VALIDATION.md#release-and-compatibility-review--2026-12-08) for the verified download and current limits.
+
+On 2026-12-08, the Windows launcher gained a release update check with an explicit install prompt, checksum verification, and restart.
+
+## GalEngTools migration — 2026-12-08
+
+The EAF repository moved to GalEngTools and became private. The Windows launcher opens the organization’s Releases page for downloads that require a GitHub sign-in. See [validation](VALIDATION.md#galengtools-release-candidate--2026-12-08).
+
+## Synchronized charts in source — 2026-12-08
+
+EAF-08 adds an optional layout that stacks occupied Y axes into separate panels with one horizontal range. Saved views retain the chart layout.

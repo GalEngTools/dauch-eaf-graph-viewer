@@ -71,19 +71,46 @@ def is_finite_number(value):
     return type(value) in (int, float) and -sys.float_info.max <= value <= sys.float_info.max
 
 
-def validate_sample_filter(rule):
-    if rule is None:
-        return None
+def validate_filter_condition(rule):
     if not isinstance(rule, dict):
         raise ValueError("Invalid sample filter.")
     signal, operator, threshold = (rule.get(field) for field in ("signal", "operator", "threshold"))
-    if not isinstance(signal, str) or not 1 <= len(signal) <= 255 or not signal.strip():
+    elapsed = rule.get("source") == "elapsed"
+    if not elapsed and (not isinstance(signal, str) or not 1 <= len(signal) <= 255 or not signal.strip()):
         raise ValueError("Choose a recorded signal for the sample filter.")
-    if not isinstance(operator, str) or operator not in SAMPLE_COMPARISONS:
+    if not isinstance(operator, str) or operator not in (*SAMPLE_COMPARISONS, "between"):
         raise ValueError("Choose a sample filter comparison.")
     if not is_finite_number(threshold):
         raise ValueError("Enter a finite sample filter threshold.")
-    return {"signal": signal, "operator": operator, "threshold": float(threshold)}
+    condition = {"source": "elapsed"} if elapsed else {"signal": signal}
+    condition.update(operator=operator, threshold=float(threshold))
+    if operator == "between":
+        upper = rule.get("upper")
+        if not is_finite_number(upper) or upper < threshold:
+            raise ValueError("Enter a maximum at least as large as the minimum.")
+        condition["upper"] = float(upper)
+    return condition
+
+
+def validate_sample_filter(rule):
+    if rule is None:
+        return None
+    condition = validate_filter_condition(rule)
+    if rule.get("and") is not None:
+        condition["and"] = validate_filter_condition(rule["and"])
+    return condition
+
+
+def filter_mask(rule, recording, columns):
+    if rule.get("source") == "elapsed":
+        values = (recording.seconds - recording.seconds[0]) / 60
+    else:
+        values = recording.values[:, columns[rule["signal"]]].astype(float)
+    threshold = rule["threshold"]
+    operator = rule["operator"]
+    if operator == "between":
+        return np.isfinite(values) & (values >= threshold) & (values <= rule["upper"])
+    return np.isfinite(values) & SAMPLE_COMPARISONS[operator](values, threshold)
 
 
 def validate_signal_display(signal):
@@ -176,6 +203,7 @@ def validate_view(view):
         raise ValueError("Choose Lines, Scatter, or Lines + points.")
     for field, default, choices in (("mode", "individual", ("individual", "overlay")),
                                      ("x", "elapsed", ("elapsed", "clock", "signal")),
+                                     ("chart_layout", "single", ("single", "stacked")),
                                      ("lines", "linear", ("linear", "hv"))):
         if view.get(field, default) not in choices:
             raise ValueError(f"Invalid {field} setting.")
@@ -184,7 +212,7 @@ def validate_view(view):
     if x_mode == "signal" and (not isinstance(x_signal, str) or not 1 <= len(x_signal) <= 255 or not x_signal.strip()):
         raise ValueError("Choose a recorded signal for the X axis.")
     return {"name": view["name"].strip(), "signals": signals, "calculated_signals": calculated,
-            "width": width, "chart": chart,
+            "width": width, "chart": chart, "chart_layout": view.get("chart_layout", "single"),
             "mode": "overlay" if view.get("mode") == "overlay" else "individual",
             "x": x_mode, "x_signal": x_signal,
             "axes": validate_axes(view.get("axes", {}), x_mode),
@@ -226,12 +254,13 @@ def recording_inputs(files, view, missing, filter_matches):
         keep = None
         rule = view["sample_filter"]
         if rule is not None:
-            tag = rule["signal"]
-            if tag not in columns:
-                missing.append(f'{file["name"]}: filter signal {tag}')
+            try:
+                keep = filter_mask(rule, recording, columns)
+                if "and" in rule:
+                    keep &= filter_mask(rule["and"], recording, columns)
+            except KeyError as error:
+                missing.append(f'{file["name"]}: filter signal {error.args[0]}')
                 continue
-            values = recording.values[:, columns[tag]].astype(float)
-            keep = np.isfinite(values) & SAMPLE_COMPARISONS[rule["operator"]](values, rule["threshold"])
             filter_matches[key] = int(np.count_nonzero(keep))
             if not filter_matches[key]:
                 continue
@@ -459,7 +488,7 @@ class Session:
                 trace = {"type": "scatter", "uid": trace_id, "mode": {"lines": "lines", "scatter": "markers", "both": "lines+markers"}[view["chart"]], "name": f'{f["name"]} · {label}',
                     "x": x, "y": [float(v) if np.isfinite(v) and x[i] is not None else None for i, v in enumerate(y)],
                     "yaxis": Y_AXIS_IDS[s["axis"]], "connectgaps": False,
-                    "line": {"color": s["color"], "width": view["width"], "shape": view["lines"], "dash": ["solid", "dash", "dot", "dashdot", "longdash", "longdashdot"][idx % 6]},
+                    "line": {"color": s["color"], "width": view["width"], "shape": view["lines"], "dash": "solid"},
                     "marker": {"color": s["color"], "size": 3, "opacity": 0.7,
                                "symbol": ["circle", "square", "diamond", "triangle-up", "cross", "x"][idx % 6]},
                     "hovertemplate": "%{x}<br>%{y:.5g}<extra>%{fullData.name}</extra>"}

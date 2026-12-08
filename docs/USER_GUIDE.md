@@ -61,6 +61,8 @@ Save or export the view to keep its formulas. Formula inputs, X and the filter s
 
 ## Filter recorded samples
 
+Choose **Between** to include both endpoints of a range. Enable **Add an AND condition** to keep only samples that satisfy both conditions. **Minutes from file start** can be used for either condition regardless of the chart’s X axis. Charts, statistics, and CSV exports use the same filter.
+
 Open **Sample filter**, choose a recorded signal, select a comparison and enter a numeric threshold in the signal's recorded units. Click **Apply filter**. For example, **MWTot > 10** keeps samples whose recorded MWTot exceeds 10, even if MWTot is absent from the plotted signals.
 
 The caption shows the active rule and the match count for each selected recording. A recording without the filter signal is skipped and identified. Missing filter values are excluded, and lines break across excluded rows and existing recording gaps. Time and X–Y charts keep their original sample positions. Use Scatter or Lines + points to see isolated matches. Applying or clearing the rule resets chart zoom and pins.
@@ -74,6 +76,12 @@ Open **Axis settings** above the chart. For X or a Y axis, enter both the minimu
 Elapsed X uses minutes. A recorded X signal and either Y scale use the values plotted on that axis. In UTC mode, enter UTC dates and times for the X bounds and seconds for tick spacing.
 
 You can still zoom and pan after applying bounds. **Reset axes** returns to the configured ranges. **Use automatic axes** clears the settings. Saved and exported views keep the applied settings. Changing the X mode or X signal clears its settings, and the Y settings stay applied.
+
+## Stack synchronized charts
+
+Assign the signals you want to compare to different Y axes, then choose **Chart layout → Stack by Y axis**. Each occupied Y axis gets its own panel, up to four. Recordings selected for overlay appear together in each panel.
+
+Zoom or pan in any panel to move the shared horizontal range. Each panel keeps its own Y scale and manual settings. The vertical cursor follows the same X coordinate across the panels, and a pin records the Y coordinate of the panel you clicked. Switching the layout clears existing pins. Save the view to reuse the layout and signal assignments.
 
 ## View signal statistics
 
@@ -106,7 +114,7 @@ A click is briefly delayed so double-click reset still works. A drag selects a z
 
 Use the mouse wheel over the chart to zoom, drag a region to zoom into it, and double-click to reset. The toolbar also offers pan, zoom, reset, and PNG export. Click legend entries to hide/show individual traces.
 
-**Scatter** shows sample points. **Lines + points** shows both. Thickness and line-shape controls are inactive for scatter-only plots. File marker shapes and line dash patterns distinguish recordings; these repeat after six files.
+**Scatter** shows sample points. **Lines + points** shows both. Thickness and line-shape controls are inactive for scatter-only plots. All recording lines are solid. Marker shapes distinguish files when points are shown and repeat after six files.
 
 The main page fits the browser window. Scroll inside the sidebar or pin list to reach longer content. Very small windows can reduce chart space; maximize the browser for detailed comparisons.
 
@@ -132,7 +140,7 @@ If zoom hides a pinned point, its table readings remain unchanged and the readou
 
 ### 4. Compare another heat
 
-Add a second recording, then choose **Overlay files**. Both checked files share the plot. With **Minutes from file start**, zero means each file's first recorded sample; it does not guarantee that process stages line up. Use the legend and dash patterns to identify each recording. Uncheck a file to temporarily exclude it from the overlay.
+Add a second recording, then choose **Overlay files**. Both checked files share the plot. With **Minutes from file start**, zero means each file's first recorded sample; it does not guarantee that process stages line up. Use the legend to identify each recording. Uncheck a file to temporarily exclude it from the overlay.
 
 Switch back to **One file at a time** and use **Next**/**Previous** to inspect the same selected signals on each heat. Pins clear when the plotted recording set changes. If actual clock timing matters, choose **Recorded time (UTC)** instead of elapsed minutes.
 
@@ -149,3 +157,9 @@ Use **Export view** to save the configuration JSON. On another PC, open the view
 Use the chart camera button for a PNG of the plotted data. It does not include the pin overlay or pin table. Keep a screenshot separately if the temporary readings must be retained.
 
 Close the launcher when finished. Next time, reopen the app, add the recordings, and select the saved view. Signal/display settings return; the previous recordings, zoom range and pins do not.
+
+## Update the Windows app
+
+In a versioned Windows release, click **Check for updates** in the launcher. Choose **OK** to install a newer compatible GitHub release and restart. Reopen your RPH files after restarting. Saved views remain in your Windows profile. The updater retains the previous app folder next to the installation, including any files you kept there. The installation folder and its parent must be writable.
+
+For a private release, **Check for updates** opens GitHub Releases in your browser. Sign in with an account that has repository access, then download and extract the Windows ZIP to a new folder. Open the new launcher and reopen your recordings. Saved views remain in your Windows profile.

@@ -18,6 +18,8 @@ The engine binds only to `127.0.0.1` on a dynamically assigned port. Every sessi
 
 ## Observed RPH layout
 
+The VisualKB variant stores a length byte and the ASCII marker `VisualKB` at bytes 20–28. Its signal count starts at byte 29 and its signal list at byte 31. The sample and timestamp layouts are shared.
+
 All integer and float fields below are little-endian. This describes the layout implemented from the supplied files, not a vendor-wide format specification.
 
 1. Fixed signature `81 07 0f 2c`; column count is an unsigned 16-bit value at byte offset 21.
@@ -38,7 +40,7 @@ Current implementation limits columns to 1–4096 and rows to 1–65535. Nonfini
 
 ## Sample filtering
 
-An optional saved view rule compares one recorded tag per sample in each file. It accepts a finite numeric threshold and one of four comparison operators. Missing tag names skip the file with a notice. Nonfinite values fail the rule. The plot response reports matches by recording ID before X/Y availability is considered, and skips recordings with zero matches.
+A saved view can filter each file by a recorded tag or elapsed minutes, using a threshold comparison or inclusive bounds. An optional second condition intersects the two sample masks. Missing tag names skip the file with a notice. Nonfinite values fail the rule. The plot response reports matches by recording ID before X/Y availability is considered, and skips recordings with zero matches.
 
 Filtering replaces excluded sample coordinates and associated X–Y timestamp metadata with nulls, preserving sample order and existing gap markers. It leaves original recording arrays unchanged and retains the full-size plot guard. The active rule is part of chart context, so changing it clears old pins and zoom.
 
@@ -72,7 +74,9 @@ Recordings are identified by a truncated SHA-256 content hash. Each receives a s
 
 Each requested plot snapshots settings and uses a generation counter to reject stale responses. Plotly render and resize operations share a queue. The built-in responsive resize handler is disabled so it cannot bypass that queue. During updates or failures, the old plot is hidden so it cannot appear to represent the new selection.
 
-Pin identity is scoped to the recording IDs, signal/axis mapping and X-axis mode/tag. Color, line width, chart style and zoom do not change that context. A pin stores immutable X and visible Y coordinates plus the X label and is reprojected onto current axis ranges. Inner labels project independently and the readout includes any captured outer coordinates.
+In the stacked layout, occupied Y axes get non-overlapping vertical Plotly domains. All traces use the same X axis, so changes to its range apply across the panels without a second plot request. The renderer queue also resizes Plotly when the chart card changes height.
+
+Pin identity is scoped to the recording IDs, signal/axis mapping, chart layout, sample filter and X-axis mode/tag. Color, line width, chart style and zoom do not change that context. A pin stores immutable X and visible Y coordinates plus the X label and is reprojected onto current axis ranges. In stacked mode the pointer's vertical position determines which panel supplies the Y coordinate.
 
 Single clicks are delayed 360 ms to distinguish double-click reset; movement over four pixels is treated as a drag. Mouse release is observed at the window because Plotly creates a temporary drag cover outside the plot. Pins and crosshairs are HTML overlays, separate from Plotly's PNG export.
 

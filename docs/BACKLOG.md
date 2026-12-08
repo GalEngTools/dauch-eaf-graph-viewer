@@ -12,7 +12,7 @@ The viewer opens supported binary RPH recordings, plots elapsed or UTC time tren
 
 | ID | Feature | Status | Current behavior and remaining work |
 | --- | --- | --- | --- |
-| EAF-01 | Sample filtering | Implemented in source | Apply one numeric threshold rule on a recorded signal. Counts are shown per file, and saved views and JSON exports carry the rule. |
+| EAF-01 | Sample filtering | Implemented in source | Apply a threshold or inclusive range to a recorded signal or elapsed time, optionally with a second AND condition. Counts are shown per file, and saved views and JSON exports carry the filter. |
 | EAF-02 | Calculated variables | Implemented in source | Define, plot and save named arithmetic formulas as Y signals. Source inputs, X and sample filter selections use recorded tags. |
 | EAF-03 | Signal statistics | Implemented in source | Compare sample count, minimum, maximum, mean, population standard deviation and final valid value per recording and plotted signal. |
 | EAF-04 | Manual axis configuration | Implemented in source | Set exact bounds and tick spacing for X, Y left and Y right. Saved views retain the settings. |
@@ -24,7 +24,7 @@ The viewer opens supported binary RPH recordings, plots elapsed or UTC time tren
 
 | ID | Feature | Status | Current behavior and remaining work |
 | --- | --- | --- | --- |
-| EAF-08 | Multiple synchronized charts | Open | Add multiple chart panels with shared navigation where appropriate. Overlays and cycling currently use one plot. |
+| EAF-08 | Multiple synchronized charts | Implemented in source | Stack up to four panels by occupied Y axis. Panels share the X range, keep independent Y bounds and retain the layout in saved views. |
 | EAF-09 | Heat alignment | Partial | Elapsed time aligns recordings at their first sample. Add alignment to a selected process event or comparable heat stage. |
 | EAF-10 | Persistent annotations and measurements | Partial | Session pins capture cursor coordinates and clear when the chart context changes. Add durable annotations and measurements with clear recording and sample context. |
 | EAF-11 | Improved file management | Partial | Drop, pick, remove, deduplicate, overlay and cycle files are available. Define the additional file-management workflow. |
@@ -51,8 +51,8 @@ The viewer opens supported binary RPH recordings, plots elapsed or UTC time tren
 | EAF-22 | Individual heat summary reports | Open | Generate a report for one recording inside the viewer. |
 | EAF-23 | Historical trend reports | Open | Add multi-heat reporting, including the daily and monthly workflows discussed in the comparison. |
 | EAF-24 | PDF report exports | Open | Add PDF export for reports once report content is defined. |
-| EAF-25 | Additional RPH format compatibility | Open | Reproduce the reported newer-file failure using its exact error and an approved private sample. Confirm the layout before extending validation. |
-| EAF-26 | Application versioning and update notifications | Partial | Versioned GitHub releases exist. In-app version display and update notifications remain open. GitHub Actions builds were unverified. |
+| EAF-25 | Additional RPH format compatibility | Partial | The source reader supports the VisualKB header variant. Validate it in a packaged Windows build. |
+| EAF-26 | Application versioning and update notifications | Partial | The versioned Windows launcher displays its version and can check and install a newer release. Packaged Windows verification and automated builds remain open. |
 | EAF-27 | Reliability and compatibility improvements | Partial | The release documents several fixes and checks. End-user acceptance, a clean-machine/browser matrix and recovery acceptance remain open. See [current handoff](HANDOFF.md#open-work-and-owners). |
 | EAF-28 | IIS intranet hosting | Open | Prototype login-free access on the closed IIS site. Keep each browser's uploads and saved views separate, and test representative RPH uploads through IIS. |
 

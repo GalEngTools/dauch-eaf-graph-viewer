@@ -1,5 +1,16 @@
 # Validation and bug hunt — 2026-11-13
 
+## EAF-08 synchronized charts — 2026-12-08
+
+- Thirty Python tests and the Node cursor suite passed. Two private-recording tests skipped. The new source check covers the default for older views, save/reload, invalid options and unchanged plot data.
+- Edge testing against the extracted Windows package used a generated recording. It verified four separate Y panels, shared X zoom from a lower panel, panel-local pins including after scrolling, and saved layout restoration. The browser also checked UTC and X–Y modes and ran the existing one-chart label, hover and import/export smoke checks.
+
+## GalEngTools release candidate — 2026-12-08
+
+- On Windows, 29 Python tests and the Node cursor suite passed. Two private-recording checks skipped because the fixtures were unavailable.
+- The extracted v1.3.0 candidate passed an Edge smoke test with a generated VisualKB recording. Packaged engine checks covered solid overlays, inclusive AND filtering, statistics, sample preview and CSV. The launcher passed a six-file automated drop with generated legacy and VisualKB recordings.
+- The private release endpoint returned HTTP 404 to an anonymous client. The updater uses that response to open the organization’s Releases page in the user's browser. Updater syntax and the anonymous response were checked separately.
+
 ## EAF-05 four Y axes — 2026-12-08
 
 - Twenty-one Python tests passed. Two private-recording tests skipped. The source regression covered four trace assignments, generated values, older defaults and saved outer bounds. The JavaScript cursor suite included outer-only pin capture.
@@ -143,3 +154,21 @@ The source archive and release manifest bind this dated source/documentation sna
 - Browser checks with generated recordings covered applying, clearing and restoring a saved filter, separate overlay counts, a missing filter signal, switching to X–Y and zero matches.
 - The fresh Windows ZIP extraction served byte-identical frontend files. Its engine passed HTTP checks for all four comparisons, overlay counts, X–Y pairing and saved-rule persistence.
 - This is validation of a local development package. The newer RPH report, private-recording browser checks and clean-machine acceptance are still open.
+
+## VisualKB header compatibility (2026-12-08)
+
+The original reader reproduced the reported signal-count failure. The updated source accepted the private recording and generated a chart trace. The synthetic regression compares names, samples, timestamps and gaps across both header layouts and checks truncated input. Ten Python tests and the Node cursor suite passed. Two older private-fixture tests were skipped. Windows package and browser verification remain open.
+
+## Solid recording lines (2026-12-08)
+
+The overlay regression verifies that two recordings both use solid lines while preserving samples and gaps. The Python suite passed 28 tests with two private-fixture skips, and the Node cursor suite passed. Windows package and browser checks were not run.
+
+## Windows updater (2026-12-08)
+
+Windows launch, install, restart, and rollback acceptance require two versioned Windows packages. These checks remain open.
+
+Packaging smoke test passed with placeholder executables. Both archives contain the updater script, and the Windows archive contains the specified version. The Python suite passed 28 tests with two private-fixture skips, and the Node cursor suite passed.
+
+## Combined sample filters (2026-12-08)
+
+The regression verifies inclusive bounds, elapsed minutes, AND conditions, per-file matches, chart gaps, statistics, CSV, and saved-view round trips. The Python suite passed 29 tests with two private-fixture skips. Node cursor and inline JavaScript syntax checks passed.
