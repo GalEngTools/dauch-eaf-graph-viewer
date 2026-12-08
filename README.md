@@ -119,6 +119,7 @@ Erik owns product decisions; Reporter Recreation owns implementation; Work Histo
 - [Historian review](docs/HISTORIAN-REVIEW-2026-11-13.md): standards coverage and remaining acceptance.
 - [Third-party components](docs/THIRD_PARTY.md).
 - [Release changes](CHANGELOG.md).
+- [Feature backlog](docs/BACKLOG.md).
 
 ## Data and scope
 
