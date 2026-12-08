@@ -5,6 +5,12 @@
 - Thirty-five Python tests and the Node cursor suite passed. Two private-recording tests skipped. The source test covered legacy style defaults, validation, save/reopen, and unchanged plot data.
 - Edge against the freshly extracted Windows package verified grid and legend preferences on four stacked WebGL panels, preserved samples and zoom/pins, and style persistence in saved views and JSON. Downloaded 2× PNG and 1× JPEG files had the expected signatures and pixel dimensions. The existing 2× PNG toolbar shortcut and chart scrolling in a 1280 × 600 viewport also passed.
 
+## EAF-15 overlay performance — 2026-12-08
+
+- Compared the build from before EAF-15 with a fresh EAF-15 Windows extraction on the same host. The test overlaid four generated recordings with 45,000 samples and four selected signals each, for 720,016 trace slots including gaps. Statistics were enabled. The generated data included nonfinite samples and a recording gap. The filter case kept samples with the first signal at or above 40.
+- Across four requests per case, median loopback plot responses went from 0.670 to 0.277 seconds for elapsed time, 1.232 to 0.807 seconds for X–Y, and 0.470 to 0.094 seconds for filtered elapsed time. The response SHA-256 matched before and after for every case. These timings cover the local HTTP response through the complete body. Browser rendering time was not measured.
+- Thirty-five Python tests and the Node cursor suite passed. Two private-recording tests skipped. Packaged Edge checks covered event alignment, original sample values, timestamps, preview and saved views.
+
 ## EAF-13 saved-view organization — 2026-12-08
 
 - Thirty-four Python tests and the Node cursor suite passed. Two private-recording tests skipped. Source checks covered legacy defaults, group validation, saving and reopening a group, and moving an existing view by name.

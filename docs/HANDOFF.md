@@ -20,6 +20,8 @@ EAF-13 adds optional groups and search under [My saved views](USER_GUIDE.md#cust
 
 EAF-14 adds [saved grid and legend choices and chart-only PNG/JPEG downloads](USER_GUIDE.md#chart-controls).
 
+EAF-15 reduces trace conversion time for large overlays. See the [packaged overlay measurements](VALIDATION.md#eaf-15-overlay-performance--2026-12-08).
+
 EAF-11 adds [recording search and bulk overlay controls](USER_GUIDE.md#open-and-compare-recordings) for files already loaded into the session.
 
 ## Current implementation — v1.1.0

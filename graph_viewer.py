@@ -407,6 +407,14 @@ def format_utc(seconds):
     return datetime.fromtimestamp(seconds, timezone.utc).isoformat(timespec="milliseconds")
 
 
+def plot_values(values, valid):
+    """Convert a numeric trace to JSON values, preserving blank positions."""
+    result = values.tolist()
+    for index in np.flatnonzero(~valid).tolist():
+        result[index] = None
+    return result
+
+
 def sample_rows(key, file, seconds, x_signal, include_x, base_x, series, eligible):
     previous = -1
     # Walk the mask in batches to avoid materializing millions of position pairs.
@@ -631,8 +639,9 @@ class Session:
             gaps = np.flatnonzero(np.diff(r.seconds) > 5) + 1
             if statistics is not None:
                 valid_x = np.isfinite(base_x)
-            x = np.insert(base_x, gaps, np.nan)
-            x = [float(v) if np.isfinite(v) else None for v in x]
+            padded_x = np.insert(base_x, gaps, np.nan)
+            plotted_x_valid = np.isfinite(padded_x)
+            x = plot_values(padded_x, plotted_x_valid)
             sample_info = None
             if view["x"] == "signal" or aligned:
                 sample_times = r.seconds if keep is None else np.where(keep, r.seconds, np.nan)
@@ -652,7 +661,7 @@ class Session:
                     samples = values[valid_x & np.isfinite(values)]
                     statistics.append({"recording": f["name"], "signal": label, **summarize_samples(samples)})
                 trace = {"type": "scatter", "uid": trace_id, "mode": {"lines": "lines", "scatter": "markers", "both": "lines+markers"}[view["chart"]], "name": f'{f["name"]} · {label}',
-                    "x": x, "y": [float(v) if np.isfinite(v) and x[i] is not None else None for i, v in enumerate(y)],
+                    "x": x, "y": plot_values(y, plotted_x_valid & np.isfinite(y)),
                     "yaxis": Y_AXIS_IDS[s["axis"]], "connectgaps": False,
                     "line": {"color": s["color"], "width": view["width"], "shape": view["lines"], "dash": "solid"},
                     "marker": {"color": s["color"], "size": 3, "opacity": 0.7,

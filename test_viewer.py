@@ -228,6 +228,25 @@ class ViewerTests(unittest.TestCase):
             with self.subTest(field=field, value=invalid), self.assertRaises(ValueError):
                 validate_view({**legacy, field: invalid})
 
+    def test_overlay_omits_nonfinite_pairs_without_shifting_samples(self):
+        names = ("X tag", "Y tag", "Other Y")
+        raw = sample_fixture(names, [
+            (0.0, 1.25, 2.0), (float("nan"), 3.0, 4.0),
+            (-0.0, float("inf"), 5.0), (2.0, 8.0, float("-inf")),
+        ], [(1000, 0), (1001, 0), (1002, 0), (1010, 0)])
+        with tempfile.TemporaryDirectory() as folder:
+            session = Session(folder)
+            file = session.add("overlay.rph", raw)
+            view = {"files": [file["id"]], "x": "signal", "x_signal": "X tag",
+                    "signals": [{"name": "Y tag"}, {"name": "Other Y"}],
+                    "include_statistics": True}
+            data = session.data(view)
+            expected_x = "[0.0, null, -0.0, null, 2.0]"
+            self.assertEqual([json.dumps(t["x"], allow_nan=False) for t in data["traces"]], [expected_x] * 2)
+            self.assertEqual([t["y"] for t in data["traces"]],
+                             [[1.25, None, None, None, 8.0], [2.0, None, 5.0, None, None]])
+            self.assertEqual([t["count"] for t in data["statistics"]], [2, 2])
+
     def test_saved_view_groups_roundtrip_and_preserve_name_identity(self):
         legacy = {"name": "Comparison", "signals": [{"name": "Current1"}]}
         self.assertEqual(validate_view(legacy).get("group"), "")
