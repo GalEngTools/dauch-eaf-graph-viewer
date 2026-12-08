@@ -88,6 +88,10 @@ The plot, sample preview and CSV share the first qualifying threshold crossing p
 
 The plot route computes an optional least-squares polynomial for each recording and Y trace using eligible finite pairs before gap markers are inserted. The response carries fitted lines separately from the sample traces. Fits are limited to each trace’s observed X range, and numerically rank-deficient inputs are reported as skipped. The sample preview, CSV, and statistics keep their original data contract.
 
+## Recording comparison heatmaps
+
+The heatmap takes one recorded or calculated Y signal and uses the plot's recording and filter selection. The engine reuses elapsed-time alignment and rounds relative times to the recorded millisecond precision for bin assignment. It uses shared equal-width time bins across all eligible pairs. A sample at an interior boundary goes in the next bin, and the last bin includes the final edge. A selection at one timestamp uses one bin centered on that sample. The engine returns per-recording finite-sample means and counts, with null means for empty cells.
+
 ## Manual axis settings
 
 Saved views can specify bounds and tick spacing for X and all four Y scales. Outer Y axes overlay the same plot and reserve space for their tick labels when active. The browser maps the settings to Plotly ranges and tick intervals, converting UTC tick seconds to milliseconds. Clearing the settings restores automatic axes. A change to the X mode or selected X signal clears the previous X bounds and tick spacing. Plot viewport revision tracks manual settings separately from the pin context.
@@ -131,4 +135,5 @@ All routes are relative to the random session URL. They are implementation detai
 | POST | `samples.csv` | Form field `selection` containing JSON settings and recording IDs. Returns a streamed CSV attachment. |
 | POST | `save` | Validated named view JSON. |
 | POST | `annotations`, `save-annotation`, `remove-annotation` | List, add or remove a chart-scoped saved point or measurement. |
+| POST | `heatmap` | JSON selection of recordings and one Y signal, plus optional filter, alignment and bin count. Returns shared elapsed-time edges, per-recording mean arrays and sample counts. |
 | POST | `remove` | Remove a recording ID from memory. |

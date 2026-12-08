@@ -920,6 +920,56 @@ class Session:
             result["fit_warnings"] = fit_warnings
         return result
 
+    def heatmap(self, request):
+        if not isinstance(request, dict):
+            raise ValueError("Plot settings must be an object.")
+        view, files, signals = self.sample_query({"signals": [], **request, "x": "elapsed", "x_signal": ""})
+        if len(signals) != 1:
+            raise ValueError("Choose one signal for the heatmap.")
+        bins = request.get("bins", 40)
+        if type(bins) is not int or not 1 <= bins <= 100:
+            raise ValueError("Choose 1 to 100 heatmap bins.")
+        if len(files) > 30:
+            raise ValueError("Choose up to 30 recordings for the heatmap.")
+
+        signal, formula = signals[0]
+        missing, sampled = [], {}
+        for key, file, columns, time, _ in recording_inputs(files, view, missing, {}):
+            for _, values in selected_values(file, columns, signals, missing):
+                eligible = np.isfinite(time) & np.isfinite(values)
+                # Timestamps have millisecond precision. Use integer milliseconds
+                # to keep samples on exact bin boundaries despite division by 60.
+                sampled[key] = np.rint(time[eligible] * 60_000), values[eligible]
+
+        result = {"aligned": view["alignment"] is not None,
+                  "signal": signal_display_text(signal, calculated=formula is not None),
+                  "edges": [], "rows": [], "missing": missing}
+        times = [time for time, _ in sampled.values() if time.size]
+        if not times:
+            return result
+        low = min(time.min() for time in times)
+        high = max(time.max() for time in times)
+        if low == high:
+            edges = np.array([low - 500, high + 500])
+        else:
+            edges = np.linspace(low, high, bins + 1)
+
+        result["edges"] = (edges / 60_000).tolist()
+        for key, file in files:
+            time, values = sampled.get(key, (np.array([]), np.array([])))
+            # Interior boundaries go in the next bin, and the last edge is inclusive.
+            indices = np.searchsorted(edges[1:-1], time, side="right")
+            size = len(edges) - 1
+            counts = np.bincount(indices, minlength=size)
+            scale = np.zeros(size)
+            np.maximum.at(scale, indices, np.abs(values))
+            scale[scale == 0] = 1
+            sums = np.bincount(indices, weights=values / scale[indices], minlength=size)
+            means = [float(np.clip(sums[i] / count, -1, 1) * scale[i]) if count else None
+                     for i, count in enumerate(counts)]
+            result["rows"].append({"id": key, "recording": file["name"], "counts": counts.tolist(), "means": means})
+        return result
+
 
 def make_server(session, port=0):
     token = secrets.token_urlsafe(32)
@@ -1036,6 +1086,8 @@ def make_server(session, port=0):
                     self.send(session.save_annotation(data))
                 elif route == "remove-annotation":
                     self.send(session.remove_annotation(data))
+                elif route == "heatmap":
+                    self.send(session.heatmap(data))
                 elif route == "remove":
                     with session.lock:
                         session.files.pop(data["id"], None)

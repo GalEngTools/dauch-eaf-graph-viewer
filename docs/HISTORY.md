@@ -124,6 +124,10 @@ EAF-12 adds browser folder selection and inclusive local modification-date filte
 
 The EAF-12 follow-up adds a per-user saved path for local folders, mapped drives, and UNC shares. Selecting **Load matching files** checks the current contents using the same date rule.
 
+## Recording comparison heatmaps in source — 2026-12-08
+
+EAF-20 adds a time-by-recording heatmap with a shared color scale for one Y signal. Active sample filters and elapsed-time event alignment apply to the comparison.
+
 ## Chart presentation and image downloads in source — 2026-12-08
 
 EAF-14 adds saved grid and legend preferences and chart-only PNG or JPEG downloads at three resolutions.
