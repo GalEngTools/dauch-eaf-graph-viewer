@@ -1,5 +1,10 @@
 # Validation and bug hunt — 2026-11-13
 
+## EAF-24 report PDFs — 2026-12-08
+
+- Forty-seven Python tests and the Node cursor suite passed. Two optional private-recording tests skipped. Heat summary and historical report regression checks passed against the freshly extracted Windows package.
+- Packaged Edge opened report-only print previews for both reports. The checks verified active scope and rows, literal display labels, a metadata-only heat summary, and disabled export after an invalid history date range. Edge generated PDFs from those previews. The rendered pages showed readable tables and repeated column headings across the four-page, 105-signal report.
+
 ## EAF-23 historical trend reports — 2026-12-08
 
 - Forty-seven Python tests and the Node cursor suite passed. Two optional private-recording tests skipped. Generated inputs verified UTC midnight and year rollover, sample-weighted aggregation, recorded and calculated signals, finite X and sample filtering, duplicate recording selection, empty periods, missing inputs and date bounds.

@@ -122,6 +122,12 @@ Open **Heat summary** below the chart. In **Overlay files** mode, select the rec
 
 The first and last UTC sample times, duration, original sample count and recording gaps describe the whole file. The scope underneath shows the current sample filter and the number of eligible rows before checking each Y signal. Each selected recorded or calculated Y signal has a count, minimum, maximum, mean, population standard deviation and final valid value. The statistics follow the chart's filter, X eligibility and event alignment before zoom. The file overview stays visible when no samples match or no Y signals are selected.
 
+## Save a report as PDF
+
+Open **Heat summary** or **Historical trend report** and wait for the report to finish updating. Click **Save as PDF**, then choose **Save as PDF** as the browser's print destination and save the file. If the browser blocks the report tab, allow pop-ups for the local viewer and try again.
+
+The heat summary PDF includes the recording's original metadata, the sample selection, and the available signal statistics. The historical PDF includes the selected signal, UTC date bounds, report scope, and the period table. Both include any report warnings. Use the chart's image export controls when you need an image of the main plot.
+
 ## View signal statistics
 
 Open **Signal statistics** below the chart. The table shows one row per plotted signal and recording, including calculated signals. **Samples** counts finite plotted X/Y pairs after the sample filter. **Std dev** is population standard deviation. **Final valid** is the last included value in recording order, including for X–Y charts.
