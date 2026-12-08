@@ -1,6 +1,6 @@
 # Feature backlog
 
-The AMI Reporter comparison and follow-up discussion proposed the 27 items below. IDs, priorities and feature names follow that discussion. Status reflects the source and [v1.1.0 release](https://github.com/TheIlluminate92/dauch-eaf-graph-viewer/releases/tag/v1.1.0) reviewed on December 8, 2026. **Open** means the proposed capability has no verified implementation. **Partial** means the baseline covers part of it and the listed follow-up remains open.
+The AMI Reporter comparison and follow-up discussion proposed the 27 items below. IDs, priorities and feature names follow that discussion. Status reflects the current source, with the [v1.1.0 release](https://github.com/TheIlluminate92/dauch-eaf-graph-viewer/releases/tag/v1.1.0) as the published baseline. **Open** means the proposed capability has no verified implementation. **Partial** means the baseline covers part of it and the listed follow-up remains open. **Implemented in source** identifies features beyond that release.
 
 The discussion reported saving a backlog to GitHub with acceptance criteria and effort estimates. No backlog file or matching GitHub issues were present in the audited repository. The shared discussion lists the items, but omits the original criteria and estimates. The remaining work below is based on the observed gaps.
 
@@ -12,7 +12,7 @@ The viewer opens supported binary RPH recordings, plots elapsed or UTC time tren
 
 | ID | Feature | Status | Current behavior and remaining work |
 | --- | --- | --- | --- |
-| EAF-01 | Sample filtering | Open | Add conditions on recorded values, such as showing samples above a threshold. Existing file and tag selection operates at the recording or signal level. |
+| EAF-01 | Sample filtering | Implemented in source | Apply one numeric threshold rule on a recorded signal. Counts are shown per file, and saved views and JSON exports carry the rule. |
 | EAF-02 | Calculated variables | Open | Define derived signals from expressions over recorded signals and handle missing values and invalid results. |
 | EAF-03 | Signal statistics | Open | Show minimum, maximum, mean, standard deviation and final value for selected signals. |
 | EAF-04 | Manual axis configuration | Partial | Zoom, pan and reset are available. Add exact axis bounds and tick intervals. |

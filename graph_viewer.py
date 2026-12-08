@@ -24,6 +24,12 @@ from standard_views import STANDARD_VIEWS
 
 MAX_FILE = 128 * 1024 * 1024
 MAX_SESSION = 512 * 1024 * 1024
+SAMPLE_COMPARISONS = {
+    "lt": np.less,
+    "le": np.less_equal,
+    "gt": np.greater,
+    "ge": np.greater_equal,
+}
 
 
 @contextmanager
@@ -49,6 +55,21 @@ def views_lock(folder):
                 msvcrt.locking(handle.fileno(), msvcrt.LK_UNLCK, 1)
             else:
                 fcntl.flock(handle, fcntl.LOCK_UN)
+
+
+def validate_sample_filter(rule):
+    if rule is None:
+        return None
+    if not isinstance(rule, dict):
+        raise ValueError("Invalid sample filter.")
+    signal, operator, threshold = (rule.get(field) for field in ("signal", "operator", "threshold"))
+    if not isinstance(signal, str) or not 1 <= len(signal) <= 255 or not signal.strip():
+        raise ValueError("Choose a recorded signal for the sample filter.")
+    if not isinstance(operator, str) or operator not in SAMPLE_COMPARISONS:
+        raise ValueError("Choose a sample filter comparison.")
+    if type(threshold) not in (int, float) or not -sys.float_info.max <= threshold <= sys.float_info.max:
+        raise ValueError("Enter a finite sample filter threshold.")
+    return {"signal": signal, "operator": operator, "threshold": float(threshold)}
 
 
 def validate_view(view):
@@ -91,6 +112,7 @@ def validate_view(view):
     return {"name": view["name"].strip(), "signals": clean, "width": width, "chart": chart,
             "mode": "overlay" if view.get("mode") == "overlay" else "individual",
             "x": x_mode, "x_signal": x_signal,
+            "sample_filter": validate_sample_filter(view.get("sample_filter")),
             "lines": "hv" if view.get("lines") == "hv" else "linear"}
 
 
@@ -164,24 +186,36 @@ class Session:
         return view
 
     def data(self, request):
-        traces, missing = [], []
+        traces, missing, filter_matches = [], [], {}
         if not isinstance(request, dict):
             raise ValueError("Plot settings must be an object.")
         view = validate_view({**request, "name": "Current"})
+        rule = view["sample_filter"]
         ids = request.get("files", [])
         if not isinstance(ids, list) or any(not isinstance(i, str) for i in ids):
             raise ValueError("Invalid recording selection.")
-        # Return every sample; a missing-data marker breaks lines across gaps.
+        # Retain one slot per sample so filtered rows and recording gaps break lines.
         with self.lock:
             points = sum(len(self.files[k]["recording"].seconds) for k in set(ids) if k in self.files) * len(view["signals"])
             if points > 5_000_000:
                 raise ValueError("This comparison exceeds 5 million plotted samples. Select fewer signals or recordings; raw data has not been reduced.")
-            for idx, key in enumerate(dict.fromkeys(ids)):
+            for key in dict.fromkeys(ids):
                 if key not in self.files:
                     raise ValueError("A recording was removed. Refresh the file list.")
                 f = self.files[key]
                 idx = f["style"]
                 r = f["recording"]
+                keep = None
+                if rule is not None:
+                    tag = rule["signal"]
+                    if tag not in r.names:
+                        missing.append(f'{f["name"]}: filter signal {tag}')
+                        continue
+                    values = r.values[:, r.names.index(tag)].astype(float)
+                    keep = np.isfinite(values) & SAMPLE_COMPARISONS[rule["operator"]](values, rule["threshold"])
+                    filter_matches[key] = int(np.count_nonzero(keep))
+                    if not filter_matches[key]:
+                        continue
                 gaps = np.flatnonzero(np.diff(r.seconds) > 5) + 1
                 if view["x"] == "signal":
                     if view["x_signal"] not in r.names:
@@ -192,11 +226,14 @@ class Session:
                     base_x = r.values[:, r.names.index(view["x_signal"])].astype(float)
                 else:
                     base_x = (r.seconds-r.seconds[0])/60 if view["x"] == "elapsed" else r.seconds*1000
+                if keep is not None:
+                    base_x = np.where(keep, base_x, np.nan)
                 x = np.insert(base_x, gaps, np.nan)
                 x = [float(v) if np.isfinite(v) else None for v in x]
                 sample_info = None
                 if view["x"] == "signal":
-                    stamps = np.insert(r.seconds, gaps, np.nan)
+                    sample_times = r.seconds if keep is None else np.where(keep, r.seconds, np.nan)
+                    stamps = np.insert(sample_times, gaps, np.nan)
                     sample_info = [[datetime.fromtimestamp(t, timezone.utc).isoformat(timespec="milliseconds"), float((t-r.seconds[0])/60)] if np.isfinite(t) else None for t in stamps]
                 for s in view["signals"]:
                     if s["name"] not in r.names:
@@ -218,7 +255,7 @@ class Session:
                         trace["customdata"] = sample_info
                         trace["hovertemplate"] = "X: %{x:.7g}<br>Y: %{y:.7g}<br>Recorded time: %{customdata[0]}<br>Elapsed: %{customdata[1]:.5g} min<extra>%{fullData.name}</extra>"
                     traces.append(trace)
-        return {"traces": traces, "missing": missing}
+        return {"traces": traces, "missing": missing, "filter_matches": filter_matches}
 
 
 def make_server(session, port=0):
