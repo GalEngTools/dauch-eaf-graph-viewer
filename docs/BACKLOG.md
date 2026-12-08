@@ -8,6 +8,18 @@ The discussion reported saving a backlog to GitHub with acceptance criteria and 
 
 The viewer opens supported binary RPH recordings, plots elapsed or UTC time trends and same-sample X–Y pairs, and compares recordings by overlay or individual cycling. Five standard views and named user views are available. The left and right Y scales, signal colors, line styling, session pins and PNG export are implemented. Saved configurations can be imported and exported as JSON. See the [operator guide](USER_GUIDE.md) and [release validation](VALIDATION.md).
 
+## AMI Reporter comparison coverage
+
+The [shared comparison discussion](https://chatgpt.com/share/6b1819d0-bdb0-83ea-849b-36f8cc51351d) names the following workflows. This mapping covers the discussion. The original archive and manual are needed for a screen-by-screen inventory.
+
+| Workflow in the comparison | EAF coverage |
+| --- | --- |
+| RPH recordings, time trends, X–Y scatter and reusable views | Present in the viewer. EAF-21 and EAF-25 track file-format follow-up. |
+| Filtering, formulas, summary statistics, manual scales, four Y axes, and sample tables with CSV export | EAF-01 through EAF-06. |
+| Select recordings by date from a configured network folder | EAF-12. The current browser picker filters by modification date after the user chooses a folder. The configured network folder workflow remains open. |
+| Polynomial curves, histograms, and 3D or color-coded plots | EAF-16 through EAF-18. |
+| Daily and monthly reports | EAF-23, within the reporting work tracked by EAF-22 through EAF-24. |
+
 ## P1 Core analysis
 
 | ID | Feature | Status | Current behavior and remaining work |
@@ -28,7 +40,7 @@ The viewer opens supported binary RPH recordings, plots elapsed or UTC time tren
 | EAF-09 | Heat alignment | Implemented in source | Align elapsed-time plots to the first rising or falling threshold crossing on a recorded signal in each heat. Starting at the first sample remains the default. |
 | EAF-10 | Persistent annotations and measurements | Implemented in source | Save a named cursor point or the signed differences between two pins. Reopen the matching recordings and chart selection to recover them. |
 | EAF-11 | Improved file management | Implemented in source | Search loaded recordings by filename and include or exclude matching recordings from the overlay together. Individual cycling and session removal remain available. |
-| EAF-12 | Date-based file selection | Implemented in source | Choose a local folder in the browser and load top-level RPH files by an inclusive range of local file modification dates. |
+| EAF-12 | Date-based file selection | Partial | The browser picker loads top-level RPH files by an inclusive range of local modification dates. Add automatic selection from a configured network folder. Confirm the AMI Reporter date basis from the manual or running app. |
 | EAF-13 | Saved-view organization | Implemented in source | Optionally group named views and search by view or group name. Existing views stay available under Ungrouped. JSON export and import retain the group. |
 | EAF-14 | Chart styling and image exports | Implemented in source | Saved views can store grid and legend preferences. Export the current chart as PNG or JPEG at 1×, 2× or 3× resolution. Images contain the chart without cursor or annotation overlays. |
 | EAF-15 | Performance improvements | Implemented in source | Large-overlay trace conversion uses array masks and reuses the X mask across traces. The measured local plot response is faster, with identical samples, gaps and JSON output. Existing limits remain in place. |
@@ -51,7 +63,7 @@ The viewer opens supported binary RPH recordings, plots elapsed or UTC time tren
 | EAF-22 | Individual heat summary reports | Open | Generate a report for one recording inside the viewer. |
 | EAF-23 | Historical trend reports | Open | Add multi-heat reporting, including the daily and monthly workflows discussed in the comparison. |
 | EAF-24 | PDF report exports | Open | Add PDF export for reports once report content is defined. |
-| EAF-25 | Additional RPH format compatibility | Partial | The source reader supports the VisualKB header variant. Validate it in a packaged Windows build. |
+| EAF-25 | Additional RPH format compatibility | Partial | VisualKB header support shipped in v1.3.0 and passed the generated-recording package checks. Broader compatibility and acceptance with an approved real recording remain open. |
 | EAF-26 | Application versioning and update notifications | Partial | The versioned Windows launcher displays its version and can check and install a newer release. Packaged Windows verification and automated builds remain open. |
 | EAF-27 | Reliability and compatibility improvements | Partial | The release documents several fixes and checks. End-user acceptance, a clean-machine/browser matrix and recovery acceptance remain open. See [current handoff](HANDOFF.md#open-work-and-owners). |
 
