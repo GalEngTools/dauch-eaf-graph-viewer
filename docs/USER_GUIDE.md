@@ -124,7 +124,7 @@ Click once to keep that crosshair in place. Each click adds a numbered pin, up t
 - **Live cursor** resumes mouse tracking while retaining the pin list.
 - **Clear pins** removes all points.
 
-Pins keep their numeric coordinates while zooming or changing line thickness, color, or plot style. Changing recordings, selected signals, Y-axis assignments, or the X axis clears the pins to avoid applying old coordinates to a different chart. Pins are temporary to this page session and are not saved in views or included in PNG exports.
+Pins keep their numeric coordinates while zooming or changing line thickness, color, or plot style. Changing recordings, selected signals, Y-axis assignments, or the X axis clears the pins to avoid applying old coordinates to a different chart. Each pin is temporary unless you save it as an annotation.
 
 A click is briefly delayed so double-click reset still works. A drag selects a zoom region rather than adding a pin.
 
@@ -134,13 +134,17 @@ Pin a chart coordinate and open **Annotations and measurements** in the sidebar.
 
 The measurement shows elapsed or aligned time in minutes, UTC differences in seconds, or the selected X signal difference. Y differences are shown for scales present on both pins. These are differences between cursor coordinates. Hover over the plotted trace when you need actual recorded samples.
 
-To find the item again, reopen the same recordings and return to the same signal selections, axes, X mode, layout and filter. Use **Show** to restore its coordinates as temporary pins or **Remove** to delete the saved item. The app stores these items on this computer separately from named views. View exports and chart PNGs omit them.
+To find the item again, reopen the same recordings and return to the same signal selections, axes, X mode, layout and filter. Use **Show** to restore its coordinates as temporary pins or **Remove** to delete the saved item. The app stores these items on this computer separately from named views.
 
 ## Chart controls
 
 Use the mouse wheel over the chart to zoom, drag a region to zoom into it, and double-click to reset. The toolbar also offers pan, zoom, reset, and PNG export. Click legend entries to hide/show individual traces.
 
 **Scatter** shows sample points. **Lines + points** shows both. Thickness and line-shape controls are inactive for scatter-only plots. All recording lines are solid. Marker shapes distinguish files when points are shown and repeat after six files.
+
+Open **Style and image export** to toggle grid lines and set the legend to **Automatic**, **Show** or **Hide**. Save the view to keep both preferences. Changing these settings keeps the current zoom and pins.
+
+Choose **PNG** or **JPEG**, set the resolution multiplier, and choose **Download chart**. The image uses the current chart viewport and includes all stacked panels, with pixel dimensions scaled by the selected multiplier. The toolbar PNG shortcut still downloads at 2×. Both image downloads contain the chart without pins, the live crosshair or saved annotations.
 
 The main page fits the browser window. Scroll inside the sidebar or pin list to reach longer content. Very small windows can reduce chart space; maximize the browser for detailed comparisons.
 
