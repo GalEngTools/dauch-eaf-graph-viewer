@@ -6,6 +6,8 @@ This program displays recorded electric arc furnace signals so you can review a 
 
 **[Open the full program walkthrough](PROGRAM-GUIDE.md)** for step-by-step instructions, exact signal names, controls and worked examples.
 
+See the [changelog](CHANGELOG.md) for changes in each version.
+
 ## Read these guides in VS Code
 
 1. Double-click **Open Guides in VS Code.cmd** in this folder. It opens this README and the full program guide in VS Code.
