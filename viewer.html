@@ -49,8 +49,8 @@ main:has(#graphCard.stacked){overflow-y:auto}
 #alignmentForm{margin-top:6px}
 #alignmentSignal{max-width:240px}
 #alignmentThreshold{width:8em}
-main:has(#alignmentControls[open]:not([hidden])){overflow-y:auto}
-main:has(#alignmentControls[open]:not([hidden])) #graphCard:not(.stacked){min-height:360px}
+main:has(#alignmentControls[open]:not([hidden]),#chartAppearance[open]){overflow-y:auto}
+main:has(#alignmentControls[open]:not([hidden]),#chartAppearance[open]) #graphCard:not(.stacked){min-height:360px}
 #annotations{margin-top:8px}#annotationForm{display:grid;gap:6px;margin:8px 0}
 #annotationStatus{margin:6px 0}#annotationList{padding:0;margin:0;list-style:none;max-height:230px;overflow:auto}
 .annotation-entry{border-top:1px solid #e2e4e9;padding:6px 0;overflow-wrap:anywhere}.annotation-entry button{padding:4px 6px;font-size:12px}
@@ -123,6 +123,20 @@ main:has(#alignmentControls[open]:not([hidden])) #graphCard:not(.stacked){min-he
 </aside><main>
 <div class="card"><div class="row"><label>Compare <select id="mode"><option value="individual">One file at a time</option><option value="overlay">Overlay files</option></select></label><label>X axis <select id="x"><option value="elapsed">Minutes from file start</option><option value="clock">Recorded time (UTC)</option><option value="signal">Recorded signal (X–Y)</option></select></label><label>Plot style <select id="chart"><option value="lines">Lines</option><option value="scatter">Scatter</option><option value="both">Lines + points</option></select></label><label>Lines <select id="lines"><option value="linear">Straight</option><option value="hv">Steps</option></select></label><label>Thickness <select id="width"><option value="0.5">0.5 px · Extra fine</option><option value="0.75">0.75 px · Fine</option><option value="1" selected>1 px · Default</option><option value="1.5">1.5 px</option><option value="2">2 px</option><option value="3">3 px · Bold</option></select></label></div>
 <div class="row" style="margin-top:8px"><label>Chart layout <select id="chartLayout"><option value="single">One chart</option><option value="stacked">Stack by Y axis</option></select></label></div>
+<details id="chartAppearance" style="margin-top:8px">
+ <summary>Style and image export</summary>
+ <div class="row" style="margin-top:6px">
+  <label><input id="showGrid" type="checkbox" checked> Grid lines</label>
+  <label>Legend <select id="chartLegend"><option value="auto">Automatic</option><option value="show">Show</option><option value="hide">Hide</option></select></label>
+ </div>
+ <div class="row" style="margin-top:6px">
+  <label>Image format <select id="imageFormat"><option value="png">PNG</option><option value="jpeg">JPEG</option></select></label>
+  <label>Resolution <select id="imageScale"><option value="1">1×</option><option value="2" selected>2×</option><option value="3">3×</option></select></label>
+  <button id="downloadChart" type="button" disabled>Download chart</button>
+ </div>
+ <p class="muted" style="margin:4px 0">Images contain the chart without pins or saved annotations.</p>
+ <div id="chartExportStatus" class="muted" role="status"></div>
+</details>
 <div id="xyControls" class="row" hidden><label>X signal <select id="xSignal" aria-label="X signal"><option value="">Choose a signal…</option></select></label><span class="muted">Y variables: check signals in the sidebar. Each point pairs values from the same sample.</span></div>
 <details id="filterControls">
 <summary>Sample filter</summary>
@@ -212,6 +226,7 @@ function settings(){
  return {name:$('viewname').value.trim()||activeName||'My view',group:$('viewGroup').value.trim(),signals,calculated_signals,
   mode:$('mode').value,x:$('x').value,x_signal:$('x').value==='signal'?xSignal:'',
   lines:$('lines').value,width:Number($('width').value),chart:$('chart').value,chart_layout:$('chartLayout').value,
+  show_grid:$('showGrid').checked,legend:$('chartLegend').value,
   sample_filter:sampleFilter,alignment,axes:axisSettings};
 }
 function viewFiles(view){
@@ -644,10 +659,36 @@ function axisLayout(settings,clock=false){
 }
 function updatePlotControls(){const scatter=$('chart').value==='scatter';$('width').disabled=scatter;$('lines').disabled=scatter;$('xyControls').hidden=$('x').value!=='signal';$('alignmentControls').hidden=$('x').value!=='elapsed';}
 function setXSignal(name){activeName='';description='';$('saved').value='';renderPresets();const entering=$('x').value!=='signal';xSignal=name;$('x').value='signal';if(entering)$('chart').value='scatter';selected=selected.filter(s=>s.formula||s.name!==name);resetXAxisSettings();updatePlotControls();renderSignals();plot();}
-function apply(v){selected=[...v.signals,...(v.calculated_signals??[])].map(s=>({...s}));showCalculationEditor(null);xSignal=v.x_signal||'';setSampleFilter(v.sample_filter??null);setAlignment(v.alignment??null);activeName=v.name;description=v.description||'Your saved signal selection and display settings.';$('viewname').value=v.name;$('viewGroup').value=v.group??'';['mode','x','lines'].forEach(id=>$(id).value=v[id]);loadAxisSettings(v.axes??{});if(Object.keys(axisSettings).length)axisRevision++;$('width').value=String(v.width??1);$('chart').value=v.chart||'lines';$('chartLayout').value=v.chart_layout??'single';renderSaved(v.name);updatePlotControls();renderPresets();renderFiles();renderSignals();plot();}
+function apply(v){selected=[...v.signals,...(v.calculated_signals??[])].map(s=>({...s}));showCalculationEditor(null);xSignal=v.x_signal||'';setSampleFilter(v.sample_filter??null);setAlignment(v.alignment??null);activeName=v.name;description=v.description||'Your saved signal selection and display settings.';$('viewname').value=v.name;$('viewGroup').value=v.group??'';['mode','x','lines'].forEach(id=>$(id).value=v[id]);loadAxisSettings(v.axes??{});if(Object.keys(axisSettings).length)axisRevision++;$('width').value=String(v.width??1);$('chart').value=v.chart||'lines';$('chartLayout').value=v.chart_layout??'single';$('showGrid').checked=v.show_grid??true;$('chartLegend').value=v.legend??'auto';renderSaved(v.name);updatePlotControls();renderPresets();renderFiles();renderSignals();plot();}
 // Render updates in order, using a snapshot of the requested view. An old
 // response cannot overwrite newer selections, and failed updates hide stale data.
-let renderQueue=Promise.resolve(),plotBusy=false,revealStatistics=false;
+let renderQueue=Promise.resolve(),plotBusy=false,revealStatistics=false,exportBusy=false;
+function updateImageExport(){
+ const plot=$('plot');
+ $('downloadChart').disabled=plotBusy||exportBusy||plot.style.visibility!=='visible'||!plot.data?.length;
+}
+async function downloadChart(){
+ if($('downloadChart').disabled)return;
+ const revision=generation,format=$('imageFormat').value,scale=Number($('imageScale').value);
+ exportBusy=true;
+ updateImageExport();
+ $('chartExportStatus').textContent='Preparing chart image…';
+ const exportImage=renderQueue.catch(()=>{}).then(async()=>{
+  if(revision!==generation)throw Error('The chart changed. Try the download again.');
+  const plot=$('plot'),{width,height}=plot._fullLayout;
+  await Plotly.downloadImage(plot,{format,scale,width,height,filename:'Dauch_EAF_graph'});
+ });
+ renderQueue=exportImage;
+ try{
+  await exportImage;
+  $('chartExportStatus').textContent='Chart image sent to browser downloads.';
+ }catch(error){
+  $('chartExportStatus').textContent='Image download failed. '+error.message;
+ }finally{
+  exportBusy=false;
+  updateImageExport();
+ }
+}
 const cursorController=EafCursor.mount($('plot'),()=>{
  // Plotly resize and react both mutate renderer state; never run them together.
  renderQueue=renderQueue.catch(()=>{}).then(async()=>{if(!plotBusy&&$('plot')._fullLayout)await Plotly.Plots.resize($('plot'));}).catch(()=>{});
@@ -661,6 +702,7 @@ async function plot(){
  const viewportRevision=axisRevision;
  if(includeStatistics)renderStatistics([],'Updating statistics…');
  plotBusy=true;cursorController.begin();$('plot').style.visibility='hidden';
+ updateImageExport();
  const files=viewFiles(view);
  void refreshSamplePreview(view,files);
  const ySignals=[...view.signals,...view.calculated_signals];
@@ -703,7 +745,7 @@ async function plot(){
    for(const [index,[key,axis]] of (stacked?panels:yAxes).entries()){
     const outer=key!==axis.side;
     if(outer&&!activeAxes.has(axis.ref))continue;
-    const shared={title:{text:yTitle(key)},side:axis.side,automargin:true,...axisLayout(view.axes[key])};
+    const shared={title:{text:yTitle(key)},side:axis.side,automargin:true,showgrid:view.show_grid,...axisLayout(view.axes[key])};
     if(stacked){
      const top=1-index*(height+gap);
      yLayouts[axis.layout]={...shared,anchor:'x',domain:[index===panels.length-1?0:top-height,top]};
@@ -723,10 +765,12 @@ async function plot(){
    await Plotly.react('plot',traces,{
     paper_bgcolor:'white',plot_bgcolor:'#fafbfc',margin:{t:12,b:70,l:85,r:85},
     font:{family:'Segoe UI',color:'#30343b'},hovermode:'closest',
-    xaxis:{title:{text:xTitle},type:clock?'date':'linear',domain,
+    xaxis:{title:{text:xTitle},type:clock?'date':'linear',domain,showgrid:view.show_grid,
      ...(stacked?{anchor:panels.at(-1)[1].ref}:{}),...axisLayout(view.axes.x,clock)},
     ...yLayouts,
-    legend:{orientation:'h',y:stacked?-.09:-.3,maxheight:0.22},uirevision:JSON.stringify([context,view.axes,viewportRevision]),
+    legend:{orientation:'h',y:stacked?-.09:-.3,maxheight:0.22},
+    ...(view.legend==='auto'?{}:{showlegend:view.legend==='show'}),
+    uirevision:JSON.stringify([context,view.axes,viewportRevision]),
    },{
     responsive:false,scrollZoom:true,displaylogo:false,doubleClick:manualBounds?'reset':'reset+autosize',
     modeBarButtonsToRemove:['sendChartToCloud'],toImageButtonOptions:{filename:'Dauch_EAF_graph',format:'png',scale:2},
@@ -739,6 +783,7 @@ async function plot(){
    if(stacked)$('chartHelp').textContent='Zoom or pan any panel to move the shared X axis. Click a panel to pin its Y coordinate. Tooltips show recorded samples.';
    else if(view.chart_layout==='stacked')$('chartHelp').textContent='Assign signals to different Y axes to show multiple panels. Existing pin and zoom controls are available.';
    plotBusy=false;$('plot').style.visibility='visible';cursorController.ready(context,{kind:aligned?'aligned':view.x,label:view.x_signal});
+   updateImageExport();
    $('caption').textContent=recordingCaption(files,view.sample_filter,result.filter_matches);
    if(includeStatistics){
     const rows=result.statistics??[];
@@ -754,6 +799,7 @@ async function plot(){
  }catch(e){
   if(revision!==generation)return;
   plotBusy=false;cursorController.fail();$('plot').style.visibility='hidden';
+  updateImageExport();
   message('Graph could not update: '+e.message);
   if(includeStatistics)renderStatistics([],'Statistics unavailable. See the chart message.');
  }finally{
@@ -802,6 +848,9 @@ $('search').oninput=renderSignals;$('clear').onclick=()=>{selected=[];showCalcul
 $('x').onchange=()=>{if($('x').value==='signal'){$('chart').value='scatter';setXSignal(xSignal||selected.find(s=>!s.formula)?.name||'');}else{resetXAxisSettings();updatePlotControls();renderSignals();plot();}};$('xSignal').onchange=()=>setXSignal($('xSignal').value);
 $('chart').onchange=()=>{updatePlotControls();plot();};
 $('chartLayout').onchange=()=>plot();
+$('showGrid').onchange=()=>plot();
+$('chartLegend').onchange=()=>plot();
+$('downloadChart').onclick=downloadChart;
 $('alignmentForm').onsubmit=event=>{
  event.preventDefault();
  const signal=$('alignmentSignal').value,threshold=$('alignmentThreshold').valueAsNumber;

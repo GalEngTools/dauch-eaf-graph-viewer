@@ -12,6 +12,8 @@ The on-disk `views.json` root is a JSON list of view objects. Each object has th
 | width | Number: 0.5, 0.75, 1, 1.5, 2 or 3; booleans rejected | 1 |
 | chart | lines, scatter or both | lines |
 | chart_layout | single or stacked. Stacked shows one synchronized panel per occupied Y axis. | single |
+| show_grid | Boolean for chart grid lines | true |
+| legend | auto (Plotly default), show or hide | auto |
 | mode | individual or overlay | individual |
 | x | elapsed, clock or signal | elapsed |
 | x_signal | Recorded tag string, 1–255 characters and not blank, required when x is signal | Empty string for time modes |

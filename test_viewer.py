@@ -209,6 +209,25 @@ class ViewerTests(unittest.TestCase):
                 with self.subTest(bad=bad), self.assertRaises(ValueError):
                     validate_view({**STANDARD_VIEWS[0], "sample_filter": bad})
 
+    def test_chart_appearance_roundtrips_without_changing_plot_data(self):
+        legacy = {"name": "Comparison", "signals": [{"name": "Current1"}]}
+        defaults = validate_view(legacy)
+        self.assertIs(defaults.get("show_grid"), True)
+        self.assertEqual(defaults["legend"], "auto")
+        appearance = {**legacy, "show_grid": False, "legend": "hide"}
+        with tempfile.TemporaryDirectory() as folder:
+            session = Session(folder)
+            recording = session.add("generated.rph", fixture())
+            session.save(appearance)
+            saved = Session(folder).views["Comparison"]
+            self.assertIs(saved["show_grid"], False)
+            self.assertEqual(saved["legend"], "hide")
+            files = [recording["id"]]
+            self.assertEqual(session.data({**appearance, "files": files}), session.data({**legacy, "files": files}))
+        for field, invalid in (("show_grid", 0), ("show_grid", "no"), ("legend", True), ("legend", "off")):
+            with self.subTest(field=field, value=invalid), self.assertRaises(ValueError):
+                validate_view({**legacy, field: invalid})
+
     def test_saved_view_groups_roundtrip_and_preserve_name_identity(self):
         legacy = {"name": "Comparison", "signals": [{"name": "Current1"}]}
         self.assertEqual(validate_view(legacy).get("group"), "")

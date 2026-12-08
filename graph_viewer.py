@@ -286,6 +286,12 @@ def validate_view(view):
     chart = view.get("chart", "lines")
     if chart not in ("lines", "scatter", "both"):
         raise ValueError("Choose Lines, Scatter, or Lines + points.")
+    show_grid = view.get("show_grid", True)
+    if not isinstance(show_grid, bool):
+        raise ValueError("Choose whether to show chart grid lines.")
+    legend = view.get("legend", "auto")
+    if legend not in ("auto", "show", "hide"):
+        raise ValueError("Choose Automatic, Show, or Hide for the chart legend.")
     for field, default, choices in (("mode", "individual", ("individual", "overlay")),
                                      ("x", "elapsed", ("elapsed", "clock", "signal")),
                                      ("chart_layout", "single", ("single", "stacked")),
@@ -298,6 +304,7 @@ def validate_view(view):
         raise ValueError("Choose a recorded signal for the X axis.")
     return {"name": view["name"].strip(), "group": group.strip(), "signals": signals, "calculated_signals": calculated,
             "width": width, "chart": chart, "chart_layout": view.get("chart_layout", "single"),
+            "show_grid": show_grid, "legend": legend,
             "mode": "overlay" if view.get("mode") == "overlay" else "individual",
             "x": x_mode, "x_signal": x_signal,
             "axes": validate_axes(view.get("axes", {}), x_mode),

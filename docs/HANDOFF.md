@@ -18,6 +18,8 @@ EAF-09 adds [elapsed-time alignment](USER_GUIDE.md#align-recordings-to-an-event)
 
 EAF-13 adds optional groups and search under [My saved views](USER_GUIDE.md#customize-and-save-a-view).
 
+EAF-14 adds [saved grid and legend choices and chart-only PNG/JPEG downloads](USER_GUIDE.md#chart-controls).
+
 EAF-11 adds [recording search and bulk overlay controls](USER_GUIDE.md#open-and-compare-recordings) for files already loaded into the session.
 
 ## Current implementation — v1.1.0

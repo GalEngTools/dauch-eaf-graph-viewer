@@ -30,7 +30,7 @@ The viewer opens supported binary RPH recordings, plots elapsed or UTC time tren
 | EAF-11 | Improved file management | Implemented in source | Search loaded recordings by filename and include or exclude matching recordings from the overlay together. Individual cycling and session removal remain available. |
 | EAF-12 | Date-based file selection | Implemented in source | Choose a local folder in the browser and load top-level RPH files by an inclusive range of local file modification dates. |
 | EAF-13 | Saved-view organization | Implemented in source | Optionally group named views and search by view or group name. Existing views stay available under Ungrouped. JSON export and import retain the group. |
-| EAF-14 | Chart styling and image exports | Partial | Plot mode, line shape, width, signal colors and PNG export ship. Define additional styling and export options, including whether to include annotation overlays. |
+| EAF-14 | Chart styling and image exports | Implemented in source | Saved views can store grid and legend preferences. Export the current chart as PNG or JPEG at 1×, 2× or 3× resolution. Images contain the chart without cursor or annotation overlays. |
 | EAF-15 | Performance improvements | Partial | Rendering is serialized and bounded by upload and plot limits. Measure slow workloads and improve large-file and overlay responsiveness while preserving raw values and gaps. |
 
 ## P3 Advanced visualization

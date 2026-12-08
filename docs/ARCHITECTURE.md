@@ -84,7 +84,9 @@ In the stacked layout, occupied Y axes get non-overlapping vertical Plotly domai
 
 Pin identity is scoped to the recording IDs, signal/axis mapping, chart layout, sample filter and X-axis mode/tag. Color, line width, chart style and zoom do not change that context. A pin stores immutable X and visible Y coordinates plus the X label and is reprojected onto current axis ranges. In stacked mode the pointer's vertical position determines which panel supplies the Y coordinate.
 
-Single clicks are delayed 360 ms to distinguish double-click reset; movement over four pixels is treated as a drag. Mouse release is observed at the window because Plotly creates a temporary drag cover outside the plot. Pins and crosshairs are HTML overlays, separate from Plotly's PNG export.
+Single clicks are delayed 360 ms to distinguish double-click reset; movement over four pixels is treated as a drag. Mouse release is observed at the window because Plotly creates a temporary drag cover outside the plot. Pins and crosshairs are HTML overlays outside chart image exports.
+
+Grid and legend choices are saved-view presentation settings. The chart keeps its viewport and pin context while these preferences change. The explicit image download runs on the render queue and uses Plotly's current chart dimensions, chosen format and scale.
 
 Saved chart annotations use a separate `annotations.json` file. Each item stores a name, an opaque hash of its chart context, and one or two original cursor coordinates. File content IDs are sorted for matching when an overlay's files are loaded in a different order. Measurements derive signed deltas at display time and show Y differences only on shared axes. Reads and mutations use the same settings lock, and writes replace the file atomically. A malformed file stays intact.
 

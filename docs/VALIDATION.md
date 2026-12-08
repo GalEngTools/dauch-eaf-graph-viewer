@@ -1,5 +1,10 @@
 # Validation and bug hunt — 2026-11-13
 
+## EAF-14 chart styling and image export — 2026-12-08
+
+- Thirty-five Python tests and the Node cursor suite passed. Two private-recording tests skipped. The source test covered legacy style defaults, validation, save/reopen, and unchanged plot data.
+- Edge against the freshly extracted Windows package verified grid and legend preferences on four stacked WebGL panels, preserved samples and zoom/pins, and style persistence in saved views and JSON. Downloaded 2× PNG and 1× JPEG files had the expected signatures and pixel dimensions. The existing 2× PNG toolbar shortcut and chart scrolling in a 1280 × 600 viewport also passed.
+
 ## EAF-13 saved-view organization — 2026-12-08
 
 - Thirty-four Python tests and the Node cursor suite passed. Two private-recording tests skipped. Source checks covered legacy defaults, group validation, saving and reopening a group, and moving an existing view by name.
