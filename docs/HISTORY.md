@@ -85,3 +85,7 @@ On 2026-12-08, the Windows launcher gained a release update check with an explic
 ## GalEngTools migration — 2026-12-08
 
 The EAF repository moved to GalEngTools and became private. The Windows launcher opens the organization’s Releases page for downloads that require a GitHub sign-in. See [validation](VALIDATION.md#galengtools-release-candidate--2026-12-08).
+
+## Synchronized charts in source — 2026-12-08
+
+EAF-08 adds an optional layout that stacks occupied Y axes into separate panels with one horizontal range. Saved views retain the chart layout.

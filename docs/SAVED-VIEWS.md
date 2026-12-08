@@ -10,6 +10,7 @@ The on-disk `views.json` root is a JSON list of view objects. Each object has th
 | signals | List of at most 4096 signal objects; names unique within the view | Required |
 | width | Number: 0.5, 0.75, 1, 1.5, 2 or 3; booleans rejected | 1 |
 | chart | lines, scatter or both | lines |
+| chart_layout | single or stacked. Stacked shows one synchronized panel per occupied Y axis. | single |
 | mode | individual or overlay | individual |
 | x | elapsed, clock or signal | elapsed |
 | x_signal | Recorded tag string, 1–255 characters and not blank, required when x is signal | Empty string for time modes |
@@ -25,6 +26,8 @@ Calculated signal names are trimmed and can be up to 100 characters. Formulas ca
 v1.1.0 ignores sample filters and plots all samples. Saving any view in v1.1.0 can remove filter rules from the shared settings file. Back up the settings first and use a separate settings folder when testing rollback.
 
 Each signal object requires a string `name` of 1–255 characters. Optional `axis` is `left`, `right`, `left2` or `right2` (default left). Older builds reject views using an outer scale. Back up the settings before rolling back. Optional `color` is a seven-character hexadecimal color such as `#c8102e` (that value is the default). Unknown fields are not retained by validation.
+
+The layout controls presentation. It uses the same recorded and calculated signal values, sample filter and axis settings as the one-chart view. Older builds can ignore and drop `chart_layout` when saving.
 
 Recorded and calculated signal objects accept optional `label` and `unit` strings. Use single-line text up to 100 and 40 characters respectively, before trimming. Blank strings are omitted. Without a label the display uses the original name, and without a unit it leaves off the unit text. Both fields are presentation settings. The `name` remains the recorded tag or calculation name. Older builds may drop display fields when saving to the same settings file.
 

@@ -74,7 +74,9 @@ Recordings are identified by a truncated SHA-256 content hash. Each receives a s
 
 Each requested plot snapshots settings and uses a generation counter to reject stale responses. Plotly render and resize operations share a queue. The built-in responsive resize handler is disabled so it cannot bypass that queue. During updates or failures, the old plot is hidden so it cannot appear to represent the new selection.
 
-Pin identity is scoped to the recording IDs, signal/axis mapping and X-axis mode/tag. Color, line width, chart style and zoom do not change that context. A pin stores immutable X and visible Y coordinates plus the X label and is reprojected onto current axis ranges. Inner labels project independently and the readout includes any captured outer coordinates.
+In the stacked layout, occupied Y axes get non-overlapping vertical Plotly domains. All traces use the same X axis, so changes to its range apply across the panels without a second plot request. The renderer queue also resizes Plotly when the chart card changes height.
+
+Pin identity is scoped to the recording IDs, signal/axis mapping, chart layout, sample filter and X-axis mode/tag. Color, line width, chart style and zoom do not change that context. A pin stores immutable X and visible Y coordinates plus the X label and is reprojected onto current axis ranges. In stacked mode the pointer's vertical position determines which panel supplies the Y coordinate.
 
 Single clicks are delayed 360 ms to distinguish double-click reset; movement over four pixels is treated as a drag. Mouse release is observed at the window because Plotly creates a temporary drag cover outside the plot. Pins and crosshairs are HTML overlays, separate from Plotly's PNG export.
 

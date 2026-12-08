@@ -1,5 +1,10 @@
 # Validation and bug hunt — 2026-11-13
 
+## EAF-08 synchronized charts — 2026-12-08
+
+- Thirty Python tests and the Node cursor suite passed. Two private-recording tests skipped. The new source check covers the default for older views, save/reload, invalid options and unchanged plot data.
+- Edge testing against the extracted Windows package used a generated recording. It verified four separate Y panels, shared X zoom from a lower panel, panel-local pins including after scrolling, and saved layout restoration. The browser also checked UTC and X–Y modes and ran the existing one-chart label, hover and import/export smoke checks.
+
 ## GalEngTools release candidate — 2026-12-08
 
 - On Windows, 29 Python tests and the Node cursor suite passed. Two private-recording checks skipped because the fixtures were unavailable.
