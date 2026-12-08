@@ -62,6 +62,57 @@ class ViewerTests(unittest.TestCase):
             request['files']=[b['id']];self.assertEqual(len(s.data(request)['traces']),1)
             self.assertEqual(s.add('duplicate.rph',fixture())['id'],a['id']);self.assertEqual(len(s.files),2)
 
+    def test_sample_filter_preserves_xy_pairing_and_excludes_missing_recordings(self):
+        raw = bytearray(fixture(("Current1", "Current2")))
+        row_start = 23 + sum(1 + len(name) for name in ("Current1", "Current2")) + 4
+        struct.pack_into("<f", raw, row_start + 10 + 2, float("nan"))
+        with tempfile.TemporaryDirectory() as d:
+            session = Session(d)
+            first = session.add("first.rph", bytes(raw))
+            second = session.add("second.rph", fixture(delta=100))
+            missing = session.add("missing.rph", fixture(("Other", "Current2")))
+            excluded = session.add("excluded.rph", fixture(delta=-100))
+            view = {
+                "files": [recording["id"] for recording in (first, second, missing, excluded)],
+                "x": "signal",
+                "x_signal": "Current2",
+                "signals": [{"name": "Current2"}],
+                "sample_filter": {"signal": "Current1", "operator": "ge", "threshold": 0},
+            }
+
+            result = session.data(view)
+            self.assertEqual(result.get("filter_matches"), {
+                first["id"]: 2, second["id"]: 3, excluded["id"]: 0,
+            })
+            self.assertEqual(result["missing"], ["missing.rph: filter signal Current1"])
+            self.assertEqual(len(result["traces"]), 2)
+            trace = result["traces"][0]
+            self.assertEqual(trace["x"], [1, None, None, 3])
+            self.assertEqual(trace["y"], [1, None, None, 3])
+            self.assertEqual(trace["customdata"][1:3], [None, None])
+            self.assertAlmostEqual(trace["customdata"][3][1], 10 / 60)
+            self.assertFalse(trace["connectgaps"])
+            self.assertEqual(result["traces"][1]["y"], [101, 102, None, 103])
+
+            time_view = {**view, "files": [first["id"]], "x": "elapsed"}
+            trace = session.data(time_view)["traces"][0]
+            self.assertEqual(trace["x"], [0, None, None, 10 / 60])
+            trace = session.data({**time_view, "sample_filter": None})["traces"][0]
+            self.assertEqual(trace["y"], [1, 2, None, 3])
+
+    def test_sample_filter_settings_validate_and_roundtrip(self):
+        rule = {"signal": "Current1", "operator": "gt", "threshold": 1.25}
+        with tempfile.TemporaryDirectory() as d:
+            session = Session(d)
+            session.save({**STANDARD_VIEWS[0], "name": "Filtered", "sample_filter": rule})
+            self.assertEqual(Session(d).views["Filtered"].get("sample_filter"), rule)
+            self.assertIsNone(validate_view(STANDARD_VIEWS[0]).get("sample_filter"))
+            for bad in ({}, {**rule, "signal": " "}, {**rule, "operator": []},
+                        {**rule, "operator": "unknown"}, {**rule, "threshold": True},
+                        {**rule, "threshold": float("nan")}, {**rule, "threshold": 10**400}):
+                with self.subTest(bad=bad), self.assertRaises(ValueError):
+                    validate_view({**STANDARD_VIEWS[0], "sample_filter": bad})
+
     def test_missing_signal_and_view_roundtrip(self):
         with tempfile.TemporaryDirectory() as d:
             s=Session(d);a=s.add('first.rph',fixture())

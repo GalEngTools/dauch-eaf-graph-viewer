@@ -96,3 +96,10 @@ The source archive and release manifest bind this dated source/documentation sna
 - The audited source includes local build and packaging scripts. The source tree had no GitHub Actions workflows and GitHub listed no Actions runs. The published release is the verified download. An automated Windows build could not be verified.
 - A newer RPH failed to open according to a project discussion. The exact error, producer build and file bytes were unavailable for this review. The producer change is a possible explanation. The source still validates the single observed layout in the [format notes](ARCHITECTURE.md#observed-rph-layout).
 - This review verified the release download and inspected source and repository history. The packaged and browser tests recorded above are historical. The newer recording and clean-machine acceptance remain unverified.
+
+## EAF-01 sample filtering — 2026-12-08
+
+- Source tests passed with generated recordings. They cover filtering with a tag outside the plotted Y selection, time and X–Y alignment, nonfinite filter values, skipped files, zero matches, clearing the rule, validation and saved-state reload. Eleven Python tests passed and the two private-recording checks skipped. The JavaScript cursor tests and inline script syntax check passed.
+- Browser checks with generated recordings covered applying, clearing and restoring a saved filter, separate overlay counts, a missing filter signal, switching to X–Y and zero matches.
+- The fresh Windows ZIP extraction served byte-identical frontend files. Its engine passed HTTP checks for all four comparisons, overlay counts, X–Y pairing and saved-rule persistence.
+- This is validation of a local development package. The newer RPH report, private-recording browser checks and clean-machine acceptance are still open.

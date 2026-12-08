@@ -7,7 +7,7 @@ main label{font-size:13px}main select{font-size:13px;padding:6px}
 /* Keep the chart in the viewport; long lists scroll within the sidebar. */
 html,body{height:100%;overflow:hidden}body{height:100dvh;display:flex;flex-direction:column}header{flex:none;padding:14px 22px}.shell{flex:1;min-height:0;grid-template-columns:310px minmax(0,1fr)}aside{min-height:0;max-height:none;scrollbar-width:none;padding:14px}aside::-webkit-scrollbar,.signals::-webkit-scrollbar{display:none}.signals{scrollbar-width:none;max-height:190px}main{display:flex;flex-direction:column;min-height:0;overflow:hidden;padding:12px;gap:10px}.card{margin:0;padding:12px;flex:none}#graphCard{flex:1;min-height:0;display:flex;flex-direction:column}#description{margin:6px 0;font-size:13px}#caption{font-size:11px;max-height:3em;overflow:auto;scrollbar-width:none}#plotShell{position:relative;flex:1;min-height:0}#plot{height:100%;min-height:0}#cursorReadout{font-size:12px;min-height:22px;color:#444c57;padding-top:4px;font-variant-numeric:tabular-nums}#chartHelp{font-size:11px;flex:none}#cursorOverlay{position:absolute;inset:0;pointer-events:none;z-index:20;overflow:hidden}#cursorOverlay[hidden]{display:none}.cursor-line{position:absolute;border-color:#68717c;border-style:dashed;border-width:0}.cursor-v{border-left-width:1px}.cursor-h{border-top-width:1px}.cursor-badge{position:absolute;background:#303740;color:white;padding:3px 5px;border-radius:3px;font:12px 'Segoe UI',sans-serif;white-space:nowrap;font-variant-numeric:tabular-nums}#cursorTime{background:#c8102e;transform:translate(-50%,0)}#cursorLeft{transform:translate(-100%,-50%)}#cursorRight{transform:translate(0,-50%)}@media(max-width:850px){.shell{grid-template-columns:235px minmax(0,1fr)}aside{padding:10px}header{padding:10px 16px}header strong{font-size:22px}#plot{height:100%}.signals{max-height:140px}main{padding:8px}.card{padding:9px}button,select,input{padding:6px}#description{font-size:12px}}
 #pinMarkers{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:19}.pin-v{position:absolute;border-left:1px dotted #9babb8;opacity:.6}.pin-v.active{border-color:#c8102e;opacity:1}.pin-dot{position:absolute;transform:translate(-50%,-50%);border-radius:12px;background:#52616f;color:white;font-size:10px;padding:2px 4px}.pin-dot.active{background:#c8102e}#cursorOtherHorizontal{border-color:#9c50ac}#pinList{max-height:210px;overflow:auto;scrollbar-width:thin}.pin-row{display:flex;gap:4px;margin:5px 0}.pin-select{flex:1;text-align:left;white-space:pre-line;font-size:11px;line-height:1.5;padding:5px;min-width:0;overflow-wrap:anywhere}.pin-row.active .pin-select{border-color:#c8102e;background:#fff1f3}.pin-remove{padding:4px 7px;align-self:center}#pinNotice{font-size:11px;line-height:1.4;color:#8b172c;margin:5px 0}#message{max-height:70px;overflow:auto;flex:none}#pinControls{gap:5px}#pinControls button{font-size:12px;padding:5px}
-.signal-choice{display:flex;align-items:center;gap:5px}.signal-choice label{flex:1;min-width:0}.x-choice{font-size:11px;padding:3px 7px}.x-choice.active{background:#c8102e;color:white}.selected{grid-template-columns:minmax(0,1fr) 72px 37px 28px}#xSignal{max-width:300px}#xyControls{margin-top:8px}.row[hidden]{display:none}
+.signal-choice{display:flex;align-items:center;gap:5px}.signal-choice label{flex:1;min-width:0}.x-choice{font-size:11px;padding:3px 7px}.x-choice.active{background:#c8102e;color:white}.selected{grid-template-columns:minmax(0,1fr) 72px 37px 28px}#xSignal{max-width:300px}#xyControls{margin-top:8px}.row[hidden]{display:none}#filterControls{margin-top:8px}#filterControls summary{cursor:pointer;width:fit-content}#filterForm{margin-top:6px}#filterSignal{max-width:240px}#filterThreshold{width:8em}
 </style></head><body>
 <header><strong>DAUCH</strong><span>EAF Graph Viewer</span><span class="small" style="margin-left:auto">Local files · SmartArc review</span></header>
 <div class="shell"><aside>
@@ -19,6 +19,14 @@ html,body{height:100%;overflow:hidden}body{height:100dvh;display:flex;flex-direc
 </aside><main>
 <div class="card"><div class="row"><label>Compare <select id="mode"><option value="individual">One file at a time</option><option value="overlay">Overlay files</option></select></label><label>X axis <select id="x"><option value="elapsed">Minutes from file start</option><option value="clock">Recorded time (UTC)</option><option value="signal">Recorded signal (X–Y)</option></select></label><label>Plot style <select id="chart"><option value="lines">Lines</option><option value="scatter">Scatter</option><option value="both">Lines + points</option></select></label><label>Lines <select id="lines"><option value="linear">Straight</option><option value="hv">Steps</option></select></label><label>Thickness <select id="width"><option value="0.5">0.5 px · Extra fine</option><option value="0.75">0.75 px · Fine</option><option value="1" selected>1 px · Default</option><option value="1.5">1.5 px</option><option value="2">2 px</option><option value="3">3 px · Bold</option></select></label></div>
 <div id="xyControls" class="row" hidden><label>X signal <select id="xSignal" aria-label="X signal"><option value="">Choose a signal…</option></select></label><span class="muted">Y variables: check signals in the sidebar. Each point pairs values from the same sample.</span></div>
+<details id="filterControls">
+<summary>Sample filter</summary>
+<form id="filterForm" class="row">
+<label>Signal <select id="filterSignal" required><option value="">Choose a signal…</option></select></label>
+<label>Comparison <select id="filterOperator"><option value="gt">&gt;</option><option value="ge">≥</option><option value="lt">&lt;</option><option value="le">≤</option></select></label>
+<label>Threshold <input id="filterThreshold" type="number" step="any" required></label>
+<button type="submit">Apply filter</button><button id="clearFilter" type="button" disabled>Clear filter</button>
+</form></details>
 <div class="row" style="margin-top:12px"><button id="prev">← Previous</button><select id="activeFile" aria-label="Current recording"></select><button id="next">Next →</button><span id="counter" class="muted"></span></div></div>
 <div class="card" id="graphCard"><h1 id="heading" style="font-size:23px;margin:0">Open an RPH to begin</h1><p id="description">Choose a standard view, then compare recordings or step through them without rebuilding your signal selection.</p><div id="caption" class="muted"></div><div id="message" role="status" aria-live="polite"></div><div id="plotShell"><div id="plot"></div><div id="pinMarkers" aria-hidden="true"></div><div id="cursorOverlay" hidden aria-hidden="true"><div id="cursorVertical" class="cursor-line cursor-v"></div><div id="cursorHorizontal" class="cursor-line cursor-h"></div><div id="cursorOtherHorizontal" class="cursor-line cursor-h" hidden></div><div id="cursorLeft" class="cursor-badge"></div><div id="cursorRight" class="cursor-badge"></div><div id="cursorTime" class="cursor-badge"></div></div></div><div id="cursorReadout">Move over the graph to read time and both axes.</div><div id="chartHelp" class="muted">Click to pin (up to 10) · wheel to zoom · drag to zoom a region · double-click to reset. Crosshair = cursor coordinates; tooltips = recorded samples. Gaps over 5 seconds remain blank. Overlays align at each file’s first sample.</div></div>
 </main></div>
@@ -26,11 +34,11 @@ html,body{height:100%;overflow:hidden}body{height:100dvh;display:flex;flex-direc
 'use strict';
 // Session state stays separate from reusable views: a saved view never binds to a heat.
 const $=id=>document.getElementById(id), colors=['#c8102e','#2266bb','#18835c','#9c50ac','#c07413','#52616f'];
-let state={files:[],views:[],presets:[]}, selected=[], hidden=new Set(), current=null, generation=0, uploadBusy=false, activeName='', description='', xSignal='';
+let state={files:[],views:[],presets:[]}, selected=[], hidden=new Set(), current=null, generation=0, uploadBusy=false, activeName='', description='', xSignal='', sampleFilter=null;
 const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;};
 const message=t=>$('message').textContent=t;
 async function api(route,body,raw=false){const r=await fetch(route,body===undefined?{}:{method:'POST',headers:raw?{}:{'Content-Type':'application/json'},body:raw?body:JSON.stringify(body)});const data=await r.json();if(!r.ok)throw Error(data.error||'Request failed');return data;}
-function settings(){return {name:$('viewname').value.trim()||activeName||'My view',signals:selected.map(s=>({...s})),mode:$('mode').value,x:$('x').value,x_signal:$('x').value==='signal'?xSignal:'',lines:$('lines').value,width:Number($('width').value),chart:$('chart').value};}
+function settings(){return {name:$('viewname').value.trim()||activeName||'My view',signals:selected.map(s=>({...s})),mode:$('mode').value,x:$('x').value,x_signal:$('x').value==='signal'?xSignal:'',lines:$('lines').value,width:Number($('width').value),chart:$('chart').value,sample_filter:sampleFilter};}
 function guard(action){return async(...args)=>{try{await action(...args);}catch(e){message(e.message);}};}
 async function refresh(){state=await api('state');if(!state.files.some(f=>f.id===current))current=state.files[0]?.id||null;renderFiles();renderSignals();renderSaved();renderPresets();if(state.warning)message(state.warning);}
 function renderPresets(){$('presets').replaceChildren();state.presets.forEach(v=>{const b=el('button',v.name,'preset'+(activeName===v.name?' active':''));b.onclick=()=>apply(v);$('presets').append(b);});}
@@ -44,13 +52,41 @@ function renderFiles(){
 }
 function renderSignals(){
  const all=[...new Set(state.files.flatMap(f=>f.signals))].sort((a,b)=>a.localeCompare(b));$('signalTitle').textContent=`All signals (${all.length})`;$('signalList').replaceChildren();const q=$('search').value.toLowerCase();
- $('xSignal').replaceChildren(new Option('Choose a signal…',''));if(xSignal&&!all.includes(xSignal))$('xSignal').add(new Option(xSignal+' (not in loaded files)',xSignal));all.forEach(n=>$('xSignal').add(new Option(n,n)));$('xSignal').value=xSignal;
+ fillSignalChoices('xSignal', all, xSignal);
+ fillSignalChoices('filterSignal', all, $('filterSignal').value || sampleFilter?.signal || '');
  all.filter(n=>n.toLowerCase().includes(q)).forEach(name=>{const row=el('div',undefined,'signal-choice'),label=el('label'),cb=el('input'),xb=el('button','X','x-choice'+($('x').value==='signal'&&xSignal===name?' active':''));cb.type='checkbox';cb.setAttribute('aria-label','Plot '+name+' on Y');cb.checked=selected.some(s=>s.name===name);cb.onchange=()=>{if(cb.checked)selected.push({name,axis:'left',color:colors[selected.length%colors.length]});else selected=selected.filter(s=>s.name!==name);renderSignals();plot();};xb.setAttribute('aria-label','Use '+name+' on X');xb.title='Use '+name+' on X';xb.onclick=()=>setXSignal(name);label.append(cb,document.createTextNode(' '+name));row.append(label,xb);$('signalList').append(row);});
  $('selected').replaceChildren();selected.forEach(s=>{const row=el('div',undefined,'selected'),axis=el('select'),color=el('input'),remove=el('button','×');axis.add(new Option('Y-L','left'));axis.add(new Option('Y-R','right'));axis.value=s.axis;axis.title='Y axis for '+s.name;axis.onchange=()=>{s.axis=axis.value;plot();};color.type='color';color.value=s.color;color.title='Color for '+s.name;color.onchange=()=>{s.color=color.value;plot();};remove.title='Remove '+s.name;remove.onclick=()=>{selected=selected.filter(t=>t!==s);renderSignals();plot();};row.append(el('span',s.name),axis,color,remove);$('selected').append(row);});
 }
+function fillSignalChoices(id, names, value){
+ const control=$(id);
+ control.replaceChildren(new Option('Choose a signal…',''));
+ if(value&&!names.includes(value))control.add(new Option(value+' (not in loaded files)',value));
+ names.forEach(name=>control.add(new Option(name,name)));
+ control.value=value;
+}
+function setSampleFilter(rule){
+ sampleFilter=rule;
+ $('filterSignal').value=rule?.signal??'';
+ $('filterOperator').value=rule?.operator??'gt';
+ $('filterThreshold').value=rule?.threshold??'';
+ $('clearFilter').disabled=!rule;
+ if(rule)$('filterControls').open=true;
+}
+const comparisonLabels={lt:'<',le:'≤',gt:'>',ge:'≥'};
+function recordingCaption(files, rule, matches){
+ const descriptions=files.map(file=>{
+  const details=file.name+': '+file.rows.toLocaleString()+' samples · '+file.minutes.toFixed(1)+' min · '+file.gaps+' recording gaps'+(file.nonfinite?' · '+file.nonfinite+' missing values':'');
+  if(!rule||!matches)return details;
+  if(!Object.hasOwn(matches,file.id))return details+' · filter signal unavailable';
+  const count=matches[file.id];
+  return details+' · '+count.toLocaleString()+' filter '+(count===1?'match':'matches');
+ });
+ const condition=rule?'Filter: '+rule.signal+' '+comparisonLabels[rule.operator]+' '+rule.threshold:'';
+ return [condition,...descriptions].filter(Boolean).join(' | ');
+}
 function updatePlotControls(){const scatter=$('chart').value==='scatter';$('width').disabled=scatter;$('lines').disabled=scatter;$('xyControls').hidden=$('x').value!=='signal';}
 function setXSignal(name){activeName='';description='';$('saved').value='';renderPresets();const entering=$('x').value!=='signal';xSignal=name;$('x').value='signal';if(entering)$('chart').value='scatter';selected=selected.filter(s=>s.name!==name);updatePlotControls();renderSignals();plot();}
-function apply(v){selected=v.signals.map(s=>({...s}));xSignal=v.x_signal||'';activeName=v.name;description=v.description||'Your saved signal selection and display settings.';$('viewname').value=v.name;['mode','x','lines'].forEach(id=>$(id).value=v[id]);$('width').value=String(v.width??1);$('chart').value=v.chart||'lines';const savedIndex=state.views.findIndex(t=>t.name===v.name);$('saved').value=savedIndex<0?'':String(savedIndex);updatePlotControls();renderPresets();renderFiles();renderSignals();plot();}
+function apply(v){selected=v.signals.map(s=>({...s}));xSignal=v.x_signal||'';setSampleFilter(v.sample_filter??null);activeName=v.name;description=v.description||'Your saved signal selection and display settings.';$('viewname').value=v.name;['mode','x','lines'].forEach(id=>$(id).value=v[id]);$('width').value=String(v.width??1);$('chart').value=v.chart||'lines';const savedIndex=state.views.findIndex(t=>t.name===v.name);$('saved').value=savedIndex<0?'':String(savedIndex);updatePlotControls();renderPresets();renderFiles();renderSignals();plot();}
 // Render updates in order, using a snapshot of the requested view. An old
 // response cannot overwrite newer selections, and failed updates hide stale data.
 let renderQueue=Promise.resolve(),plotBusy=false;
@@ -61,13 +97,13 @@ const cursorController=EafCursor.mount($('plot'),()=>{
 async function plot(){
  const revision=++generation,view=settings();plotBusy=true;cursorController.begin();$('plot').style.visibility='hidden';
  const files=view.mode==='overlay'?state.files.filter(f=>!hidden.has(f.id)):state.files.filter(f=>f.id===current);
- const context=JSON.stringify([files.map(f=>f.id),view.signals.map(s=>[s.name,s.axis]).sort((a,b)=>a[0].localeCompare(b[0])),view.x,view.x_signal]);
+ const context=JSON.stringify([files.map(f=>f.id),view.signals.map(s=>[s.name,s.axis]).sort((a,b)=>a[0].localeCompare(b[0])),view.x,view.x_signal,view.sample_filter]);
  const xy=view.x==='signal',xTitle=xy?'X · '+(view.x_signal||'choose a signal'):view.x==='clock'?'Recorded time (UTC)':'Minutes from file start';
  const yTitle=side=>{const names=view.signals.filter(s=>s.axis===side).map(s=>s.name);return names.length===1?names[0]+' · Y '+side:'Y '+side+' · recorded values';};
  const ySummary=view.signals.slice(0,6).map(s=>s.name).join(', ')+(view.signals.length>6?' + '+(view.signals.length-6)+' more':'');
  $('heading').textContent=xy?'X–Y · '+(view.x_signal||'Choose X and Y signals'):activeName||'Custom signal view';$('description').textContent=xy?'X: '+(view.x_signal||'not selected')+' · Y: '+(ySummary||'check a signal in the sidebar')+'. Values are paired within each recording at the same sample.':description||'Select signals on the left and save a view to reuse this setup.';
  $('chartHelp').textContent='Click to pin (up to 10) · wheel to zoom · drag to zoom · double-click to reset. Crosshair = cursor coordinates; tooltips = recorded samples. '+(xy?'Lines follow recording order; X is not sorted. Gaps stay broken.':view.x==='elapsed'?'Overlays align at each file’s first sample.':'Recorded timestamps are UTC.');
- $('caption').textContent=files.map(f=>`${f.name}: ${f.rows.toLocaleString()} samples · ${f.minutes.toFixed(1)} min · ${f.gaps} recording gaps${f.nonfinite?' · '+f.nonfinite+' missing values':''}`).join(' | ');
+ $('caption').textContent=recordingCaption(files,view.sample_filter);
  message('Updating graph…');
  try{
   const result=await api('plot',{...view,files:files.map(f=>f.id)});if(revision!==generation)return;
@@ -77,6 +113,7 @@ async function plot(){
    await Plotly.react('plot',traces,{paper_bgcolor:'white',plot_bgcolor:'#fafbfc',margin:{t:12,b:70,l:85,r:85},font:{family:'Segoe UI',color:'#30343b'},hovermode:'closest',xaxis:{title:{text:xTitle},type:view.x==='clock'?'date':'linear'},yaxis:{title:{text:yTitle('left')},automargin:true},yaxis2:{title:{text:yTitle('right')},overlaying:'y',side:'right',showgrid:false,automargin:true},legend:{orientation:'h',y:-.3,maxheight:0.22},uirevision:context},{responsive:false,scrollZoom:true,displaylogo:false,modeBarButtonsToRemove:['sendChartToCloud'],toImageButtonOptions:{filename:'Dauch_EAF_graph',format:'png',scale:2}});
    if(revision!==generation)return;
    plotBusy=false;$('plot').style.visibility='visible';cursorController.ready(context,{kind:view.x,label:view.x_signal});
+   $('caption').textContent=recordingCaption(files,view.sample_filter,result.filter_matches);
    $('plot').setAttribute('aria-label',xTitle+'; Y left: '+view.signals.filter(s=>s.axis==='left').map(s=>s.name).join(', ')+'; Y right: '+view.signals.filter(s=>s.axis==='right').map(s=>s.name).join(', '));
    message(result.missing.length?'Signals missing from these recordings:\n'+result.missing.join('\n'):state.warning||(!files.length?'Add or select a recording.':!view.signals.length?'Choose a standard view or select signals on the left.':''));
   });renderQueue=render;await render;
@@ -88,6 +125,17 @@ window.addEventListener('dragover',e=>{e.preventDefault();document.body.classLis
 $('search').oninput=renderSignals;$('clear').onclick=()=>{selected=[];renderSignals();plot();};['mode','lines'].forEach(id=>$(id).onchange=()=>{renderFiles();plot();});$('width').onchange=()=>plot();$('activeFile').onchange=()=>{current=$('activeFile').value;plot();renderFiles();};
 $('x').onchange=()=>{if($('x').value==='signal'){$('chart').value='scatter';setXSignal(xSignal||selected[0]?.name||'');}else{updatePlotControls();renderSignals();plot();}};$('xSignal').onchange=()=>setXSignal($('xSignal').value);
 $('chart').onchange=()=>{updatePlotControls();plot();};
+$('filterForm').onsubmit=guard(event=>{
+ event.preventDefault();
+ const threshold=$('filterThreshold').valueAsNumber;
+ if(!Number.isFinite(threshold))throw Error('Enter a finite sample filter threshold.');
+ setSampleFilter({signal:$('filterSignal').value,operator:$('filterOperator').value,threshold});
+ return plot();
+});
+$('clearFilter').onclick=()=>{
+ setSampleFilter(null);
+ return plot();
+};
 function cycle(step){const i=state.files.findIndex(f=>f.id===current);if(state.files.length){current=state.files[(i+step+state.files.length)%state.files.length].id;renderFiles();plot();}}$('prev').onclick=()=>cycle(-1);$('next').onclick=()=>cycle(1);
 $('saved').onchange=()=>{if($('saved').value!=='')apply(state.views[Number($('saved').value)]);};
 $('save').onclick=guard(async()=>{const v=settings();if(!$('viewname').value.trim())throw Error('Give this view a name.');if(state.views.some(t=>t.name===v.name)&&!confirm('Replace saved view “'+v.name+'”?'))return;await api('save',v);await refresh();message('Saved “'+v.name+'”. It will be available next time you open the app.');});

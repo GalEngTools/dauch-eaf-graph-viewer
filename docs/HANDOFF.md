@@ -45,6 +45,10 @@ Documentation/package update, November 13, 2026: v1.0.1 includes the expanded re
 
 Read current source and changed guides, identify the affected contract, and preserve evidence dates. Update current instructions and dated evidence in the same batch. No server, controller or plant change is authorized by this repository's documentation ownership.
 
+## Sample filtering in source — 2026-12-08
+
+EAF-01 adds a single recorded-signal threshold to time and X–Y plots. See the [operator steps](USER_GUIDE.md#filter-recorded-samples) and [saved-view fields](SAVED-VIEWS.md). The published Windows release is still v1.1.0.
+
 ## Release and RPH follow-up — 2026-12-08
 
 GitHub has a [published v1.1.0 Windows ZIP](https://github.com/TheIlluminate92/dauch-eaf-graph-viewer/releases/tag/v1.1.0) with a matching checksum. The repository had local packaging scripts and no GitHub Actions build at audit time. One newer RPH was reported to fail. Obtain the exact error and a privately available sample before changing the reader. See the [review evidence](VALIDATION.md#release-and-compatibility-review--2026-12-08) and [diagnostic steps](OPERATIONS.md#newer-rph-fails-to-open).

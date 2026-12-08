@@ -35,6 +35,12 @@ Current implementation limits columns to 1–4096 and rows to 1–65535. Nonfini
 
 `x: signal` selects `x_signal` from each recording. Every X/Y pair comes from the same row; repeated and decreasing X values retain their recording order. Nonfinite X values suppress their paired Y values. Gap markers are inserted in both coordinates and sample metadata. X–Y tooltips include UTC timestamps and elapsed minutes; those are metadata, not the horizontal coordinate. Missing X skips that recording with an explicit notice. The request limit applies to X–Y plots too.
 
+## Sample filtering
+
+An optional saved view rule compares one recorded tag per sample in each file. It accepts a finite numeric threshold and one of four comparison operators. Missing tag names skip the file with a notice. Nonfinite values fail the rule. The plot response reports matches by recording ID before X/Y availability is considered, and skips recordings with zero matches.
+
+Filtering replaces excluded sample coordinates and associated X–Y timestamp metadata with nulls, preserving sample order and existing gap markers. It leaves original recording arrays unchanged and retains the full-size plot guard. The active rule is part of chart context, so changing it clears old pins and zoom.
+
 ## Plot and pin state
 
 Recordings are identified by a truncated SHA-256 content hash. Each receives a stable style index for its session. Trace IDs hash the recording ID plus signal name and start with a letter, so arbitrary tag punctuation cannot break Plotly selectors.

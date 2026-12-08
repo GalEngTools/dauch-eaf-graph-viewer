@@ -40,6 +40,10 @@ Sergio clarified that choosing X versus Y means one recorded variable on the hor
 
 The bug hunt covered same-row pairing, nonmonotonic/duplicate X, missing/nonfinite values, gaps, file isolation, persistence, zoom/pins, stale errors and rapid display changes. The clean Windows build passed source, browser, all-644-axis packaged-engine checks and an automated native drop check with five real recordings plus one derived variant. Updated the packaged program guides and included the historian's project/Python/distribution notice collection. See VALIDATION for scope and limits. The user-authorized public GitHub release is a new immutable version; prior releases remain intact.
 
+## Sample filtering in source — 2026-12-08
+
+The viewer gained an optional per-sample threshold rule on a recorded tag. Time and X–Y plots preserve sample order and show gaps at excluded rows. Named and exported views carry the applied rule. See the [operator guide](USER_GUIDE.md#filter-recorded-samples).
+
 ## AMI Reporter comparison and follow-up
 
 A later project discussion compared the viewer with an AMI Reporter archive described as a compiled Windows program, a DLL and a manual. The comparison identified overlapping RPH trend and X–Y plotting workflows and reusable configurations. It proposed adding several analysis and reporting capabilities. The archive and screenshots were unavailable for independent review, so the product comparison is based on the discussion summary.

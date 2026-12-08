@@ -42,6 +42,14 @@ Scatter is usually easiest to read for this comparison. If you choose Lines or L
 
 Crosshairs and pins show the chosen X variable's value, plus the left/right Y coordinates. These cursor coordinates can fall between actual samples. Changing X clears old pins and zoom. To return to a time plot, choose **Minutes from file start** or **Recorded time (UTC)** under **X axis**, or select a standard view.
 
+## Filter recorded samples
+
+Open **Sample filter**, choose a recorded signal, select a comparison and enter a numeric threshold in the signal's recorded units. Click **Apply filter**. For example, **MWTot > 10** keeps samples whose recorded MWTot exceeds 10, even if MWTot is absent from the plotted signals.
+
+The caption shows the active rule and the match count for each selected recording. A recording without the filter signal is skipped and identified. Missing filter values are excluded, and lines break across excluded rows and existing recording gaps. Time and X–Y charts keep their original sample positions. Use Scatter or Lines + points to see isolated matches. Applying or clearing the rule resets chart zoom and pins.
+
+Use **Clear filter** to see all samples again. Saving or exporting the view keeps the applied rule. Opening a standard view starts with its unfiltered settings.
+
 ## Read and pin coordinates
 
 Move the mouse inside the plotting area for a vertical X line and a horizontal coordinate line. Labels show time or the chosen X signal value along the bottom and the corresponding left/right axis coordinates. A missing axis displays a dash. Signal tooltips separately show actual recorded samples.
