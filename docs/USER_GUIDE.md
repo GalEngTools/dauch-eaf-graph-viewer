@@ -58,6 +58,12 @@ The caption shows the active rule and the match count for each selected recordin
 
 Use **Clear filter** to see all samples again. Saving or exporting the view keeps the applied rule. Opening a standard view starts with its unfiltered settings.
 
+## View signal statistics
+
+Open **Signal statistics** below the chart. The table shows one row per plotted signal and recording, including calculated signals. **Samples** counts finite plotted X/Y pairs after the sample filter. **Std dev** is population standard deviation. **Final valid** is the last included value in recording order, including for X–Y charts.
+
+The table summarizes the current chart selection before zoom. Change the selected files, signals or sample filter to update the summary. A trace with no valid sample shows a count of zero and dashes for the other statistics.
+
 ## Read and pin coordinates
 
 Move the mouse inside the plotting area for a vertical X line and a horizontal coordinate line. Labels show time or the chosen X signal value along the bottom and the corresponding left/right axis coordinates. A missing axis displays a dash. Signal tooltips separately show actual recorded samples.

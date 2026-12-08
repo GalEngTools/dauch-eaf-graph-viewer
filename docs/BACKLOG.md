@@ -14,7 +14,7 @@ The viewer opens supported binary RPH recordings, plots elapsed or UTC time tren
 | --- | --- | --- | --- |
 | EAF-01 | Sample filtering | Implemented in source | Apply one numeric threshold rule on a recorded signal. Counts are shown per file, and saved views and JSON exports carry the rule. |
 | EAF-02 | Calculated variables | Implemented in source | Define, plot and save named arithmetic formulas as Y signals. Source inputs, X and sample filter selections use recorded tags. |
-| EAF-03 | Signal statistics | Open | Show minimum, maximum, mean, standard deviation and final value for selected signals. |
+| EAF-03 | Signal statistics | Implemented in source | Compare sample count, minimum, maximum, mean, population standard deviation and final valid value per recording and plotted signal. |
 | EAF-04 | Manual axis configuration | Partial | Zoom, pan and reset are available. Add exact axis bounds and tick intervals. |
 | EAF-05 | Up to four Y axes | Partial | Two independently assigned Y scales ship. Add assignments and readable scales for up to four. |
 | EAF-06 | Data tables and CSV export | Open | Add a recorded-sample table and export selected recording data as CSV. Existing exports are chart PNG and view configuration JSON. |

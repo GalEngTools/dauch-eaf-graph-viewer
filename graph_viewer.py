@@ -9,6 +9,7 @@ from datetime import datetime, timezone
 import hashlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
+from math import fsum
 import os
 from pathlib import Path
 import secrets
@@ -132,6 +133,24 @@ def validate_view(view):
             "lines": "hv" if view.get("lines") == "hv" else "linear"}
 
 
+def summarize_samples(samples):
+    """Summarize a trace's finite samples in recording order."""
+    if not len(samples):
+        return {"count": 0, "min": None, "max": None, "mean": None, "stddev": None, "final": None}
+    low, high = float(samples.min()), float(samples.max())
+    # Normalize before squaring deviations so large finite formulas stay finite.
+    scale = max(abs(low), abs(high)) or 1.0
+    normalized = samples / scale
+    try:
+        mean = fsum(samples) / len(samples)
+    except OverflowError:
+        normalized_mean = fsum(normalized) / len(samples)
+        mean = float(np.clip(normalized_mean, -1.0, 1.0)) * scale
+    stddev = min(float(normalized.std()), 1.0) * scale
+    return {"count": len(samples), "min": low, "max": high, "mean": mean,
+            "stddev": stddev, "final": float(samples[-1])}
+
+
 class Session:
     def __init__(self, views):
         self.path = Path(views)
@@ -210,6 +229,7 @@ class Session:
         ids = request.get("files", [])
         if not isinstance(ids, list) or any(not isinstance(i, str) for i in ids):
             raise ValueError("Invalid recording selection.")
+        statistics = [] if request.get("include_statistics") is True else None
         plot_signals = [(signal, None) for signal in view["signals"]]
         plot_signals.extend((signal, compile_formula(signal["formula"])) for signal in view["calculated_signals"])
         # Retain one slot per sample so filtered rows and recording gaps break lines.
@@ -246,6 +266,8 @@ class Session:
                     base_x = (r.seconds-r.seconds[0])/60 if view["x"] == "elapsed" else r.seconds*1000
                 if keep is not None:
                     base_x = np.where(keep, base_x, np.nan)
+                if statistics is not None:
+                    valid_x = np.isfinite(base_x)
                 x = np.insert(base_x, gaps, np.nan)
                 x = [float(v) if np.isfinite(v) else None for v in x]
                 sample_info = None
@@ -279,6 +301,9 @@ class Session:
                     trace_key = name if formula is None else "\0" + name
                     trace_id = "t" + hashlib.sha256((key + "\0" + trace_key).encode()).hexdigest()[:24]
                     label = name if formula is None else f"{name} (calculated)"
+                    if statistics is not None:
+                        samples = values[valid_x & np.isfinite(values)]
+                        statistics.append({"recording": f["name"], "signal": label, **summarize_samples(samples)})
                     trace = {"type": "scatter", "uid": trace_id, "mode": {"lines": "lines", "scatter": "markers", "both": "lines+markers"}[view["chart"]], "name": f'{f["name"]} · {label}',
                         "x": x, "y": [float(v) if np.isfinite(v) and x[i] is not None else None for i, v in enumerate(y)],
                         "yaxis": "y2" if s["axis"] == "right" else "y", "connectgaps": False,
@@ -290,7 +315,10 @@ class Session:
                         trace["customdata"] = sample_info
                         trace["hovertemplate"] = "X: %{x:.7g}<br>Y: %{y:.7g}<br>Recorded time: %{customdata[0]}<br>Elapsed: %{customdata[1]:.5g} min<extra>%{fullData.name}</extra>"
                     traces.append(trace)
-        return {"traces": traces, "missing": missing, "filter_matches": filter_matches}
+        result = {"traces": traces, "missing": missing, "filter_matches": filter_matches}
+        if statistics is not None:
+            result["statistics"] = statistics
+        return result
 
 
 def make_server(session, port=0):

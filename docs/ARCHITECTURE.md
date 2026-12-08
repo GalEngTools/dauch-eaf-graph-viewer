@@ -48,6 +48,10 @@ The engine accepts a bounded formula containing numeric literals, recorded tag r
 
 Each recording evaluates the formula independently on original sample rows in float64. A missing source tag skips that calculated trace for the file. Nonfinite input and invalid intermediate results become null output. The trace shares X coordinates, filter exclusions, gap markers and sample timestamps with the recorded traces. Calculated entries count toward the plot size limit. Editing a formula changes chart context and clears old pins and zoom.
 
+## Signal statistics
+
+When the table is open, the plot request sets `include_statistics`. The engine reports one summary per returned trace after the sample filter and finite X/Y checks. It excludes gap placeholders and uses the original sample order for the final valid value. Mean and population standard deviation use the eligible samples for that trace. The engine scales the arithmetic to keep finite results for very large calculated values. The frontend renders the summary for the same plot request before any display zoom.
+
 ## Plot and pin state
 
 Recordings are identified by a truncated SHA-256 content hash. Each receives a stable style index for its session. Trace IDs hash the recording ID plus signal name and start with a letter, so arbitrary tag punctuation cannot break Plotly selectors.
@@ -73,6 +77,6 @@ All routes are relative to the random session URL. They are implementation detai
 | GET | root, `plotly.js`, `cursor_tools.js` | Bundled page assets. |
 | GET | `state` | Recording metadata, starter views, saved views and warnings. |
 | POST | `upload?name=...` | Raw RPH bytes. |
-| POST | `plot` | JSON settings and recording IDs; returns traces and missing-tag notices. |
+| POST | `plot` | JSON settings and recording IDs. Returns traces, missing-tag notices and optional trace statistics. |
 | POST | `save` | Validated named view JSON. |
 | POST | `remove` | Remove a recording ID from memory. |

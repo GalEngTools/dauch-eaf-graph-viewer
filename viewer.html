@@ -12,6 +12,15 @@ html,body{height:100%;overflow:hidden}body{height:100dvh;display:flex;flex-direc
 #calculationForm{display:grid;gap:7px;margin-top:6px}
 #calculationForm input{margin-top:3px}#calculationFormula{font-family:monospace}
 .calculation-edit{margin-left:5px;font-size:11px}
+main:has(#statisticsPanel[open]){overflow-y:auto}
+main:has(#statisticsPanel[open]) #graphCard{min-height:360px}
+#statisticsPanel summary{cursor:pointer;width:fit-content;font-weight:600}
+#statisticsStatus{margin-top:5px}
+#statisticsScroll{max-height:clamp(68px,18vh,180px);overflow:auto;margin-top:6px}
+#statisticsTable{width:100%;border-collapse:collapse;font-size:12px}
+#statisticsTable th,#statisticsTable td{padding:6px 8px;text-align:left;border-bottom:1px solid #e2e4e9}
+#statisticsTable th{position:sticky;top:0;background:#f1f2f4;white-space:nowrap}
+#statisticsTable td:nth-child(n+3){text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 </style></head><body>
 <header><strong>DAUCH</strong><span>EAF Graph Viewer</span><span class="small" style="margin-left:auto">Local files · SmartArc review</span></header>
 <div class="shell"><aside>
@@ -42,6 +51,15 @@ html,body{height:100%;overflow:hidden}body{height:100dvh;display:flex;flex-direc
 </form></details>
 <div class="row" style="margin-top:12px"><button id="prev">← Previous</button><select id="activeFile" aria-label="Current recording"></select><button id="next">Next →</button><span id="counter" class="muted"></span></div></div>
 <div class="card" id="graphCard"><h1 id="heading" style="font-size:23px;margin:0">Open an RPH to begin</h1><p id="description">Choose a standard view, then compare recordings or step through them without rebuilding your signal selection.</p><div id="caption" class="muted"></div><div id="message" role="status" aria-live="polite"></div><div id="plotShell"><div id="plot"></div><div id="pinMarkers" aria-hidden="true"></div><div id="cursorOverlay" hidden aria-hidden="true"><div id="cursorVertical" class="cursor-line cursor-v"></div><div id="cursorHorizontal" class="cursor-line cursor-h"></div><div id="cursorOtherHorizontal" class="cursor-line cursor-h" hidden></div><div id="cursorLeft" class="cursor-badge"></div><div id="cursorRight" class="cursor-badge"></div><div id="cursorTime" class="cursor-badge"></div></div></div><div id="cursorReadout">Move over the graph to read time and both axes.</div><div id="chartHelp" class="muted">Click to pin (up to 10) · wheel to zoom · drag to zoom a region · double-click to reset. Crosshair = cursor coordinates; tooltips = recorded samples. Gaps over 5 seconds remain blank. Overlays align at each file’s first sample.</div></div>
+<details id="statisticsPanel" class="card">
+<summary>Signal statistics</summary>
+<div id="statisticsStatus" class="muted" role="status"></div>
+<div id="statisticsScroll" role="region" aria-label="Signal statistics table" tabindex="0" hidden>
+<table id="statisticsTable" aria-label="Statistics by recording and signal">
+<thead><tr><th scope="col">Recording</th><th scope="col">Signal</th><th scope="col">Samples</th><th scope="col">Min</th><th scope="col">Max</th><th scope="col">Mean</th><th scope="col" title="Population standard deviation">Std dev</th><th scope="col">Final valid</th></tr></thead>
+<tbody id="statisticsRows"></tbody>
+</table></div>
+</details>
 </main></div>
 <script>
 'use strict';
@@ -166,18 +184,39 @@ function recordingCaption(files, rule, matches){
  const condition=rule?'Filter: '+rule.signal+' '+comparisonLabels[rule.operator]+' '+rule.threshold:'';
  return [condition,...descriptions].filter(Boolean).join(' | ');
 }
+const statisticsFormat=new Intl.NumberFormat(undefined,{maximumSignificantDigits:7});
+function formatStatistic(value){
+ if(value===null)return '—';
+ const magnitude=Math.abs(value);
+ if(magnitude>=1e7||(magnitude>0&&magnitude<1e-4))return value.toExponential(6);
+ return statisticsFormat.format(value);
+}
+function renderStatistics(rows, status){
+ $('statisticsStatus').textContent=status;
+ $('statisticsScroll').hidden=!rows.length;
+ const body=document.createDocumentFragment();
+ for(const row of rows){
+  const tr=el('tr');
+  tr.append(el('td',row.recording),el('td',row.signal),el('td',row.count.toLocaleString()));
+  for(const key of ['min','max','mean','stddev','final'])tr.append(el('td',formatStatistic(row[key])));
+  body.append(tr);
+ }
+ $('statisticsRows').replaceChildren(body);
+}
 function updatePlotControls(){const scatter=$('chart').value==='scatter';$('width').disabled=scatter;$('lines').disabled=scatter;$('xyControls').hidden=$('x').value!=='signal';}
 function setXSignal(name){activeName='';description='';$('saved').value='';renderPresets();const entering=$('x').value!=='signal';xSignal=name;$('x').value='signal';if(entering)$('chart').value='scatter';selected=selected.filter(s=>s.formula||s.name!==name);updatePlotControls();renderSignals();plot();}
 function apply(v){selected=[...v.signals,...(v.calculated_signals??[])].map(s=>({...s}));showCalculationEditor(null);xSignal=v.x_signal||'';setSampleFilter(v.sample_filter??null);activeName=v.name;description=v.description||'Your saved signal selection and display settings.';$('viewname').value=v.name;['mode','x','lines'].forEach(id=>$(id).value=v[id]);$('width').value=String(v.width??1);$('chart').value=v.chart||'lines';const savedIndex=state.views.findIndex(t=>t.name===v.name);$('saved').value=savedIndex<0?'':String(savedIndex);updatePlotControls();renderPresets();renderFiles();renderSignals();plot();}
 // Render updates in order, using a snapshot of the requested view. An old
 // response cannot overwrite newer selections, and failed updates hide stale data.
-let renderQueue=Promise.resolve(),plotBusy=false;
+let renderQueue=Promise.resolve(),plotBusy=false,revealStatistics=false;
 const cursorController=EafCursor.mount($('plot'),()=>{
  // Plotly resize and react both mutate renderer state; never run them together.
  renderQueue=renderQueue.catch(()=>{}).then(async()=>{if(!plotBusy&&$('plot')._fullLayout)await Plotly.Plots.resize($('plot'));}).catch(()=>{});
 });
 async function plot(){
- const revision=++generation,view=settings();plotBusy=true;cursorController.begin();$('plot').style.visibility='hidden';
+ const revision=++generation,view=settings(),includeStatistics=$('statisticsPanel').open;
+ if(includeStatistics)renderStatistics([],'Updating statistics…');
+ plotBusy=true;cursorController.begin();$('plot').style.visibility='hidden';
  const files=view.mode==='overlay'?state.files.filter(f=>!hidden.has(f.id)):state.files.filter(f=>f.id===current);
  const ySignals=[...view.signals,...view.calculated_signals];
  const context=JSON.stringify([files.map(f=>f.id),ySignals.map(s=>[s.name,s.axis,s.formula]).sort((a,b)=>a[0].localeCompare(b[0])),view.x,view.x_signal,view.sample_filter]);
@@ -193,7 +232,7 @@ async function plot(){
  $('caption').textContent=recordingCaption(files,view.sample_filter);
  message('Updating graph…');
  try{
-  const result=await api('plot',{...view,files:files.map(f=>f.id)});if(revision!==generation)return;
+  const result=await api('plot',{...view,files:files.map(f=>f.id),include_statistics:includeStatistics});if(revision!==generation)return;
   const traces=result.traces.map(t=>({...t,type:t.mode==='lines'?'scatter':'scattergl'}));
   const render=renderQueue.catch(()=>{}).then(async()=>{
    if(revision!==generation)return;
@@ -201,10 +240,26 @@ async function plot(){
    if(revision!==generation)return;
    plotBusy=false;$('plot').style.visibility='visible';cursorController.ready(context,{kind:view.x,label:view.x_signal});
    $('caption').textContent=recordingCaption(files,view.sample_filter,result.filter_matches);
+   if(includeStatistics){
+    const rows=result.statistics??[];
+    renderStatistics(rows,rows.length
+     ?'Eligible samples per trace before chart zoom. Std dev uses the full sample population.'
+     :'No traces to summarize. Check the selected recordings, signals and filter.');
+   }
    $('plot').setAttribute('aria-label',xTitle+'; Y left: '+ySignals.filter(s=>s.axis==='left').map(signalLabel).join(', ')+'; Y right: '+ySignals.filter(s=>s.axis==='right').map(signalLabel).join(', '));
    message(result.missing.length?'Signals missing from these recordings:\n'+result.missing.join('\n'):state.warning||(!files.length?'Add or select a recording.':!ySignals.length?'Choose a standard view or select signals on the left.':''));
   });renderQueue=render;await render;
- }catch(e){if(revision===generation){plotBusy=false;cursorController.fail();$('plot').style.visibility='hidden';message('Graph could not update: '+e.message);}}
+ }catch(e){
+  if(revision!==generation)return;
+  plotBusy=false;cursorController.fail();$('plot').style.visibility='hidden';
+  message('Graph could not update: '+e.message);
+  if(includeStatistics)renderStatistics([],'Statistics unavailable. See the chart message.');
+ }finally{
+  if(revision===generation&&includeStatistics&&revealStatistics){
+   revealStatistics=false;
+   $('statisticsPanel').scrollIntoView({block:'nearest'});
+  }
+ }
 }
 async function upload(files){if(uploadBusy){message('Please wait for the current files to load.');return;}uploadBusy=true;$('choose').disabled=true;const errors=[];try{for(const file of files){message('Loading '+file.name+'…');try{if(!file.name.toLowerCase().endsWith('.rph'))throw Error('Choose an RPH file.');if(file.size>128*1024*1024)throw Error('File exceeds 128 MB.');await api('upload?name='+encodeURIComponent(file.name),file,true);}catch(e){errors.push(file.name+': '+e.message);}}await refresh();await plot();if(errors.length)message(errors.join('\n'));}finally{uploadBusy=false;$('choose').disabled=false;$('filesInput').value='';}}
 $('choose').onclick=()=>$('filesInput').click();$('filesInput').onchange=guard(()=>upload([...$('filesInput').files]));
@@ -215,6 +270,10 @@ $('cancelCalculation').onclick=()=>showCalculationEditor(null);
 $('search').oninput=renderSignals;$('clear').onclick=()=>{selected=[];showCalculationEditor(null);renderSignals();plot();};['mode','lines'].forEach(id=>$(id).onchange=()=>{renderFiles();plot();});$('width').onchange=()=>plot();$('activeFile').onchange=()=>{current=$('activeFile').value;plot();renderFiles();};
 $('x').onchange=()=>{if($('x').value==='signal'){$('chart').value='scatter';setXSignal(xSignal||selected.find(s=>!s.formula)?.name||'');}else{updatePlotControls();renderSignals();plot();}};$('xSignal').onchange=()=>setXSignal($('xSignal').value);
 $('chart').onchange=()=>{updatePlotControls();plot();};
+$('statisticsPanel').ontoggle=()=>{
+ revealStatistics=$('statisticsPanel').open;
+ if(revealStatistics)plot();
+};
 $('filterForm').onsubmit=guard(event=>{
  event.preventDefault();
  const threshold=$('filterThreshold').valueAsNumber;
