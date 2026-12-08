@@ -147,3 +147,7 @@ The source archive and release manifest bind this dated source/documentation sna
 ## VisualKB header compatibility (2026-12-08)
 
 The original reader reproduced the reported signal-count failure. The updated source accepted the private recording and generated a chart trace. The synthetic regression compares names, samples, timestamps and gaps across both header layouts and checks truncated input. Ten Python tests and the Node cursor suite passed. Two older private-fixture tests were skipped. Windows package and browser verification remain open.
+
+## Solid recording lines (2026-12-08)
+
+The overlay regression verifies that two recordings both use solid lines while preserving samples and gaps. The Python suite passed 28 tests with two private-fixture skips, and the Node cursor suite passed. Windows package and browser checks were not run.
