@@ -18,6 +18,8 @@ EAF-09 adds [elapsed-time alignment](USER_GUIDE.md#align-recordings-to-an-event)
 
 EAF-13 adds optional groups and search under [My saved views](USER_GUIDE.md#customize-and-save-a-view).
 
+EAF-19 adds a [correlation matrix](USER_GUIDE.md#compare-signals-in-the-correlation-matrix) with Pearson coefficients and paired sample counts for recorded and calculated signals in one recording at a time.
+
 EAF-14 adds [saved grid and legend choices and chart-only PNG/JPEG downloads](USER_GUIDE.md#chart-controls).
 
 EAF-15 reduces trace conversion time for large overlays. See the [packaged overlay measurements](VALIDATION.md#eaf-15-overlay-performance--2026-12-08).

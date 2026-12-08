@@ -128,6 +128,12 @@ Open **Sample data** below the chart to preview the first 100 eligible rows. The
 
 Choose **Download CSV** for the complete selection. The CSV includes a recording ID, one-based sample number, and whether the Y value was recorded or calculated. Rows are grouped by recording, then by original sample order. Sample numbers can have gaps when a sample is filtered out or an X/Y value is unavailable. Plot line breaks have no CSV rows. Names that can be read as spreadsheet formulas receive a leading apostrophe in the CSV. Recorded numeric values keep their original precision as stored by the viewer.
 
+## Compare signals in the correlation matrix
+
+Select 2 to 12 Y signals and open **Correlation matrix** below the chart. In overlay mode, use **Recording** in the matrix panel to compare eligible recordings one at a time. Changing that selector leaves the main chart as it was.
+
+Each cell shows Pearson's linear correlation from −1 to +1 and the number of sample pairs (**n**). The viewer uses finite values from the same sample and recording. The current sample filter and X eligibility apply, including finite X in X–Y mode. Different signal pairs can have different counts. A dash indicates a constant signal, a missing signal, or fewer than three pairs. Zoom and manual axis bounds leave the population unchanged.
+
 ## Read and pin coordinates
 
 Move the mouse inside the plotting area for a vertical X line and a horizontal coordinate line. Labels show time or the chosen X signal value along the bottom and the inner axis coordinates. The readout and pin list include coordinates for any visible outer scales. Signal tooltips separately show actual recorded samples.

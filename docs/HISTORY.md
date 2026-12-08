@@ -20,6 +20,8 @@ On 2026-12-08, EAF-16 added linear, quadratic, and cubic fits to X–Y charts. E
 
 On 2026-12-08, EAF-17 added an optional histogram panel. It counts eligible samples for one Y signal with bin boundaries shared across recordings.
 
+On 2026-12-08, EAF-19 added a Pearson correlation matrix with per-cell sample counts for 2 to 12 recorded or calculated Y signals.
+
 ## Current handoff
 
 The primary product is the Windows RPH viewer. The entry point is `EAFGraphViewer.cs`; its service is `graph_viewer.py`. See DEVELOPMENT for source/build/test instructions and VALIDATION for the completed evidence. Runtime data remains local, saved views use the per-user application directory, and pins are session-only overlays.
