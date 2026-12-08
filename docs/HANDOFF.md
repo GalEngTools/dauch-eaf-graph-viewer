@@ -28,6 +28,8 @@ EAF-16 adds optional [polynomial fits for X–Y charts](USER_GUIDE.md#fit-a-curv
 
 EAF-17 adds [histograms](USER_GUIDE.md#view-a-signal-histogram) with shared bin boundaries and per-recording counts for a selected Y signal.
 
+EAF-18 adds [three-signal scatter](USER_GUIDE.md#compare-three-recorded-signals) in a separate panel. The panel follows the current file selection and sample filter.
+
 EAF-11 adds [recording search and bulk overlay controls](USER_GUIDE.md#open-and-compare-recordings) for files already loaded into the session.
 
 ## Current implementation — v1.1.0

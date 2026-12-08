@@ -62,6 +62,10 @@ Recorded and calculated Y definitions may carry `label` and `unit` for chart and
 
 When the table is open, the plot request sets `include_statistics`. The engine reports one summary per returned trace after the sample filter and finite X/Y checks. It excludes gap placeholders and uses the original sample order for the final valid value. Mean and population standard deviation use the eligible samples for that trace. The engine scales the arithmetic to keep finite results for very large calculated values. The frontend renders the summary for the same plot request before any display zoom.
 
+## Three-signal scatter
+
+Three-signal scatter reuses the session recording selection and filter pipeline. It masks the three recorded columns together, preserves row provenance, and serializes at most 25,000 eligible triplets per request. The browser uses the same result shape for color-coded X–Y and 3D projection and discards responses for stale selections.
+
 ## Correlation matrix
 
 The correlation route accepts one recording and 2 to 12 selected Y signals. It reuses the plot's filter, X eligibility, and recorded or calculated values before adding any gap markers. Each pair uses the intersection of its two finite sample sets. The engine computes symmetric Pearson coefficients on centered and scaled values and returns each coefficient with its pair count. A missing signal, fewer than three pairs, or no variation in either signal gives a null coefficient. Recording data remain separate, and the browser drops stale responses when the selection changes or the panel closes.
@@ -122,6 +126,7 @@ All routes are relative to the random session URL. They are implementation detai
 | POST | `plot` | JSON settings and recording IDs. Returns traces, missing-tag notices and optional trace statistics. |
 | POST | `sample-preview` | JSON settings and recording IDs. Returns a bounded preview, eligible row count and missing-tag notices. |
 | POST | `histogram` | JSON settings for one selected Y signal, recording IDs, and optional bin count. Returns shared edges, per-recording counts and missing-tag notices. |
+| POST | `three-signal-scatter` | Three distinct recorded tags, recording IDs and an optional sample filter. Returns per-recording finite triplets, original sample numbers and UTC timestamps, and missing-tag notices. |
 | POST | `correlation` | JSON sample selection for one recording and 2 to 12 selected Y signals. Returns labels, the Pearson coefficient and pair count for each cell, and missing-tag notices. |
 | POST | `samples.csv` | Form field `selection` containing JSON settings and recording IDs. Returns a streamed CSV attachment. |
 | POST | `save` | Validated named view JSON. |

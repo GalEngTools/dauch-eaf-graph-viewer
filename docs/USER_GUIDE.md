@@ -116,6 +116,12 @@ Open **Signal statistics** below the chart. The table shows one row per plotted 
 
 The table summarizes the current chart selection before zoom. Change the selected files, signals or sample filter to update the summary. A trace with no valid sample shows a count of zero and dashes for the other statistics.
 
+## Compare three recorded signals
+
+Open **Three-signal scatter** below the chart and choose a different recorded signal for each of **X signal**, **Y signal**, and **Third signal**. **Color-coded X–Y** uses a shared color scale for the third signal across all included recordings. **3D scatter** uses it on Z. Drag to rotate the 3D chart. The legend identifies the recording, and hovering over a dot shows its values, original sample number, and UTC timestamp.
+
+Each dot uses three finite readings from the same sample. The panel follows the current recording selection and sample filter. If more than 25,000 points qualify, refine the filter or select fewer recordings to plot the complete result. The choices last for the session. The main graph keeps its own axes, pins, saved views, and exports.
+
 ## View a signal histogram
 
 Open **Histogram** below the chart. Choose one of the selected Y signals and a number of **Bins**. The viewer groups eligible samples into value ranges and draws a bar for each recording in the current comparison. All recordings use the same bin boundaries. The legend shows the total eligible count for each recording, and hovering over a bar shows its exact range and count.

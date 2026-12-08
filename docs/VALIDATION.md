@@ -5,6 +5,11 @@
 - Thirty-nine Python tests and the Node cursor suite passed. Two private-recording tests skipped. Generated recordings confirmed shared bin boundaries, inclusion of the upper edge of the final bin, agreement with eligible sample counts from the chart, and handling of constant, empty and very large calculated signals.
 - Edge against a fresh Windows extraction verified grouped counts and exact hover ranges on two generated recordings. Checks covered changing signal and bin choices, filtering, X–Y and UTC eligibility, individual mode, a constant signal, clearing the selection, and preservation of the primary chart traces.
 
+## EAF-18 three-signal scatter — 2026-12-08
+
+- Forty-three Python tests and the Node cursor suite passed. Two private-recording tests skipped. Source checks verified same-sample finite triplets, repeated X values, filtering, recording attribution, original sample numbers and timestamps, missing tags, and the 25,000-point limit.
+- Edge against a fresh Windows extraction verified color-coded X–Y with a shared color scale, 3D scatter with the third signal on Z, filtered and individual-recording results, missing-tag notices, and preservation of primary chart traces and a pin.
+
 ## EAF-19 correlation matrix — 2026-12-08
 
 - Forty-two Python tests and the Node cursor suite passed. Two private-recording tests skipped. Generated recordings covered positive and negative correlation, calculated values, pairwise nonfinite exclusions, the active filter, recording isolation, constants, missing signals, insufficient pairs and selection limits.

@@ -20,6 +20,8 @@ On 2026-12-08, EAF-16 added linear, quadratic, and cubic fits to X–Y charts. E
 
 On 2026-12-08, EAF-17 added an optional histogram panel. It counts eligible samples for one Y signal with bin boundaries shared across recordings.
 
+On 2026-12-08, EAF-18 added color-coded X–Y and rotating 3D scatter for three recorded signals, with sample number and original UTC in point tooltips.
+
 On 2026-12-08, EAF-19 added a Pearson correlation matrix with per-cell sample counts for 2 to 12 recorded or calculated Y signals.
 
 ## Current handoff
