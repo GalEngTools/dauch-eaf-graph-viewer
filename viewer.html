@@ -56,10 +56,27 @@ main:has(#alignmentControls[open]:not([hidden])) #graphCard:not(.stacked){min-he
 .annotation-entry{border-top:1px solid #e2e4e9;padding:6px 0;overflow-wrap:anywhere}.annotation-entry button{padding:4px 6px;font-size:12px}
 #recordingSearch,#recordingOverlayControls,#recordingListStatus{margin-top:6px}
 #recordingOverlayControls button{padding:5px;font-size:12px}
+#folderDatePicker{margin:8px 0}#folderDatePicker form{display:grid;gap:6px;margin-top:6px}
+#folderDatePicker label{display:grid;gap:3px;flex:1;min-width:7.5em}
+#folderDatePicker input{min-width:0;padding:5px}
 </style></head><body>
 <header><strong>DAUCH</strong><span>EAF Graph Viewer</span><span class="small" style="margin-left:auto">Local files · SmartArc review</span></header>
 <div class="shell"><aside>
 <h2>Recordings</h2><div id="drop"><button id="choose" class="primary">Add RPH files</button><div class="muted">or drop one or several anywhere here</div><input id="filesInput" type="file" accept=".rph" multiple hidden></div>
+<details id="folderDatePicker">
+ <summary>Add files by date</summary>
+ <form id="folderDateForm">
+  <button id="chooseFolder" type="button">Choose folder</button>
+  <input id="folderInput" type="file" webkitdirectory hidden>
+  <div class="muted">Use the local file modification date.</div>
+  <div class="row">
+   <label>Modified from <input id="folderFrom" type="date"></label>
+   <label>Modified through <input id="folderThrough" type="date"></label>
+  </div>
+  <div id="folderDateStatus" class="muted" role="status">Choose a folder to find RPH files.</div>
+  <button id="loadFolderMatches" type="submit" disabled>Load matching files</button>
+ </form>
+</details>
 <input id="recordingSearch" class="wide" type="search" aria-label="Find loaded recordings" placeholder="Find loaded recordings…" disabled>
 <div id="recordingOverlayControls" class="row" hidden>
 <button id="includeRecordings" type="button">Include shown</button><button id="excludeRecordings" type="button">Exclude shown</button>
@@ -721,8 +738,37 @@ async function plot(){
   }
  }
 }
-async function upload(files){if(uploadBusy){message('Please wait for the current files to load.');return;}uploadBusy=true;$('choose').disabled=true;const errors=[];try{for(const file of files){message('Loading '+file.name+'…');try{if(!file.name.toLowerCase().endsWith('.rph'))throw Error('Choose an RPH file.');if(file.size>128*1024*1024)throw Error('File exceeds 128 MB.');await api('upload?name='+encodeURIComponent(file.name),file,true);}catch(e){errors.push(file.name+': '+e.message);}}await refresh();await plot();if(errors.length)message(errors.join('\n'));}finally{uploadBusy=false;$('choose').disabled=false;$('filesInput').value='';}}
+async function upload(files){if(uploadBusy){message('Please wait for the current files to load.');return;}uploadBusy=true;$('choose').disabled=true;updateFolderMatches();const errors=[];try{for(const file of files){message('Loading '+file.name+'…');try{if(!file.name.toLowerCase().endsWith('.rph'))throw Error('Choose an RPH file.');if(file.size>128*1024*1024)throw Error('File exceeds 128 MB.');await api('upload?name='+encodeURIComponent(file.name),file,true);}catch(e){errors.push(file.name+': '+e.message);}}await refresh();await plot();if(errors.length)message(errors.join('\n'));}finally{uploadBusy=false;$('choose').disabled=false;$('filesInput').value='';updateFolderMatches();}}
 $('choose').onclick=()=>$('filesInput').click();$('filesInput').onchange=guard(()=>upload([...$('filesInput').files]));
+let folderFiles=null;
+function updateFolderMatches(){
+ const from=$('folderFrom'),through=$('folderThrough'),status=$('folderDateStatus');
+ const start=from.valueAsNumber,end=through.valueAsNumber;
+ const invalid=from.validity.badInput||through.validity.badInput||start>end;
+ const matches=!invalid&&folderFiles?folderFiles.filter(file=>{
+  const modified=new Date(file.lastModified);
+  const day=Date.UTC(modified.getFullYear(),modified.getMonth(),modified.getDate());
+  return (!from.value||day>=start)&&(!through.value||day<=end);
+ }):[];
+ status.textContent=invalid?'Enter valid dates with Modified from on or before Modified through.'
+  :folderFiles?matches.length+' RPH '+(matches.length===1?'file matches':'files match')+'.'
+  :'Choose a folder to find RPH files.';
+ $('loadFolderMatches').disabled=uploadBusy||!matches.length;
+ return matches;
+}
+$('chooseFolder').onclick=()=>$('folderInput').click();
+$('folderInput').onchange=()=>{
+ const input=$('folderInput');
+ folderFiles=[...input.files].filter(file=>file.name.toLowerCase().endsWith('.rph')&&file.webkitRelativePath.split('/').length===2);
+ input.value='';
+ updateFolderMatches();
+};
+for(const id of ['folderFrom','folderThrough'])$(id).oninput=updateFolderMatches;
+$('folderDateForm').onsubmit=guard(async event=>{
+ event.preventDefault();
+ const matches=updateFolderMatches();
+ if(!uploadBusy&&matches.length)await upload(matches);
+});
 window.addEventListener('dragover',e=>{e.preventDefault();document.body.classList.add('drag');});window.addEventListener('dragleave',e=>{if(!e.relatedTarget)document.body.classList.remove('drag');});window.addEventListener('drop',guard(async e=>{e.preventDefault();document.body.classList.remove('drag');await upload([...e.dataTransfer.files]);}));
 $('calculationForm').onsubmit=submitCalculation;
 $('calculationForm').oninput=()=>{calculationRevision++;$('calculationStatus').textContent='';};

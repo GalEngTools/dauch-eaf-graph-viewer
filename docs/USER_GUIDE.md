@@ -10,6 +10,12 @@ Use **Find loaded recordings** to narrow the sidebar by filename. In **Overlay f
 
 **Minutes from file start** aligns each file's first sample at zero. This is not automatic alignment to power-on, a process event, or an equivalent heat stage. **Recorded time (UTC)** compares absolute timestamps. Gaps longer than five seconds remain blank rather than being connected.
 
+## Add recordings by modification date
+
+In **Recordings**, open **Add files by date** and choose a folder. If the browser asks for access, confirm only the folder you intend to review. Set **Modified from** and **Modified through**, then check the match count and select **Load matching files**.
+
+Both dates are inclusive and use your computer's local calendar. Leave either date blank for an open-ended range. The filter uses each file's modification date, which can differ from the heat timestamp inside the recording. It includes RPH files directly in the chosen folder. Choose the folder again to pick up later filesystem changes.
+
 ## Five standard views
 
 | View | Left axis | Right axis | Purpose |

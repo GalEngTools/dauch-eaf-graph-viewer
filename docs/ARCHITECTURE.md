@@ -14,6 +14,8 @@
 
 The launcher starts the bundled engine without opening a console, reads its local URL, and opens the user's browser. The browser and launcher send file bytes to that engine. Decoded recordings remain in memory. The engine persists named view settings and saved chart annotations. Closing the launcher terminates the engine it created.
 
+The browser's folder picker supplies file metadata for a local-day modification-date filter. The page ignores nested recordings and retains the folder selection in memory. Only matching files selected for loading enter the normal upload path, which sends the individual filename and bytes.
+
 The engine binds only to `127.0.0.1` on a dynamically assigned port. Every session uses a random URL path; requests require the expected Host and, if provided, Origin. Plotly and page assets are bundled locally. This is a single-computer application, not a network-hosted multi-user service. The URL is a local access secret, not a user authentication system.
 
 ## Observed RPH layout
