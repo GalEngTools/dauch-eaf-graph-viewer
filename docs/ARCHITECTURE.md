@@ -54,7 +54,7 @@ When the table is open, the plot request sets `include_statistics`. The engine r
 
 ## Manual axis settings
 
-Saved views can specify bounds and tick spacing for X, Y left and Y right. The browser maps the settings to Plotly ranges and tick intervals, converting UTC tick seconds to milliseconds. Clearing the settings restores automatic axes. A change to the X mode or selected X signal clears the previous X bounds and tick spacing. Plot viewport revision tracks manual settings separately from the pin context.
+Saved views can specify bounds and tick spacing for X and all four Y scales. Outer Y axes overlay the same plot and reserve space for their tick labels when active. The browser maps the settings to Plotly ranges and tick intervals, converting UTC tick seconds to milliseconds. Clearing the settings restores automatic axes. A change to the X mode or selected X signal clears the previous X bounds and tick spacing. Plot viewport revision tracks manual settings separately from the pin context.
 
 ## Plot and pin state
 
@@ -62,7 +62,7 @@ Recordings are identified by a truncated SHA-256 content hash. Each receives a s
 
 Each requested plot snapshots settings and uses a generation counter to reject stale responses. Plotly render and resize operations share a queue. The built-in responsive resize handler is disabled so it cannot bypass that queue. During updates or failures, the old plot is hidden so it cannot appear to represent the new selection.
 
-Pin identity is scoped to the recording IDs, signal/axis mapping and X-axis mode/tag. Color, line width, chart style and zoom do not change that context. A pin stores immutable numeric X/left/right coordinates plus the X label and is reprojected onto current axis ranges. Axis labels are projected independently when the two Y axes have been zoomed independently.
+Pin identity is scoped to the recording IDs, signal/axis mapping and X-axis mode/tag. Color, line width, chart style and zoom do not change that context. A pin stores immutable X and visible Y coordinates plus the X label and is reprojected onto current axis ranges. Inner labels project independently and the readout includes any captured outer coordinates.
 
 Single clicks are delayed 360 ms to distinguish double-click reset; movement over four pixels is treated as a drag. Mouse release is observed at the window because Plotly creates a temporary drag cover outside the plot. Pins and crosshairs are HTML overlays, separate from Plotly's PNG export.
 

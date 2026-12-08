@@ -37,7 +37,7 @@ main:has(#statisticsPanel[open],#axisControls[open]) #graphCard{min-height:360px
 <h2>Pinned points <span id="pinCount">0 / 10</span></h2><div class="muted">Click the chart to pin coordinates. Pins belong to the current files and signal axes.</div><div id="pinControls" class="row"><button id="liveCursor" disabled>Live cursor</button><button id="clearPins" disabled>Clear pins</button></div><div id="pinNotice" role="status"></div><div id="pinList"></div>
 <h2>Standard views</h2><div id="presets"></div>
 <h2>My saved views</h2><div class="row"><select id="saved" class="wide"><option value="">Choose a saved view…</option></select></div><div class="row" style="margin-top:8px"><input id="viewname" placeholder="Name this view" maxlength="100"><button id="save">Save</button></div><div class="row" style="margin-top:8px"><button id="export">Export view</button><button id="import">Import view</button><input id="importInput" type="file" accept=".json" hidden></div>
-<h2 id="signalTitle">All signals</h2><div class="muted">Check variables for Y · click X for the horizontal variable.</div><input id="search" class="wide" type="search" placeholder="Find a signal…"><div id="signalList" class="signals"></div><h2>Selected Y signals</h2><div class="muted">Y-L / Y-R = left / right vertical scales</div><div id="selected"></div><button id="clear">Clear Y selection</button>
+<h2 id="signalTitle">All signals</h2><div class="muted">Check variables for Y · click X for the horizontal variable.</div><input id="search" class="wide" type="search" placeholder="Find a signal…"><div id="signalList" class="signals"></div><h2>Selected Y signals</h2><div class="muted">Y-L and Y-R are the inner scales. Y-L2 and Y-R2 are the outer scales.</div><div id="selected"></div><button id="clear">Clear Y selection</button>
 <details id="calculationEditor">
 <summary>Calculated signals</summary>
 <form id="calculationForm">
@@ -68,6 +68,8 @@ main:has(#statisticsPanel[open],#axisControls[open]) #graphCard{min-height:360px
 <tr><th scope="row" id="axisXLabel">X</th><td><input id="axis-x-min" aria-label="X minimum" type="number" step="any" placeholder="Auto"></td><td><input id="axis-x-max" aria-label="X maximum" type="number" step="any" placeholder="Auto"></td><td><input id="axis-x-tick" aria-label="X tick spacing" type="number" step="any" placeholder="Auto"></td></tr>
 <tr><th scope="row">Y left</th><td><input id="axis-left-min" aria-label="Y-left minimum" type="number" step="any" placeholder="Auto"></td><td><input id="axis-left-max" aria-label="Y-left maximum" type="number" step="any" placeholder="Auto"></td><td><input id="axis-left-tick" aria-label="Y-left tick spacing" type="number" step="any" placeholder="Auto"></td></tr>
 <tr><th scope="row">Y right</th><td><input id="axis-right-min" aria-label="Y-right minimum" type="number" step="any" placeholder="Auto"></td><td><input id="axis-right-max" aria-label="Y-right maximum" type="number" step="any" placeholder="Auto"></td><td><input id="axis-right-tick" aria-label="Y-right tick spacing" type="number" step="any" placeholder="Auto"></td></tr>
+<tr id="axis-left2-row" hidden><th scope="row">Y left 2</th><td><input id="axis-left2-min" aria-label="Y-left 2 minimum" type="number" step="any" placeholder="Auto"></td><td><input id="axis-left2-max" aria-label="Y-left 2 maximum" type="number" step="any" placeholder="Auto"></td><td><input id="axis-left2-tick" aria-label="Y-left 2 tick spacing" type="number" step="any" placeholder="Auto"></td></tr>
+<tr id="axis-right2-row" hidden><th scope="row">Y right 2</th><td><input id="axis-right2-min" aria-label="Y-right 2 minimum" type="number" step="any" placeholder="Auto"></td><td><input id="axis-right2-max" aria-label="Y-right 2 maximum" type="number" step="any" placeholder="Auto"></td><td><input id="axis-right2-tick" aria-label="Y-right 2 tick spacing" type="number" step="any" placeholder="Auto"></td></tr>
 </tbody></table>
 </div>
 <div class="row"><button type="submit">Apply axis settings</button><button id="axisAuto" type="button">Use automatic axes</button></div>
@@ -92,7 +94,8 @@ const $=id=>document.getElementById(id), colors=['#c8102e','#2266bb','#18835c','
 let state={files:[],views:[],presets:[]}, selected=[], hidden=new Set(), current=null, generation=0, uploadBusy=false, activeName='', description='', xSignal='', sampleFilter=null;
 let editingCalculation=null, calculationRevision=0;
 let axisSettings={},axisXContext='',axisRevision=0;
-const axisNames={x:'X',left:'Y left',right:'Y right'};
+const yAxes=Object.entries(EafCursor.Y_AXES);
+const axisNames={x:'X',...Object.fromEntries(yAxes.map(([key,axis])=>[key,axis.label]))};
 const axisFields=['min','max','tick'];
 const earliestUtc=-62135596800000,latestUtc=253402300799999;
 const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;};
@@ -133,7 +136,8 @@ function renderSignals(){
    edit.onclick=()=>{showCalculationEditor(s);$('calculationName').focus();};
    name.append(edit);
   }
-  axis.add(new Option('Y-L','left'));axis.add(new Option('Y-R','right'));axis.value=s.axis;
+  for(const [key,definition] of yAxes)axis.add(new Option(definition.option,key));
+  axis.value=s.axis;
   axis.title='Y axis for '+label;axis.onchange=()=>{s.axis=axis.value;plot();};
   color.type='color';color.value=s.color;color.title='Color for '+label;
   color.onchange=()=>{s.color=color.value;plot();};
@@ -260,6 +264,10 @@ function resetXAxisSettings(){
 function readAxisSettings(){
  const axes={};
  for(const [axis,label] of Object.entries(axisNames)){
+  if($('axis-'+axis+'-min').disabled){
+   if(axisSettings[axis])axes[axis]=axisSettings[axis];
+   continue;
+  }
   const limits={},clock=axis==='x'&&$('x').value==='clock';
   for(const key of axisFields){
    const field=$('axis-'+axis+'-'+key);
@@ -315,12 +323,18 @@ async function plot(){
  plotBusy=true;cursorController.begin();$('plot').style.visibility='hidden';
  const files=view.mode==='overlay'?state.files.filter(f=>!hidden.has(f.id)):state.files.filter(f=>f.id===current);
  const ySignals=[...view.signals,...view.calculated_signals];
+ for(const key of ['left2','right2']){
+  const unused=!ySignals.some(signal=>signal.axis===key);
+  $('axis-'+key+'-row').hidden=unused;
+  for(const field of axisFields)$('axis-'+key+'-'+field).disabled=unused;
+ }
  const context=JSON.stringify([files.map(f=>f.id),ySignals.map(s=>[s.name,s.axis,s.formula]).sort((a,b)=>a[0].localeCompare(b[0])),view.x,view.x_signal,view.sample_filter]);
  const xy=view.x==='signal',xTitle=xy?'X · '+(view.x_signal||'choose a signal'):view.x==='clock'?'Recorded time (UTC)':'Minutes from file start';
  const yTitle=side=>{
   const signals=ySignals.filter(s=>s.axis===side);
-  if(signals.length===1)return signalLabel(signals[0])+' · Y '+side;
-  return 'Y '+side+(signals.some(s=>s.formula)?' · values':' · recorded values');
+  const label=axisNames[side];
+  if(signals.length===1)return signalLabel(signals[0])+' · '+label;
+  return label+(signals.some(s=>s.formula)?' · values':' · recorded values');
  };
  const ySummary=ySignals.slice(0,6).map(signalLabel).join(', ')+(ySignals.length>6?' + '+(ySignals.length-6)+' more':'');
  $('heading').textContent=xy?'X–Y · '+(view.x_signal||'Choose X and Y signals'):activeName||'Custom signal view';$('description').textContent=xy?'X: '+(view.x_signal||'not selected')+' · Y: '+(ySummary||'check a signal in the sidebar')+'. Values are paired within each recording at the same sample.':description||'Select signals on the left and save a view to reuse this setup.';
@@ -337,12 +351,26 @@ async function plot(){
   const render=renderQueue.catch(()=>{}).then(async()=>{
    if(revision!==generation)return;
    const manualBounds=Object.values(view.axes).some(axis=>axis.min!==undefined);
+   const activeAxes=new Set(traces.map(trace=>trace.yaxis));
+   const outerLeft=activeAxes.has('y3'),outerRight=activeAxes.has('y4');
+   const domain=[outerLeft ? .16 : 0,outerRight ? .84 : 1];
+   const yLayouts={};
+   for(const [key,axis] of yAxes){
+    const outer=key!==axis.side;
+    if(outer&&!activeAxes.has(axis.ref))continue;
+    yLayouts[axis.layout]={
+     title:{text:yTitle(key)},side:axis.side,automargin:true,
+     ...(key==='left'?{}:{overlaying:'y',showgrid:false}),
+     ...(outer?{anchor:'free',position:domain[axis.side==='left'?0:1],autoshift:true}:{}),
+     ...(!outer&&(outerLeft||outerRight)?{visible:activeAxes.has(axis.ref)}:{}),
+     ...axisLayout(view.axes[key]),
+    };
+   }
    await Plotly.react('plot',traces,{
     paper_bgcolor:'white',plot_bgcolor:'#fafbfc',margin:{t:12,b:70,l:85,r:85},
     font:{family:'Segoe UI',color:'#30343b'},hovermode:'closest',
-    xaxis:{title:{text:xTitle},type:clock?'date':'linear',...axisLayout(view.axes.x,clock)},
-    yaxis:{title:{text:yTitle('left')},automargin:true,...axisLayout(view.axes.left)},
-    yaxis2:{title:{text:yTitle('right')},overlaying:'y',side:'right',showgrid:false,automargin:true,...axisLayout(view.axes.right)},
+    xaxis:{title:{text:xTitle},type:clock?'date':'linear',domain,...axisLayout(view.axes.x,clock)},
+    ...yLayouts,
     legend:{orientation:'h',y:-.3,maxheight:0.22},uirevision:JSON.stringify([context,view.axes,viewportRevision]),
    },{
     responsive:false,scrollZoom:true,displaylogo:false,doubleClick:manualBounds?'reset':'reset+autosize',
@@ -357,7 +385,9 @@ async function plot(){
      ?'Eligible samples per trace before chart zoom. Std dev uses the full sample population.'
      :'No traces to summarize. Check the selected recordings, signals and filter.');
    }
-   $('plot').setAttribute('aria-label',xTitle+'; Y left: '+ySignals.filter(s=>s.axis==='left').map(signalLabel).join(', ')+'; Y right: '+ySignals.filter(s=>s.axis==='right').map(signalLabel).join(', '));
+   const series=yAxes.map(([key,axis])=>[axis.label,ySignals.filter(s=>s.axis===key).map(signalLabel)])
+    .filter(([,signals])=>signals.length).map(([label,signals])=>label+': '+signals.join(', '));
+   $('plot').setAttribute('aria-label',[xTitle,...series].join('; '));
    message(result.missing.length?'Signals missing from these recordings:\n'+result.missing.join('\n'):state.warning||(!files.length?'Add or select a recording.':!ySignals.length?'Choose a standard view or select signals on the left.':''));
   });renderQueue=render;await render;
  }catch(e){

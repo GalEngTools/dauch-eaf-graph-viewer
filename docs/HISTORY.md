@@ -52,6 +52,10 @@ Added arithmetic formulas on recorded tags. The engine computes each trace by sa
 
 Added an on-demand chart table for sample count, minimum, maximum, mean, population standard deviation and final valid value. The table respects sample filtering and reports each trace independently in recording order.
 
+## Four Y axes in source — 2026-12-08
+
+Added two optional outer scales for recorded and calculated signals. Saved views retain scale assignments and bounds. Pins capture coordinates for the visible scales.
+
 ## Manual axes in source — 2026-12-08
 
 Added optional manual bounds and tick spacing for all three axes. Settings persist in named and exported views. The X entry resets when the X mode or tag changes.

@@ -26,6 +26,7 @@ from standard_views import STANDARD_VIEWS
 
 MAX_FILE = 128 * 1024 * 1024
 MAX_SESSION = 512 * 1024 * 1024
+Y_AXIS_IDS = {"left": "y", "right": "y2", "left2": "y3", "right2": "y4"}
 SAMPLE_COMPARISONS = {
     "lt": np.less,
     "le": np.less_equal,
@@ -95,8 +96,8 @@ def validate_signals(signals, *, calculated=False):
             raise ValueError("A signal was selected twice.")
         seen.add(name)
         axis = signal.get("axis", "left")
-        if axis not in ("left", "right"):
-            raise ValueError("Signal axis must be left or right.")
+        if not isinstance(axis, str) or axis not in Y_AXIS_IDS:
+            raise ValueError("Signal axis must be left, right, left2, or right2.")
         definition = {"name": name, "axis": axis, "color": color}
         if calculated:
             formula = signal.get("formula")
@@ -107,10 +108,10 @@ def validate_signals(signals, *, calculated=False):
 
 
 def validate_axes(axes, x_mode):
-    if not isinstance(axes, dict) or axes.keys() - {"x", "left", "right"}:
+    if not isinstance(axes, dict) or axes.keys() - {"x", *Y_AXIS_IDS}:
         raise ValueError("Invalid axis settings.")
     validated = {}
-    for axis in ("x", "left", "right"):
+    for axis in ("x", *Y_AXIS_IDS):
         settings = axes.get(axis, {})
         if not isinstance(settings, dict) or settings.keys() - {"min", "max", "tick"}:
             raise ValueError("Invalid axis settings.")
@@ -340,7 +341,7 @@ class Session:
                         statistics.append({"recording": f["name"], "signal": label, **summarize_samples(samples)})
                     trace = {"type": "scatter", "uid": trace_id, "mode": {"lines": "lines", "scatter": "markers", "both": "lines+markers"}[view["chart"]], "name": f'{f["name"]} · {label}',
                         "x": x, "y": [float(v) if np.isfinite(v) and x[i] is not None else None for i, v in enumerate(y)],
-                        "yaxis": "y2" if s["axis"] == "right" else "y", "connectgaps": False,
+                        "yaxis": Y_AXIS_IDS[s["axis"]], "connectgaps": False,
                         "line": {"color": s["color"], "width": view["width"], "shape": view["lines"], "dash": ["solid", "dash", "dot", "dashdot", "longdash", "longdashdot"][idx % 6]},
                         "marker": {"color": s["color"], "size": 3, "opacity": 0.7,
                                    "symbol": ["circle", "square", "diamond", "triangle-up", "cross", "x"][idx % 6]},

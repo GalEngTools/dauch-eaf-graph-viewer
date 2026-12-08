@@ -4,6 +4,13 @@
  const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.EafCursor=api;
 })(typeof globalThis!=='undefined'?globalThis:this,function(){
  'use strict';
+ const Y_AXES={
+  left:{ref:'y',layout:'yaxis',side:'left',label:'Y left',option:'Y-L'},
+  right:{ref:'y2',layout:'yaxis2',side:'right',label:'Y right',option:'Y-R'},
+  left2:{ref:'y3',layout:'yaxis3',side:'left',label:'Y left 2',option:'Y-L2'},
+  right2:{ref:'y4',layout:'yaxis4',side:'right',label:'Y right 2',option:'Y-R2'},
+ };
+ const axes=Object.entries(Y_AXES);
  function numeric(axis,value){
   if(axis.type!=='date')return Number(value);
   if(typeof value==='number')return value;
@@ -20,7 +27,7 @@
   setContext(context){const changed=this.context!==null&&this.context!==context;this.context=context;if(changed)this.clear();return changed;}
   add(point){
    if(this.pins.length>=10)return null;
-   if(!Number.isFinite(point.x)||(!Number.isFinite(point.left)&&!Number.isFinite(point.right)))return null;
+   if(!Number.isFinite(point.x)||!axes.some(([key])=>Number.isFinite(point[key])))return null;
    const id=Array.from({length:10},(_,i)=>i+1).find(n=>!this.pins.some(p=>p.id===n));
    const pin=Object.freeze({...point,id});this.pins.push(pin);this.active=id;return pin;
   }
@@ -48,7 +55,8 @@
   const create=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;};
   function geometry(){
    const l=gd._fullLayout;if(!l?.xaxis||!l.width||!l.height)return null;
-   const y=Number.isFinite(l.yaxis?._length)?l.yaxis:l.yaxis2;if(!y||!Number.isFinite(y._length))return null;
+   const y=Object.values(Y_AXES).map(axis=>l[axis.layout]).find(axis=>Number.isFinite(axis?._length));
+   if(!y)return null;
    const rect=gd.getBoundingClientRect(),sx=rect.width/l.width,sy=rect.height/l.height;
    return {l,rect,left:l.xaxis._offset*sx,top:y._offset*sy,width:l.xaxis._length*sx,height:y._length*sy};
   }
@@ -57,11 +65,20 @@
    const g=geometry();if(!enabled||!g||!point)return null;
    const px=point.x-g.rect.left,py=point.y-g.rect.top,fx=(px-g.left)/g.width,fy=1-(py-g.top)/g.height;
    if(fx<0||fx>1||fy<0||fy>1||!Number.isFinite(fx+fy))return null;
-   const left=visible('y')?axisValue(g.l.yaxis,fy):null,right=visible('y2')&&g.l.yaxis2?axisValue(g.l.yaxis2,fy):null;
-   if(left===null&&right===null)return null;
-   return {x:axisValue(g.l.xaxis,fx),left,right,type:axisInfo.kind==='signal'?'signal':g.l.xaxis.type,xLabel:axisInfo.label,anchor:left!==null?'left':'right'};
+   const values={};
+   for(const [key,axis] of axes){
+    const scale=g.l[axis.layout];
+    values[key]=scale&&visible(axis.ref)?axisValue(scale,fy):null;
+   }
+   const anchor=axes.find(([key])=>Number.isFinite(values[key]))?.[0];
+   if(!anchor)return null;
+   return {x:axisValue(g.l.xaxis,fx),...values,type:axisInfo.kind==='signal'?'signal':g.l.xaxis.type,xLabel:axisInfo.label,anchor};
   }
-  function yPixel(g,point,side){const axis=side==='left'?g.l.yaxis:g.l.yaxis2;return axis&&Number.isFinite(point[side])?g.top+(1-axisFraction(axis,point[side]))*g.height:NaN;}
+  function yPixel(g,point,key){const axis=g.l[Y_AXES[key].layout];return axis&&Number.isFinite(point[key])?g.top+(1-axisFraction(axis,point[key]))*g.height:NaN;}
+  function yReadout(point){
+   return axes.filter(([key,axis])=>key===axis.side||Number.isFinite(point[key]))
+    .map(([key,axis])=>axis.label+': '+number(point[key])).join('  |  ');
+  }
   function inY(g,y){return Number.isFinite(y)&&y>=g.top-0.5&&y<=g.top+g.height+0.5;}
   function hide(){ $('cursorOverlay').hidden=true;$('cursorReadout').textContent='Move to read coordinates · click to pin (up to 10).'; }
   function renderTable(){
@@ -69,7 +86,7 @@
    $('clearPins').disabled=!store.pins.length;$('liveCursor').disabled=store.active===null;
    for(const pin of store.pins){
     const row=create('div',undefined,'pin-row'+(store.active===pin.id?' active':''));
-    const select=create('button',`P${pin.id} · ${xLabel(pin)}: ${time(pin.x,pin.type)}\nY left: ${number(pin.left)}  |  Y right: ${number(pin.right)}`,'pin-select');
+    const select=create('button',`P${pin.id} · ${xLabel(pin)}: ${time(pin.x,pin.type)}\n${yReadout(pin)}`,'pin-select');
     select.title='Show pinned crosshair P'+pin.id;select.onclick=()=>{store.active=pin.id;renderTable();schedule();};
     const remove=create('button','×','pin-remove');remove.setAttribute('aria-label','Remove pin '+pin.id);remove.onclick=()=>{store.remove(pin.id);$('pinNotice').textContent='';renderTable();schedule();};
     row.append(select,remove);$('pinList').append(row);
@@ -88,8 +105,8 @@
    frame=0;const g=geometry();drawPins(g);const pin=store.pins.find(p=>p.id===store.active),point=pin||capture(pointer);
    if(!enabled||!g||!point){hide();return;}
    const fx=axisFraction(g.l.xaxis,point.x),px=g.left+fx*g.width,yl=yPixel(g,point,'left'),yr=yPixel(g,point,'right');
-   const anchor=point.anchor==='left'?yl:yr,timeText=time(point.x,point.type);
-   $('cursorReadout').textContent=`${pin?'Pinned P'+pin.id:'Cursor'} · ${xLabel(point)}: ${timeText}  |  Y left: ${number(point.left)}  |  Y right: ${number(point.right)}`;
+   const anchor=yPixel(g,point,point.anchor),timeText=time(point.x,point.type);
+   $('cursorReadout').textContent=`${pin?'Pinned P'+pin.id:'Cursor'} · ${xLabel(point)}: ${timeText}  |  ${yReadout(point)}`;
    if(!Number.isFinite(fx)||fx<0||fx>1||!inY(g,anchor)){
     $('cursorOverlay').hidden=true;$('cursorReadout').textContent+=' · Outside current zoom';return;
    }
@@ -102,8 +119,10 @@
     const n=$('cursor'+side);n.hidden=!inY(g,py);n.textContent=number(point[side.toLowerCase()]);
     Object.assign(n.style,{left:(side==='Left'?g.left-3:g.left+g.width+3)+'px',top:py+'px'});
    }
-   const extra=point.anchor==='left'?yr:yl;$('cursorOtherHorizontal').hidden=!inY(g,extra)||Math.abs(extra-anchor)<1;
-   Object.assign($('cursorOtherHorizontal').style,{left:g.left+'px',top:extra+'px',width:g.width+'px'});
+   const extra=axes.filter(([key])=>key!==point.anchor).map(([key])=>yPixel(g,point,key))
+    .find(y=>inY(g,y)&&Math.abs(y-anchor)>=1);
+   $('cursorOtherHorizontal').hidden=extra===undefined;
+   Object.assign($('cursorOtherHorizontal').style,{left:g.left+'px',top:(extra??anchor)+'px',width:g.width+'px'});
    $('cursorTime').textContent=(pin?'P'+pin.id+' · ':'')+(point.type==='signal'?'X: ':'')+timeText;const half=$('cursorTime').offsetWidth/2;
    Object.assign($('cursorTime').style,{left:Math.max(half,Math.min(g.rect.width-half,px))+'px',top:(g.top+g.height+2)+'px'});
   }
@@ -135,5 +154,5 @@
    fail(){store.clear();renderTable();enabled=false;hide();$('pinMarkers').replaceChildren();}
   };
  }
- return {PinStore,ClickTracker,axisValue,axisFraction,number,time,xLabel,mount};
+ return {Y_AXES,PinStore,ClickTracker,axisValue,axisFraction,number,time,xLabel,mount};
 });

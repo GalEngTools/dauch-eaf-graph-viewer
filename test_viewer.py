@@ -258,6 +258,29 @@ class ViewerTests(unittest.TestCase):
             self.assertEqual((constant["mean"], constant["stddev"]), (1e308, 0))
             self.assertAlmostEqual(mixed["mean"], 1 / 3)
 
+    def test_four_y_axes_route_recorded_and_calculated_signals_and_roundtrip(self):
+        with tempfile.TemporaryDirectory() as folder:
+            session = Session(folder)
+            recording = session.add("four-axes.rph", fixture(("A", "B", "C", "D")))
+            view = {
+                "name": "Four axes",
+                "files": [recording["id"]],
+                "signals": [{"name": "A"}, {"name": "B", "axis": "right"},
+                            {"name": "C", "axis": "left2"}],
+                "calculated_signals": [{"name": "Derived", "formula": "D * 10", "axis": "right2"}],
+                "axes": {"left2": {"min": 0, "max": 8, "tick": 2}, "right2": {"tick": 5}},
+            }
+            result = session.data(view)
+            self.assertEqual([trace["yaxis"] for trace in result["traces"]], ["y", "y2", "y3", "y4"])
+            self.assertEqual([trace["y"] for trace in result["traces"]], [
+                [0, 1, None, 2], [1, 2, None, 3], [2, 3, None, 4], [30, 40, None, 50],
+            ])
+            saved = session.save(view)
+            self.assertEqual(Session(folder).views["Four axes"], saved)
+            self.assertEqual(saved["signals"][2]["axis"], "left2")
+            self.assertEqual(saved["calculated_signals"][0]["axis"], "right2")
+            self.assertEqual(saved["axes"], view["axes"])
+
     def test_manual_axis_settings_roundtrip_without_changing_plot_data(self):
         with tempfile.TemporaryDirectory() as folder:
             session = Session(folder)
