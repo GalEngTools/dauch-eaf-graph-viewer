@@ -377,15 +377,22 @@ def summarize_samples(samples):
     if not len(samples):
         return {"count": 0, "min": None, "max": None, "mean": None, "stddev": None, "final": None}
     low, high = float(samples.min()), float(samples.max())
-    # Normalize before squaring deviations so large finite formulas stay finite.
-    scale = max(abs(low), abs(high)) or 1.0
-    normalized = samples / scale
+    span = high - low
     try:
         mean = fsum(samples) / len(samples)
     except OverflowError:
-        normalized_mean = fsum(normalized) / len(samples)
+        scale = max(abs(low), abs(high))
+        normalized_mean = fsum(samples / scale) / len(samples)
         mean = float(np.clip(normalized_mean, -1.0, 1.0)) * scale
-    stddev = min(float(normalized.std()), 1.0) * scale
+    if span == 0:
+        stddev = 0.0
+    elif np.isfinite(span):
+        # Shift before scaling so small changes on a large baseline retain precision.
+        stddev = float(((samples - low) / span).std()) * span
+    else:
+        # Scale first when the full range is too large to subtract directly.
+        scale = max(abs(low), abs(high))
+        stddev = min(float((samples / scale).std()), 1.0) * scale
     return {"count": len(samples), "min": low, "max": high, "mean": mean,
             "stddev": stddev, "final": float(samples[-1])}
 

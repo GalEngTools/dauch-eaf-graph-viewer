@@ -768,6 +768,25 @@ class ViewerTests(unittest.TestCase):
             self.assertEqual((constant["mean"], constant["stddev"]), (1e308, 0))
             self.assertAlmostEqual(mixed["mean"], 1 / 3)
 
+    def test_statistics_preserve_small_changes_on_large_calculated_values(self):
+        with tempfile.TemporaryDirectory() as folder:
+            session = Session(folder)
+            recording = session.add("close-values.rph", sample_fixture(
+                ("Current1",), [(0,), (0,), (1,)], [(1000, 0), (1001, 0), (1002, 0)],
+            ))
+            view = {
+                "files": [recording["id"]], "signals": [], "include_statistics": True,
+                "calculated_signals": [
+                    {"name": "Large offset", "formula": "1000000000000 + Current1 / 8192"},
+                ],
+            }
+            expected = (2 ** 0.5) / (3 * 8192)
+            for result in (session.data(view), session.heat_summary(view)):
+                (stats,) = result["statistics"]
+                self.assertEqual(stats["count"], 3)
+                self.assertEqual(stats["max"] - stats["min"], 1 / 8192)
+                self.assertAlmostEqual(stats["stddev"] / expected, 1.0, places=12)
+
     def test_histogram_uses_shared_bins_and_the_chart_sample_rules(self):
         with tempfile.TemporaryDirectory() as folder:
             session = Session(folder)

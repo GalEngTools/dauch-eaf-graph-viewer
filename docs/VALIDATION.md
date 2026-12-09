@@ -1,5 +1,11 @@
 # Validation and bug hunt — 2026-11-13
 
+## v1.6 standard deviation precision — 2026-12-09
+
+- The previous Windows package displayed `9.064933e-5` in Signal statistics and Heat summary for a generated three-sample calculated signal with a baseline of `1e12` and a spread of `1/8192`. Its population standard deviation is √2 divided by `3 × 8192`, displayed as `5.754450e-5`.
+- The source regression verifies both report paths. Edge showed the expected value in both tables with the freshly extracted Windows engine. Existing tests still cover constant signals and a range large enough to overflow its direct span.
+- The build passed the Node cursor and archive/engine checks. Of 54 Python tests, 52 passed and the two optional private-recording tests skipped.
+
 ## v1.6 recording navigation and saved-view controls — 2026-12-09
 
 - With three generated recordings loaded out of numeric order, packaged Edge checked numeric order, Next through the unfiltered list, filename search, excluding and re-including groups, and recovery after excluding every recording.

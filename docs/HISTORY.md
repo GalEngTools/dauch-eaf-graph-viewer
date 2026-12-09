@@ -180,6 +180,10 @@ The sample filter moved to a collapsible sidebar panel with independent conditio
 
 The main graph places its variable legend to the right when there is room and moves it below the plot when labels need more width.
 
+## v1.6 standard deviation precision — 2026-12-09
+
+Population standard deviation now preserves small variations around a large baseline in Signal statistics and Heat summary. See [validation](VALIDATION.md#v16-standard-deviation-precision--2026-12-09).
+
 ## v1.6 saved-view controls — 2026-12-09
 
 Switching to a custom X signal now keeps **Delete view** in sync with the saved-view dropdown. See [validation](VALIDATION.md#v16-recording-navigation-and-saved-view-controls--2026-12-09).
