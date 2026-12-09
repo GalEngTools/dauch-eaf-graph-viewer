@@ -1,5 +1,11 @@
 # Validation and bug hunt — 2026-11-13
 
+## v1.6 recording navigation and saved-view controls — 2026-12-09
+
+- With three generated recordings loaded out of numeric order, packaged Edge checked numeric order, Next through the unfiltered list, filename search, excluding and re-including groups, and recovery after excluding every recording.
+- On the previous Windows package, choosing a custom X signal cleared the saved-view dropdown while leaving **Delete view** enabled. The regression checks that the control is disabled, the saved view remains in the list, and selecting that view enables deletion again.
+- The regression passed in Edge against source and the freshly extracted Windows engine. A separate packaged Edge check confirmed that deleting one named view preserved another. The build passed the Node cursor and archive/engine checks. Of 53 Python tests, 51 passed and the two optional private-recording tests skipped.
+
 ## v1.6 exports and recovery — 2026-12-09
 
 - Against the extracted Windows engine with the same source tree as merged PR #50, Edge loaded the heat summary and historical trend reports. Browser-generated PDFs included the expected recording or UTC period and filter scope. This check used the browser PDF renderer on the report preview content.

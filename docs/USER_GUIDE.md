@@ -39,7 +39,7 @@ These groupings use the actual recorded tags. Factor meanings, engineering units
 
 Search **All signals**, check the desired tags, and set each selected Y signal to Y-L or Y-R. Use the color picker to distinguish signals. A view remembers signals, axis assignments, colors, comparison mode, X axis (time or a recorded signal), line shape, thickness, and plot style.
 
-Give the view a name and click **Save**. Choose it under **My saved views** next time. To delete a saved view, select it in the dropdown, click **Delete view**, and confirm its name. Export/Import view shares a JSON configuration with another PC. Saved views do not bind to particular recording files, zoom ranges, or pinned points.
+Give the view a name and click **Save**. Choose it under **My saved views** next time. To delete a saved view, select it in the dropdown, click **Delete view**, and confirm its name. Choosing a new X signal clears the dropdown selection while leaving the saved view available. Export/Import view shares a JSON configuration with another PC. Saved views do not bind to particular recording files, zoom ranges, or pinned points.
 
 Saved settings live in `%LOCALAPPDATA%\Dauch\EAF Graph Viewer\views.json`. Recordings must be reopened in each new launcher session.
 

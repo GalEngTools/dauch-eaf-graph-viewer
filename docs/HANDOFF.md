@@ -8,6 +8,8 @@ The main graph shows variable names on its Y axes and in a legend that moves bel
 
 The left sidebar groups toggleable sample conditions under **Sample filters**. Saved views retain checkbox states, and **Delete view** removes a named selection after confirmation.
 
+Choosing a new X signal clears the saved-view selection and disables **Delete view** until a saved view is selected. See [validation](VALIDATION.md#v16-recording-navigation-and-saved-view-controls--2026-12-09).
+
 Selecting a heat-check interval pauses active sample filters and plots the three phase currents if no Y signals are selected. Saved views retain their stored settings. See [validation](VALIDATION.md#heat-interval-navigation--2026-12-09).
 
 The v1.6 bug hunt checked report PDF rendering, view JSON transfer and packaged recording recovery. The [backlog](BACKLOG.md) records the removal of the EAF-06 sample table and CSV controls and the EAF-20 heatmap panel. See [validation](VALIDATION.md#v16-exports-and-recovery--2026-12-09).
