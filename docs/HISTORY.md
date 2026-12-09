@@ -148,6 +148,10 @@ Cursor coordinates and saved measurement differences with magnitudes below one m
 
 EAF-11 adds filename search in the loaded recording list and bulk inclusion or exclusion of matching files in overlay mode.
 
+## v1.6 recording refresh order — 2026-12-09
+
+Delayed browser responses could restore a recording to the file list after another action removed it. The browser now applies only the latest session refresh. See [validation](VALIDATION.md#v16-recording-refresh-order--2026-12-09).
+
 ## Folder date selection in source — 2026-12-08
 
 EAF-12 adds browser folder selection and inclusive local modification-date filtering for RPH recordings. Matched files load through the existing recording validation and deduplication.

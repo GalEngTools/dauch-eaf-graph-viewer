@@ -199,6 +199,12 @@
 - Thirty Python tests and the Node cursor suite passed. Two private-recording tests skipped.
 - Edge checks against the source viewer and extracted Windows package used three generated recordings. Filename search left the current chart and individual cycling intact. In overlay mode the browser verified case-insensitive matching, empty results, bulk inclusion and exclusion scoped to the matches, cleared searches, and restoration of an overlay after excluding every recording.
 
+## v1.6 recording refresh order — 2026-12-09
+
+- Edge against the previous source reproduced a stale file list after two removals. The browser held the first state response until after the second was applied. The engine retained one generated recording, but the picker showed two after the earlier action finished.
+- Edge against source and the freshly extracted Windows engine verified that the picker, file list, and overlay retain only the recording still in the engine after the delayed refresh completes or fails. The test also released the earlier response first while the newer response was pending and verified that controls waited for the newer state.
+- The Windows build passed the Node cursor and archive/engine checks. Of 63 Python tests, 61 passed and the two optional private-recording tests skipped. The packaged settings recovery check passed.
+
 ## EAF-12 folder date selection — 2026-12-08
 
 - Thirty Python tests and the Node cursor suite passed. Two private-recording tests skipped.
