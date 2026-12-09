@@ -101,7 +101,7 @@ Use [the Sergio walkthrough](USER_GUIDE.md#walkthrough-sergios-first-comparison)
 | Additional RPH formats, units/scaling | Implementation owner with site/vendor evidence: validate formats and meanings before broadening claims. |
 | Future release packaging | Implementation owner: preserve notices, review the explicit root documentation list and exclude private fixtures; bind tests/hashes to the new revision. |
 
-Saved annotations and measurements preserve distinct cursor coordinates in the local settings folder. Pins in PNG exports and process-event heat alignment remain follow-up items.
+Saved annotations and measurements preserve distinct cursor coordinates in the local settings folder. When showing a saved measurement, identical endpoints share a temporary pin. See [validation](VALIDATION.md#v16-annotation-pin-capacity--2026-12-09). Pins in PNG exports and process-event heat alignment remain follow-up items.
 
 Cursor readouts, pins and saved measurements now display very small nonzero values in scientific notation. See [validation](VALIDATION.md#v16-cursor-precision--2026-12-09).
 

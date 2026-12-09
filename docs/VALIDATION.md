@@ -171,6 +171,12 @@
 - Thirty-two Python tests passed and two private-recording tests skipped. The added source checks covered matching context after reopening recording contents in reverse order, distinct aligned context, two writer sessions, scoped removal, invalid inputs, and preserving damaged settings. The Node cursor suite covered signed UTC, elapsed and X–Y deltas including differing Y scales.
 - A generated recording in the freshly packaged Windows build passed an Edge smoke check for saving a named point and a measurement, restoring exact pins, switching X mode and hiding the saved items, returning them in a new engine session, and removing a saved point.
 
+## v1.6 annotation pin capacity — 2026-12-09
+
+- Edge reproduced the problem with a generated recording and nine temporary pins. **Show** refused a saved measurement whose two endpoints were captured at the same coordinate.
+- The Node regression and Edge against source and the freshly extracted Windows package verified that identical endpoints use the one open slot. A measurement that needs two slots leaves all nine pins intact, and showing the same item again reuses the restored pin.
+- The Windows archive and engine checks passed. Of 61 Python tests, 59 passed and the two optional private-recording tests skipped.
+
 ## v1.6 cursor precision — 2026-12-09
 
 - Edge reproduced the issue with a generated recording. The previous cursor and pin rows displayed two positive Y coordinates as zero and the saved measurement showed their negative difference as -0.
