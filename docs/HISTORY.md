@@ -225,3 +225,7 @@ Added local checks for first-charge MWh, PX3 kWh/ton, and single-phase intervals
 ## Windows launcher engine exit — 2026-12-09
 
 The launcher now disables browser opening, file selection, and drops when its local engine exits. It tells the operator to reopen the launcher and reload recordings. See [validation](VALIDATION.md#windows-launcher-engine-exit--2026-12-09).
+
+## Windows packaging long paths — 2026-12-09
+
+Release packaging now uses extended Windows paths for its file operations so it can preserve nested third-party notices when building from a long checkout path. See [validation](VALIDATION.md#windows-packaging-long-paths--2026-12-09).
