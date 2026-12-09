@@ -508,6 +508,11 @@ def format_utc(milliseconds):
     return timestamp_utc(milliseconds).isoformat(timespec="milliseconds")
 
 
+def valid_heat_numbers(values):
+    return (np.isfinite(values) & (values > 0) & (values < 2_147_483_648)
+            & (values == np.trunc(values)))
+
+
 def plot_values(values, valid):
     """Convert a numeric trace to JSON values, preserving blank positions."""
     result = values.tolist()
@@ -847,7 +852,9 @@ class Session:
         for _, file in files:
             recording = file["recording"]
             columns = {name: index for index, name in enumerate(recording.names)}
-            heat_column = columns.get("HeatNo", columns.get("HeatNumber0LSW"))
+            primary = columns.get("HeatNo")
+            alternate = columns.get("HeatNumber0LSW")
+            heat_column = primary if primary is not None else alternate
             if heat_column is None:
                 match = re.search(r"([0-9]{1,10})$", Path(file["name"]).stem)
                 if not match or not 1 <= int(match[1]) <= 2_147_483_647:
@@ -856,8 +863,10 @@ class Session:
                 groups = [(int(match[1]), slice(None))]
             else:
                 values = recording.values[:, heat_column]
-                valid = np.isfinite(values) & (values > 0) & (values < 2_147_483_648)
-                valid &= values == np.trunc(values)
+                valid = valid_heat_numbers(values)
+                if primary is not None and alternate is not None and not valid.all():
+                    values = np.where(valid, values, recording.values[:, alternate])
+                    valid = valid_heat_numbers(values)
                 indices = np.flatnonzero(valid)
                 if len(indices) != len(values):
                     missing.append(f'{file["name"]}: skipped {len(values) - len(indices)} rows without a valid heat number.')

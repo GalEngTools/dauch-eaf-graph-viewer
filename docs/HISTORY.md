@@ -253,3 +253,5 @@ Release packaging now uses extended Windows paths for its file operations so it 
 ## Heat aggregates by recording heat number — 2026-12-09
 
 Added a Heat aggregates workspace with one point per heat and independent Average, Min, Max, or Final selection per recorded variable.
+
+Heat aggregates uses a valid alternate heat tag where a row lacks a valid primary value.

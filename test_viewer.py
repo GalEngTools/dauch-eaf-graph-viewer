@@ -1027,6 +1027,22 @@ class ViewerTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 session.heat_aggregates({**req, "variables": [{"name": "AvgSF", "method": "sum"}]})
 
+    def test_heat_aggregates_use_alternate_tag_for_invalid_primary_rows(self):
+        with tempfile.TemporaryDirectory() as folder:
+            session = Session(folder)
+            recording = session.add("fallback999.rph", sample_fixture(
+                ("HeatNo", "HeatNumber0LSW", "Power"),
+                [(41, 51, 10), (0, 42, 20), (float("nan"), 43, 30), (0, 0, 40)],
+                [(1000 + index, 0) for index in range(4)]))
+            result = session.heat_aggregates({"files": [recording["id"]],
+                                             "variables": [{"name": "Power"}]})
+            self.assertEqual(result["heats"], [41, 42, 43])
+            self.assertEqual(result["series"][0]["values"], [10, 20, 30])
+            self.assertEqual(result["series"][0]["counts"], [1, 1, 1])
+            self.assertEqual(result["missing"], [
+                "fallback999.rph: skipped 1 rows without a valid heat number.",
+            ])
+
     def test_recording_checks_find_phase_events_and_local_metrics(self):
         names = ("Current1", "Current2", "Current3", "ChargeNumber", "ChrgMWH", "OperKwhPerTon")
         rows = [(2, 30, 31, 1, 3, 100), (1, 25, 30, 1, 6, 105),

@@ -28,6 +28,8 @@ The v1.6 bug hunt checked report PDF rendering, view JSON transfer and packaged 
 
 The **Heat aggregates** workspace compares checked recordings at the heat level. It retains a per-variable aggregation method during the session and uses HeatNo as the X axis.
 
+When both heat tags are present, valid `HeatNo` values take priority and invalid rows can use a valid `HeatNumber0LSW` value.
+
 ## Current publication and licensing
 
 As of November 13, 2026, GitHub reports this repository public, matching the owner's publication instruction. The owner subsequently authorized MIT for original project code. See [LICENSING](../LICENSING.md); the older private-publication checks below are historical, not the current visibility. v1.1.0 includes project/Python/distribution notices and the tested X–Y runtime; earlier release assets remain unchanged.
