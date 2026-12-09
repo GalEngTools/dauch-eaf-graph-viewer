@@ -62,6 +62,8 @@
 
 ## Heat interval navigation — 2026-12-09
 
+- Edge reproduced an empty heat jump with a signal recorded only in another file. The fixed chart adds the phase currents if existing signals have no finite values inside the interval, preserves the existing selections, and leaves a usable trace alone. The regression also covers a recorded signal whose finite samples occur outside the interval.
+
 - Edge reproduced a reset to the full recording after toggling Grid lines in a heat-interval zoom. The fix keeps the same UTC bounds across that style change and resets them when switching recordings.
 
 - Edge reproduced a misleading jump with a generated recording. The first interval zoomed to the reported time, but a current filter left only a sample from a later event in the plot data.
