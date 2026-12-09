@@ -3,7 +3,7 @@ import os
 from pathlib import Path
 import shutil
 import zipfile
-from collect_license_notices import collect
+from collect_license_notices import PYTHON_MODULE_SUFFIXES, collect
 
 root = Path(__file__).resolve().parent
 # Distribution notices can exceed MAX_PATH in a nested worktree. Keep the
@@ -36,8 +36,13 @@ for heading in ('Startup and loading', 'Back up and recover saved views', 'Roll 
 (app / 'PROGRAM-GUIDE.md').write_text(guide + '\n\n' + operations, encoding='utf-8')
 with zipfile.ZipFile(bundle, 'w', zipfile.ZIP_DEFLATED) as z:
     for path in app.rglob('*'):
-        if path.is_file() and path.name != 'DropCheck.exe':
-            z.write(path, path.relative_to(app.parent))
+        if not path.is_file() or path.name == 'DropCheck.exe':
+            continue
+        # Repackaging may encounter module files copied by an older notice collector.
+        relative = path.relative_to(app)
+        if relative.parts[0] == 'THIRD_PARTY_NOTICES' and path.suffix.lower() in PYTHON_MODULE_SUFFIXES:
+            continue
+        z.write(path, path.relative_to(app.parent))
 with zipfile.ZipFile(bundle) as z:
     assert z.testzip() is None
     extraction = root / 'outputs' / 'graph-extracted-release'

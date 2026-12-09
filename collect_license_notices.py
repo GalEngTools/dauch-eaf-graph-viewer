@@ -11,6 +11,9 @@ import shutil
 import sys
 
 
+PYTHON_MODULE_SUFFIXES = {".py", ".pyc", ".pyo"}
+
+
 def collect(destination):
     root = Path(__file__).resolve().parent
     destination = Path(destination)
@@ -38,6 +41,9 @@ def collect(destination):
         for entry in distribution.files or ():
             relative = Path(str(entry))
             if relative.is_absolute() or ".." in relative.parts:
+                continue
+            # Some distributions have a Python package named "licenses".
+            if relative.suffix.lower() in PYTHON_MODULE_SUFFIXES:
                 continue
             if not any(part.lower().startswith(("license", "licence", "copying", "copyright", "notice", "third_party", "third-party")) for part in relative.parts):
                 continue
