@@ -53,6 +53,15 @@ public class GraphViewer : Form {
         DragEventHandler enter=(s,e)=>e.Effect=!busy&&url!=null&&e.Data.GetDataPresent(DataFormats.FileDrop)?DragDropEffects.Copy:DragDropEffects.None;
         DragEventHandler dropped=(s,e)=>{if(e.Data.GetDataPresent(DataFormats.FileDrop))LoadFiles((string[])e.Data.GetData(DataFormats.FileDrop));};
         AllowDrop=true;DragEnter+=enter;DragDrop+=dropped;drop.DragEnter+=enter;drop.DragDrop+=dropped;
+        var engineMonitor = new Timer { Interval = 500 };
+        engineMonitor.Tick += (s,e) => {
+            if (busy || !engine.HasExited) return;
+            engineMonitor.Stop();
+            url = null;
+            choose.Enabled = false;
+            open.Enabled = false;
+            status.Text = "The local viewer stopped. Close and reopen this window, then load your recordings again.\nYour saved views remain available.";
+        };
         Shown+=async(s,e)=>{
             busy=true;choose.Enabled=false;
             try {
@@ -66,12 +75,13 @@ public class GraphViewer : Form {
                 Uri parsed;
                 if(!Uri.TryCreate(url,UriKind.Absolute,out parsed)||parsed.Host!="127.0.0.1")throw new Exception("The viewer did not start. "+(engine.HasExited?await errors:""));
                 status.Text="Ready. Keep this window open while using the viewer.\nYour saved views remain available after closing.";open.Enabled=true;
+                engineMonitor.Start();
             }catch(Exception ex){url=null;open.Enabled=false;try{if(engine!=null&&!engine.HasExited)engine.Kill();}catch(InvalidOperationException){}status.Text="Could not start the graph viewer.";MessageBox.Show(this,ex.Message,"Viewer startup");}
             finally{busy=false;choose.Enabled=url!=null;}
             if(url!=null){if(args.Length>0)LoadFiles(args);else OpenViewer();}
         };
         // Terminate only the service created by this window, never another viewer session.
-        FormClosed+=(s,e)=>{try{if(engine!=null&&!engine.HasExited)engine.Kill();}catch(InvalidOperationException){}finally{if(engine!=null)engine.Dispose();}};
+        FormClosed+=(s,e)=>{engineMonitor.Dispose();try{if(engine!=null&&!engine.HasExited)engine.Kill();}catch(InvalidOperationException){}finally{if(engine!=null)engine.Dispose();}};
         FormClosing+=(s,e)=>{if(busy){e.Cancel=true;status.Text="Please wait for the current operation to finish.";}};
     }
     async void CheckForUpdate(string script, string installDir) {

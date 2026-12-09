@@ -1,5 +1,11 @@
 # Validation and bug hunt — 2026-11-13
 
+## Windows launcher engine exit — 2026-12-09
+
+- On the previous Windows package, **Open graph viewer** and **Add RPH files** still appeared available after the local engine stopped. The native harness reproduced this by ending only the engine it had launched.
+- On the rebuilt package, the harness verified that both actions disabled, the launcher refused drops, and the status told the operator to reopen the app. With a live engine, the mixed-file check still loaded both valid generated recordings, named the corrupt file, and accepted another drop.
+- Edge 158 with a disposable profile plotted a generated recording, saved a view, and restored it after a packaged engine restart. Reloading the recording restored the plot and left the saved-view file byte for byte unchanged. The Python suite had 53 passes and two optional private-recording skips. The Node, archive, and packaged engine checks passed.
+
 ## v1.6 curve-fit precision — 2026-12-09
 
 - A generated linear calculation with a baseline of `1e12` and a step of `1/8192` exposed a fit error. The previous linear fit returned an R² of −1 even though all five samples fell on the same line.

@@ -6,6 +6,7 @@
 | --- | --- |
 | Launcher cannot find/start the engine | Extract the entire ZIP. Keep `engine` beside the launcher EXE. Do not run just the EXE from inside the ZIP. |
 | Browser page no longer loads | Reopen the launcher and use **Open graph viewer**. Old local session URLs stop working when their launcher closes. |
+| Launcher says the local viewer stopped | Close and reopen the launcher, then load the recordings again. Saved views remain available. |
 | Recording rejected | Check it is a complete supported `.rph` file. CSV input and unknown binary layouts are not supported. Keep the original file for diagnosis. |
 | A file appears only once | Identical contents are deduplicated, even with different filenames. |
 | Upload stops partway through a group | Valid files already loaded remain available. Correct the failed file or load the remaining files separately. |

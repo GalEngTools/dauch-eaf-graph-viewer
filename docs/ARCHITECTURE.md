@@ -12,7 +12,7 @@
 | `viewer.html` | Dauch interface, file/signal/view controls, serialized Plotly rendering. |
 | `cursor_tools.js` | Axis coordinate math, pin store, click/drag distinction and overlays. |
 
-The launcher starts the bundled engine without opening a console, reads its local URL, and opens the user's browser. The browser and launcher send file bytes to that engine. Decoded recordings remain in memory. The engine persists named view settings and saved chart annotations. Closing the launcher terminates the engine it created.
+The launcher starts the bundled engine without opening a console, reads its local URL, and opens the user's browser. The browser and launcher send file bytes to that engine. Decoded recordings remain in memory. The engine persists named view settings and saved chart annotations. Closing the launcher terminates the engine it created. If the engine exits first, the launcher discards the session URL, disables session actions, and shows restart instructions once the current operation finishes.
 
 The browser's folder picker supplies file metadata for a local-day modification-date filter. The page ignores nested recordings and retains the folder selection in memory. Only matching files selected for loading enter the normal upload path, which sends the individual filename and bytes.
 

@@ -73,6 +73,8 @@ $recordingPaths = Get-ChildItem -LiteralPath $env:EAF_RPH_DIR -Filter '*.rph' | 
 
 Use distinct recording contents. The harness compares the loaded file count and filenames with the paths passed. For the mixed-file regression, add `--mixed` after the settings path and pass four distinct fixture paths in this order: valid legacy RPH, corrupt RPH, valid VisualKB RPH, and a separate valid RPH for the next drop. The harness reads and closes the Windows warning, verifies both valid files from the batch appear, checks that the picker re-enables, and drops the fourth file. Use `--startup-mixed` with a malformed filename as the second argument to exercise the startup batch. It injects WinForms drag events and runs the real launcher/engine; it is not a physical mouse-drag test. It opens browser tabs through the normal launcher behavior. The harness must not ship in release assets.
 
+For the engine-exit regression, pass `--engine-exit` after the isolated settings path in place of the recording arguments. The harness waits for a live session, ends only the engine it launched, and checks the disabled launcher actions, drop rejection, and recovery message.
+
 ## Browser acceptance checks
 
 Use an isolated `--views` folder and the packaged engine. Verify five-file overlays and each starter view; add ten pins and reject the eleventh; remove/select/clear pins; test Live cursor; zoom/pan/reset; ensure drag and double-click do not add pins. Verify exact captured values remain unchanged across zoom, thickness and chart-style changes.
@@ -85,7 +87,7 @@ In the GalEngTools repository, open **Actions → Build Windows release → Run 
 
 The artifact contains `Dauch_EAF_Graph_Viewer_Windows.zip`, `Dauch_EAF_Graph_Viewer_Source.zip` and `SHA256SUMS.txt`. The workflow builds and tests the package without creating a tag or publishing a GitHub release. The workflow's narrow pull request check uses version `0.0.0` and keeps its output off the release artifact list.
 
-Changes to `graph_viewer.py` or `test_viewer.py` trigger the pull request check, including when the browser HTML and packaging scripts are unchanged.
+Changes to `graph_viewer.py`, `test_viewer.py`, `EAFGraphViewer.cs`, or `test_graph_drop.cs` trigger the pull request build check, including when the browser HTML and packaging scripts are unchanged. Run the native harness on a Windows desktop for launcher behavior checks.
 
 For the same build steps locally, start in a clean checkout with Python dependencies installed in `.venv` and Node on PATH. Run `.\build_windows_release.ps1 -ReleaseVersion X.Y.Z`. The script runs the source suite and Node cursor checks, builds the versioned launcher, verifies both ZIPs, and starts the extracted engine with generated legacy and VisualKB recordings. The two optional private-fixture tests skip in this path. The automated engine check complements the browser, native launcher, and clean-machine acceptance checks for a release.
 

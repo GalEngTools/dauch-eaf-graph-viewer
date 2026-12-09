@@ -1,4 +1,4 @@
-// Runs the actual packaged WinForms launcher with injected drag events.
+// Exercises the packaged WinForms launcher using injected drag events and its owned engine.
 using System;
 using System.IO;
 using System.Linq;
@@ -48,12 +48,14 @@ class DropCheck {
     }
 
     [STAThread] static int Main(string[] args) {
+        bool engineExit = args.Length == 3 && args[2] == "--engine-exit";
         bool startup = args.Length > 2 && args[2] == "--startup-mixed";
         bool mixed = startup || (args.Length > 2 && args[2] == "--mixed");
         var paths = args.Skip(mixed ? 3 : 2).ToArray();
-        if ((mixed && paths.Length != 4) || paths.Length == 0) {
+        if ((mixed && paths.Length != 4) || (!engineExit && paths.Length == 0)) {
             Console.WriteLine("Usage: DropCheck launcher settings [--mixed | --startup-mixed] paths");
             Console.WriteLine("For --mixed pass valid, corrupt, valid, and a separate valid retry file.");
+            Console.WriteLine("Usage: DropCheck launcher settings --engine-exit");
             return 2;
         }
 
@@ -65,6 +67,8 @@ class DropCheck {
         var timer = new Timer {Interval = 250};
         bool passed = false;
         int ticks = 0, phase = startup ? 1 : 0;
+        int engineStoppedAt = 0;
+        System.Diagnostics.Process stoppedEngine = null;
         string warning = "";
         timer.Tick += (s, e) => {
             try {
@@ -89,6 +93,32 @@ class DropCheck {
 
                 var url = (string)type.GetField("url", flags).GetValue(form);
                 var busy = (bool)type.GetField("busy", flags).GetValue(form);
+                if (engineExit) {
+                    var open = (Button)type.GetField("open", flags).GetValue(form);
+                    if (stoppedEngine == null) {
+                        if (url == null || busy) return;
+                        if (!picker.Enabled || !open.Enabled) throw new Exception("Ready launcher controls are disabled");
+                        CheckFiles(url, new string[0]);
+                        stoppedEngine = (System.Diagnostics.Process)type.GetField("engine", flags).GetValue(form);
+                        stoppedEngine.Kill();
+                        return;
+                    }
+                    if (!stoppedEngine.HasExited) return;
+                    if (engineStoppedAt == 0) engineStoppedAt = ticks;
+                    if (ticks - engineStoppedAt < 12) return;
+                    if (open.Enabled || picker.Enabled)
+                        throw new Exception("The stopped engine left Open graph viewer or Add RPH files enabled");
+                    var drag = new DragEventArgs(new DataObject(DataFormats.FileDrop, new[]{"example.rph"}), 0, 0, 0, DragDropEffects.Copy, DragDropEffects.None);
+                    typeof(Control).GetMethod("OnDragEnter", flags).Invoke(form, new object[]{drag});
+                    if (drag.Effect != DragDropEffects.None) throw new Exception("The stopped engine still accepts drops");
+                    var status = (Label)type.GetField("status", flags).GetValue(form);
+                    if (status.Text.IndexOf("reopen", StringComparison.OrdinalIgnoreCase) < 0)
+                        throw new Exception("The launcher does not tell the operator how to recover");
+                    passed = true;
+                    timer.Stop();
+                    form.Close();
+                    return;
+                }
                 if (url == null || busy) return;
                 if (!picker.Enabled) throw new Exception("File picker stayed disabled");
                 if (phase == 0) {
@@ -118,7 +148,9 @@ class DropCheck {
         };
         timer.Start();
         Application.Run(form);
-        if (passed)
+        if (passed && engineExit)
+            Console.WriteLine("PASS: the launcher disabled recording loads and browser opening, rejected drops, and showed restart guidance after its engine stopped.");
+        else if (passed)
             Console.WriteLine(mixed ? "PASS: both valid recordings loaded, warning identified the corrupt file, picker re-enabled and a later drop loaded."
                                     : "PASS: all dropped recordings loaded and the picker re-enabled.");
         return passed ? 0 : 1;
