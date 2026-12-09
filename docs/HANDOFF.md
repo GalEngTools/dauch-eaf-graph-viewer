@@ -130,3 +130,7 @@ Sergio can run [Build Windows release](DEVELOPMENT.md#build-windows-release-asse
 ## Windows launcher mixed-file loading — 2026-12-09
 
 The v1.6 acceptance check reproduced a batch failure in the published v1.4.9 Windows package. The launcher now attempts each selected file and reports rejected filenames together. A fresh local Windows package passed the mixed-file drop and subsequent-load checks. See [dated validation](VALIDATION.md#eaf-27-windows-launcher-mixed-file-loading--2026-12-09). Clean Windows and browser coverage, installer rollback, and operator acceptance remain open.
+
+## Windows updater checksum verification — 2026-12-09
+
+The v1.5.0 updater reached the v1.5.1 ZIP but failed when its Windows PowerShell process could not resolve Get-FileHash. The replacement helper verifies the same release checksum with Windows .NET. If an older published helper shows this error, use the Windows ZIP from GitHub Releases to bootstrap a fixed updater.
