@@ -152,6 +152,10 @@ Restoring a saved measurement now counts distinct coordinates that are not alrea
 
 Cursor coordinates and saved measurement differences with magnitudes below one millionth now use scientific notation. See [validation](VALIDATION.md#v16-cursor-precision--2026-12-09).
 
+## UTC cursor at sub-millisecond zoom — 2026-12-09
+
+UTC chart cursor coordinates now use the fractional milliseconds of the zoomed axis range. See [validation](VALIDATION.md#utc-cursor-at-sub-millisecond-zoom--2026-12-09).
+
 ## Chart toolbar pin handling — 2026-12-09
 
 Toolbar actions now leave the temporary pin list intact even where a button overlaps the plotting area. See [validation](VALIDATION.md#chart-toolbar-pin-handling--2026-12-09).

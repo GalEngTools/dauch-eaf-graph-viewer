@@ -16,7 +16,10 @@
   if(axis.type!=='date')return Number(value);
   if(typeof value==='number')return value;
   const text=String(value).replace(' ','T');
-  return Date.parse(/[zZ]$|[+-]\d\d:\d\d$/.test(text)?text:text+'Z');
+  const timestamp=Date.parse(/[zZ]$|[+-]\d\d:\d\d$/.test(text)?text:text+'Z');
+  // Plotly date ranges can carry fractions of a millisecond after zooming.
+  const subMillisecond=text.match(/\.\d{3}(\d+)/)?.[1];
+  return subMillisecond?timestamp+Number('0.'+subMillisecond):timestamp;
  }
  function axisValue(axis,fraction){const a=numeric(axis,axis.range[0]),b=numeric(axis,axis.range[1]);return a+(b-a)*fraction;}
  function axisFraction(axis,value){const a=numeric(axis,axis.range[0]),b=numeric(axis,axis.range[1]);return b===a?NaN:(value-a)/(b-a);}

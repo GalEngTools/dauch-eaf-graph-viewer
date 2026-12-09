@@ -26,6 +26,13 @@ assert.equal(axisFraction({type:'linear',range:[0,2]},5),2.5); // Outside zoom, 
 const utc={type:'date',range:['2026-11-13 06:00:00','2026-11-13 07:00:00']};
 assert.equal(time(axisValue(utc,.5),'date'),'2026-11-13 06:30:00.000 UTC');
 assert.equal(axisValue({type:'date',range:['2026-11-13T00:00:00-06:00','2026-11-13T01:00:00-06:00']},.5),axisValue(utc,.5));
+const fractionalUtc={type:'date',range:['1970-01-01 00:16:40.0002','1970-01-01 00:16:40.0008']};
+assert.equal(axisValue(fractionalUtc,.5),1000000.5);
+assert.ok(Math.abs(axisFraction(fractionalUtc,1000000.5)-.5)<1e-6);
+const fractionalOffset={type:'date',range:['1969-12-31T18:16:40.0002-06:00','1970-01-01T03:16:40.0008+03:00']};
+assert.equal(axisValue(fractionalOffset,.5),1000000.5);
+const crossingEpoch={type:'date',range:['1969-12-31T23:59:59.9994Z','1970-01-01T00:00:00.0002Z']};
+assert.ok(Math.abs(axisValue(crossingEpoch,.5)+.2)<1e-12);
 const pins=new PinStore();pins.setContext('heat A / axes A');
 for(let i=0;i<10;i++)assert.equal(pins.add({x:i,left:i+.5,right:i*10,type:'linear',anchor:'left'}).id,i+1);
 const captured=JSON.stringify(pins.pins);assert.equal(pins.add({x:99,left:99}),null);assert.equal(JSON.stringify(pins.pins),captured);

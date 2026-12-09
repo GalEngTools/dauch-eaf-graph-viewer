@@ -229,6 +229,12 @@
 - The Node regression covers positive and negative small values, ordinary decimals, aligned time and X–Y measurement summaries. Edge against source and the freshly extracted Windows engine verified distinct live and pinned coordinates, a negative Y difference near -1.11e-10, and restoration of both pins from the saved measurement.
 - The Windows build passed the archive and engine checks. A separate packaged Edge check exercised stacked-chart zoom and pin retention, saved style, and PNG and JPEG downloads. Of 55 Python tests, 53 passed and the two optional private-recording tests skipped.
 
+## UTC cursor at sub-millisecond zoom — 2026-12-09
+
+- In Edge with a generated recording, mouse-wheel zoom to a valid 0.8 ms UTC range hid the crosshair and showed **Outside current zoom** while the pointer was inside the chart.
+- Edge against updated source and the freshly extracted Windows package kept the crosshair visible. Two pins aligned with the clicked pixels and their saved measurement included a positive difference of about 0.4 ms. This passed with generated timestamps near 1970 and in 2026.
+- The Node regression covered fractional UTC range bounds, explicit offsets and a range crossing the Unix epoch. The Windows archive and engine checks passed. Of 71 Python tests, 69 passed and the two optional private-recording tests skipped.
+
 ## Chart toolbar pin handling — 2026-12-09
 
 - Edge reproduced the bug with a generated recording. Pressing the lower part of the **Pan** button switched modes and incorrectly added a temporary pin.
