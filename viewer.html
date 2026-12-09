@@ -1252,6 +1252,8 @@ async function plot({utcRange}={}){
    const activeAxes=new Set(traces.map(trace=>trace.yaxis));
    const panels=yAxes.filter(([,axis])=>activeAxes.has(axis.ref));
    const stacked=view.chart_layout==='stacked'&&panels.length>1;
+   // Shared charts draw one horizontal grid on an occupied scale.
+   const gridAxis=panels[0]?.[0]??'left';
    const outerLeft=!stacked&&activeAxes.has('y3'),outerRight=!stacked&&activeAxes.has('y4');
    const domain=[outerLeft ? .16 : 0,outerRight ? .84 : 1];
    const yLayouts={};
@@ -1259,7 +1261,7 @@ async function plot({utcRange}={}){
    for(const [index,[key,axis]] of (stacked?panels:yAxes).entries()){
     const outer=key!==axis.side;
     if(outer&&!activeAxes.has(axis.ref))continue;
-    const shared={title:{text:yTitle(key)},side:axis.side,automargin:true,showgrid:view.show_grid,...axisLayout(view.axes[key])};
+    const shared={title:{text:yTitle(key)},side:axis.side,automargin:true,showgrid:view.show_grid&&(stacked||key===gridAxis),...axisLayout(view.axes[key])};
     if(stacked){
      const top=1-index*(height+gap);
      yLayouts[axis.layout]={...shared,anchor:'x',domain:[index===panels.length-1?0:top-height,top]};
@@ -1267,7 +1269,7 @@ async function plot({utcRange}={}){
     }
     yLayouts[axis.layout]={
      ...shared,
-     ...(key==='left'?{}:{overlaying:'y',showgrid:false}),
+     ...(key==='left'?{}:{overlaying:'y'}),
      ...(outer?{anchor:'free',position:domain[axis.side==='left'?0:1],autoshift:true}:{}),
      ...(!outer&&(outerLeft||outerRight)?{visible:activeAxes.has(axis.ref)}:{}),
     };

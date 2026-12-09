@@ -120,6 +120,12 @@
 - Thirty-five Python tests and the Node cursor suite passed. Two private-recording tests skipped. The source test covered legacy style defaults, validation, save/reopen, and unchanged plot data.
 - Edge against the freshly extracted Windows package verified grid and legend preferences on four stacked WebGL panels, preserved samples and zoom/pins, and style persistence in saved views and JSON. Downloaded 2× PNG and 1× JPEG files had the expected signatures and pixel dimensions. The existing 2× PNG toolbar shortcut and chart scrolling in a 1280 × 600 viewport also passed.
 
+## v1.6 chart grid lines — 2026-12-09
+
+- With **Grid lines** enabled in Edge, moving the only signal from Y left to Y right or either outer axis removed every horizontal grid line. The vertical X grid lines still appeared.
+- With generated recordings, Edge verified the fix against source and the freshly extracted Windows package. The check covered all four Y axes individually, one horizontal grid in shared charts with and without a Y-left signal, one grid per stacked panel, and turning the grid off and back on.
+- The Node cursor and Windows archive and engine checks passed. Of 58 Python tests, 56 passed and the two optional private-recording tests skipped.
+
 ## EAF-15 overlay performance — 2026-12-08
 
 - Compared the build from before EAF-15 with a fresh EAF-15 Windows extraction on the same host. The test overlaid four generated recordings with 45,000 samples and four selected signals each, for 720,016 trace slots including gaps. Statistics were enabled. The generated data included nonfinite samples and a recording gap. The filter case kept samples with the first signal at or above 40.

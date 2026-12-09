@@ -195,7 +195,7 @@ Use the mouse wheel over the chart to zoom, drag a region to zoom into it, and d
 
 **Scatter** shows sample points. **Lines + points** shows both. Thickness and line-shape controls are inactive for scatter-only plots. All recording lines are solid. Marker shapes distinguish files when points are shown and repeat after six files.
 
-Open **Style and image export** to toggle grid lines and set the legend to **Automatic**, **Show** or **Hide**. Save the view to keep both preferences. Changing these settings keeps the current zoom and pins.
+Open **Style and image export** to toggle grid lines and set the legend to **Automatic**, **Show** or **Hide**. Save the view to keep both preferences. Changing these settings keeps the current zoom and pins. A single chart draws horizontal grid lines on its first plotted Y scale. In a stacked chart, each panel has its own Y grid.
 
 Choose **PNG** or **JPEG**, set the resolution multiplier, and choose **Download chart**. The image uses the current chart viewport and includes all stacked panels, with pixel dimensions scaled by the selected multiplier. The toolbar PNG shortcut still downloads at 2×. Both image downloads contain the chart without pins, the live crosshair or saved annotations.
 
