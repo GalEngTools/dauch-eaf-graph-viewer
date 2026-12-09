@@ -6,6 +6,11 @@
 - The regression verifies linear, quadratic, and cubic fits for positive and negative baselines, including fit endpoints and R². It also verifies that a flat extreme-value trace produces a constant curve with undefined R².
 - Edge against the freshly extracted Windows engine showed R² = 1 and the correct curve endpoints for all three fits. Filtered fits, repeated X values, saved fit settings, UTC switching, and the prior standard deviation regression also passed. Of 55 Python tests, 53 passed and the two optional private-recording tests skipped. The Node cursor and archive/engine checks passed.
 
+## v1.6 recording gap boundary — 2026-12-09
+
+- A generated RPH recording crossed a boundary where floating-point seconds changed precision. The old package classified an exact 5.000-second interval as a gap. The next interval, 5.001 seconds, was a genuine gap.
+- Source checks verified the heat-summary count, plotted break, heat alignment, and phase interval grouping. Edge with the extracted package showed one gap in the heat summary, one break on the chart, and phase intervals of two samples and one sample.
+
 ## v1.6 standard deviation precision — 2026-12-09
 
 - The previous Windows package displayed `9.064933e-5` in Signal statistics and Heat summary for a generated three-sample calculated signal with a baseline of `1e12` and a spread of `1/8192`. Its population standard deviation is √2 divided by `3 × 8192`, displayed as `5.754450e-5`.

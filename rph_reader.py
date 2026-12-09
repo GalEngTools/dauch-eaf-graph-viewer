@@ -14,8 +14,12 @@ class Recording:
     names: list[str]
     values: np.ndarray
     seconds: np.ndarray
-    gaps: int
+    gap_after: np.ndarray
     layout: str
+
+    @property
+    def gaps(self) -> int:
+        return int(np.count_nonzero(self.gap_after))
 
 
 def read_rph(raw: bytes) -> Recording:
@@ -65,8 +69,10 @@ def read_rph(raw: bytes) -> Recording:
                          ("bias", "<u2"), ("reserved", "<u4")]), buffer=raw, offset=end + 2)
     if np.any(stamps["ms"] >= 1000) or np.any(stamps["reserved"] != 0):
         raise ValueError("Unsupported RPH timestamp record.")
-    seconds = stamps["s"].astype(float) + stamps["ms"] / 1000
-    if np.any(np.diff(seconds) <= 0):
+    milliseconds = stamps["s"].astype(np.int64) * 1000 + stamps["ms"]
+    intervals = np.diff(milliseconds)
+    if np.any(intervals <= 0):
         raise ValueError("RPH timestamps are duplicated or out of order.")
-    return Recording(names, values, seconds, int(np.sum(np.diff(seconds) > 5)),
+    seconds = stamps["s"].astype(float) + stamps["ms"] / 1000
+    return Recording(names, values, seconds, intervals > 5000,
                      "visualkb" if visualkb else "legacy")

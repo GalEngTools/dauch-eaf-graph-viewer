@@ -219,7 +219,7 @@ def alignment_origin(recording, column, rule):
         crossed = (previous < threshold) & (current >= threshold)
     else:
         crossed = (previous > threshold) & (current <= threshold)
-    crossed &= np.isfinite(previous) & np.isfinite(current) & (np.diff(recording.seconds) <= 5)
+    crossed &= np.isfinite(previous) & np.isfinite(current) & ~recording.gap_after
     if crossed.any():
         return recording.seconds[int(crossed.argmax()) + 1]
     return None
@@ -921,8 +921,8 @@ class Session:
             lows = np.isfinite(currents) & (currents < low)
             highs = np.isfinite(currents) & (currents >= high)
             flagged = lows.any(axis=1) & highs.any(axis=1)
-            previous = np.r_[False, flagged[:-1] & (np.diff(recording.seconds) <= 5)]
-            following = np.r_[flagged[1:] & (np.diff(recording.seconds) <= 5), False]
+            previous = np.r_[False, flagged[:-1] & ~recording.gap_after]
+            following = np.r_[flagged[1:] & ~recording.gap_after, False]
             starts = np.flatnonzero(flagged & ~previous)
             ends = np.flatnonzero(flagged & ~following)
             event_count = len(starts)
@@ -1022,7 +1022,7 @@ class Session:
         for key, f, columns, base_x, keep in recording_inputs(files, view, missing, filter_matches):
             idx = f["style"]
             r = f["recording"]
-            gaps = np.flatnonzero(np.diff(r.seconds) > 5) + 1
+            gaps = np.flatnonzero(r.gap_after) + 1
             if statistics is not None or degree:
                 valid_x = np.isfinite(base_x)
             padded_x = np.insert(base_x, gaps, np.nan)

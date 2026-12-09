@@ -184,6 +184,10 @@ The main graph places its variable legend to the right when there is room and mo
 
 X–Y curve fitting now preserves small changes near large baselines. The fitted curve uses the original Y units and reports R² for the fitted variation. See [validation](VALIDATION.md#v16-curve-fit-precision--2026-12-09).
 
+## v1.6 recording gap boundary — 2026-12-09
+
+Recordings classify gaps using integer milliseconds so an exact five-second interval stays connected. See [validation](VALIDATION.md#v16-recording-gap-boundary--2026-12-09).
+
 ## v1.6 standard deviation precision — 2026-12-09
 
 Population standard deviation now preserves small variations around a large baseline in Signal statistics and Heat summary. See [validation](VALIDATION.md#v16-standard-deviation-precision--2026-12-09).
