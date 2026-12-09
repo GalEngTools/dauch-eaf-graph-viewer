@@ -9,12 +9,10 @@ $appFolder = Join-Path $outputFolder 'Dauch EAF Graph Viewer'
 $pageFile = Join-Path $projectFolder 'viewer.html'
 $cursorFile = Join-Path $projectFolder 'cursor_tools.js'
 New-Item -ItemType Directory -Force -Path $appFolder | Out-Null
-& $pythonExe -m PyInstaller --noconfirm --onedir --name EAFGraphEngine --distpath (Join-Path $outputFolder 'bundled') --workpath (Join-Path $projectFolder 'build\graph') --specpath (Join-Path $projectFolder 'build') --add-data "$pageFile;." --add-data "$cursorFile;." --collect-data plotly --exclude-module matplotlib --exclude-module scipy --exclude-module statsmodels --exclude-module IPython --exclude-module tkinter --exclude-module pymssql --exclude-module pyarrow --exclude-module nbformat (Join-Path $projectFolder 'graph_viewer.py')
+# PyInstaller replaces its onedir output on rebuilds, so write directly to the package's engine directory.
+& $pythonExe -m PyInstaller --noconfirm --onedir --name engine --distpath $appFolder --workpath (Join-Path $projectFolder 'build\graph') --specpath (Join-Path $projectFolder 'build') --add-data "$pageFile;." --add-data "$cursorFile;." --collect-data plotly --exclude-module matplotlib --exclude-module scipy --exclude-module statsmodels --exclude-module IPython --exclude-module tkinter --exclude-module pymssql --exclude-module pyarrow --exclude-module nbformat (Join-Path $projectFolder 'graph_viewer.py')
 if ($LASTEXITCODE -ne 0) { throw 'Engine build failed.' }
-# Copy contents, not the parent directory, so rebuilding cannot nest engine folders.
-$engineFolder = Join-Path $appFolder 'engine'
-New-Item -ItemType Directory -Force -Path $engineFolder | Out-Null
-Copy-Item -Path (Join-Path $outputFolder 'bundled\EAFGraphEngine\*') -Destination $engineFolder -Recurse -Force
+Rename-Item -LiteralPath (Join-Path $appFolder 'engine\engine.exe') -NewName 'EAFGraphEngine.exe'
 & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:winexe "/out:$appFolder\Dauch EAF Graph Viewer.exe" /reference:System.Windows.Forms.dll /reference:System.Drawing.dll (Join-Path $projectFolder 'EAFGraphViewer.cs')
 if ($LASTEXITCODE -ne 0) { throw 'Launcher build failed.' }
 Copy-Item -LiteralPath (Join-Path $projectFolder 'GRAPH VIEWER - START HERE.txt') -Destination (Join-Path $appFolder 'START HERE.txt') -Force
