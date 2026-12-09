@@ -177,6 +177,8 @@ The v1.6 acceptance check reproduced a batch failure in the published v1.4.9 Win
 
 If the local engine stops, the launcher disables session actions and tells the operator to reopen the app and reload recordings. See [launcher validation](VALIDATION.md#windows-launcher-engine-exit--2026-12-09).
 
+When version metadata is temporarily unreadable, the launcher still starts the local viewer. See [version-file validation](VALIDATION.md#windows-launcher-version-file--2026-12-09).
+
 The Windows packager can extract third-party notices from a deeply nested worktree. See [packaging validation](VALIDATION.md#windows-packaging-long-paths--2026-12-09).
 
 The release verifier starts the engine from a fresh extraction of the Windows ZIP under test. See [verification evidence](VALIDATION.md#windows-release-archive-verification--2026-12-09).

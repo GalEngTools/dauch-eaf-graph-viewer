@@ -79,6 +79,8 @@ Use distinct recording contents. The harness compares the loaded file count and 
 
 For the engine-exit regression, pass `--engine-exit` after the isolated settings path in place of the recording arguments. The harness waits for a live session, ends only the engine it launched, and checks the disabled launcher actions, drop rejection, and recovery message.
 
+For the version-file regression, pass `--locked-version` after the isolated settings path and before the generated recording paths. The harness locks `VERSION.txt` during launcher construction, then checks that the launcher holds back the update control and accepts a recording drop.
+
 ## Browser acceptance checks
 
 Use an isolated `--views` folder and the packaged engine. Verify five-file overlays and each starter view; add ten pins and reject the eleventh; remove/select/clear pins; test Live cursor; zoom/pan/reset; ensure drag and double-click do not add pins. Verify exact captured values remain unchanged across zoom, thickness and chart-style changes.

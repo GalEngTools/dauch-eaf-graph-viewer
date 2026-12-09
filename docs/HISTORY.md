@@ -264,6 +264,10 @@ The release verifier now extracts the Windows archive under test into a temporar
 
 PyInstaller now rebuilds directly into the staged engine folder. Rebuilding the app removes leftover runtime files before creating the next Windows ZIP. See [validation](VALIDATION.md#windows-engine-rebuild-staging--2026-12-09).
 
+## Windows launcher version file — 2026-12-09
+
+The launcher can open the viewer and load recordings when it cannot read `VERSION.txt` at startup. The version label and update control are available on the next launch that can read it. See [validation](VALIDATION.md#windows-launcher-version-file--2026-12-09).
+
 ## Windows packaging long paths — 2026-12-09
 
 Release packaging now uses extended Windows paths for its file operations so it can preserve nested third-party notices when building from a long checkout path. See [validation](VALIDATION.md#windows-packaging-long-paths--2026-12-09).

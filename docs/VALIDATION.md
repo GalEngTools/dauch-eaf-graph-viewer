@@ -439,3 +439,8 @@ This run exercised the packaged engine on the development host. The [acceptance 
 
 - The previous build left a generated text marker from an earlier engine in its staging directory and put it in the rebuilt Windows ZIP. The updated build replaced the staging directory and excluded the marker from the archive.
 - The fresh extraction kept the existing engine executable path and passed generated legacy and VisualKB plotting. The native drop harness exercised a mixed batch and an engine exit. Edge plotted a generated recording and restored a saved view after an engine restart.
+
+## Windows launcher version file — 2026-12-09
+
+- An exclusive lock on `VERSION.txt` caused the previous packaged launcher to fail during startup. With the lock in place at startup, the rebuilt launcher opened without the update control, became ready, and accepted a generated RPH drop.
+- A fresh extraction also passed the mixed startup batch and engine-exit checks. Edge plotted a generated recording and reopened a saved view after restarting the packaged engine.
