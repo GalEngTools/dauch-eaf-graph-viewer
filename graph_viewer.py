@@ -1023,13 +1023,13 @@ class Session:
         }
         missing, matches, statistics = [], {}, []
         eligible_samples = 0
-        for _, file, columns, base_x, _ in recording_inputs(files, view, missing, matches):
+        for key, file, columns, base_x, _ in recording_inputs(files, view, missing, matches):
             valid_x = np.isfinite(base_x)
             eligible_samples = int(np.count_nonzero(valid_x))
             for signal, values in selected_values(file, columns, signals, missing):
                 label = signal_display_text(signal, calculated="formula" in signal)
                 samples = values[valid_x & np.isfinite(values)]
-                statistics.append({"recording": file["name"], "signal": label, **summarize_samples(samples)})
+                statistics.append({"recording": file["name"], "recording_id": key, "signal": label, **summarize_samples(samples)})
         return {
             "recording": metadata, "filter_matches": matches.get(key) if active_filter_conditions(view["sample_filter"]) else metadata["samples"],
             "eligible_samples": eligible_samples, "statistics": statistics, "missing": missing,
@@ -1121,7 +1121,7 @@ class Session:
                                                  "sample_filter": request.get("sample_filter")})
         missing, series = [], []
         total = 0
-        for _, file, columns, base_x, _ in recording_inputs(files, view, missing, {}):
+        for key, file, columns, base_x, _ in recording_inputs(files, view, missing, {}):
             paired_values = [values for _, values in selected_values(file, columns, signals, missing)]
             if len(paired_values) != 2:
                 continue
@@ -1133,7 +1133,7 @@ class Session:
             if total > 25_000:
                 raise ValueError("Three-signal scatter supports up to 25,000 eligible points. Select fewer recordings or refine the sample filter.")
             milliseconds = file["recording"].milliseconds
-            series.append({"recording": file["name"], "style": file["style"],
+            series.append({"recording": file["name"], "recording_id": key, "style": file["style"],
                            "x": base_x[indices].tolist(), "y": y_values[indices].tolist(),
                            "third": third_values[indices].tolist(), "samples": (indices + 1).tolist(),
                            "utc": [format_utc(milliseconds[i]) for i in indices]})
@@ -1148,13 +1148,13 @@ class Session:
             raise ValueError("Choose 1 to 50 histogram bins.")
         signal, formula = signals[0]
         missing, groups = [], []
-        for _, file, columns, base_x, _ in recording_inputs(files, view, missing, {}):
+        for key, file, columns, base_x, _ in recording_inputs(files, view, missing, {}):
             for _, values in selected_values(file, columns, signals, missing):
                 samples = values[np.isfinite(base_x) & np.isfinite(values)]
-                groups.append((file, samples))
+                groups.append((key, file, samples))
         result = {"signal": signal_display_text(signal, calculated=formula is not None),
                   "edges": [], "series": [], "missing": missing}
-        nonempty = [samples for _, samples in groups if samples.size]
+        nonempty = [samples for _, _, samples in groups if samples.size]
         if not nonempty:
             return result
 
@@ -1168,9 +1168,9 @@ class Session:
             # An opposite-sign pair can be finite even when the span overflows.
             edges = np.linspace(low / 2, high / 2, bins + 1) * 2
         result["edges"] = edges.tolist()
-        for file, samples in groups:
+        for key, file, samples in groups:
             counts, _ = np.histogram(samples, bins=edges)
-            result["series"].append({"recording": file["name"], "style": file["style"], "counts": counts.tolist()})
+            result["series"].append({"recording": file["name"], "recording_id": key, "style": file["style"], "counts": counts.tolist()})
         return result
 
     def data(self, request):
@@ -1212,7 +1212,7 @@ class Session:
                     eligible = valid_x & np.isfinite(values)
                     samples = values[eligible]
                 if statistics is not None:
-                    statistics.append({"recording": f["name"], "signal": label, **summarize_samples(samples)})
+                    statistics.append({"recording": f["name"], "recording_id": key, "signal": label, **summarize_samples(samples)})
                 if degree:
                     try:
                         fit = polynomial_fit(base_x[eligible], samples, degree)

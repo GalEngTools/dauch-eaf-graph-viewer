@@ -1037,6 +1037,8 @@ class ViewerTests(unittest.TestCase):
             result = session.histogram(view)
             self.assertEqual(result["signal"], "Scaled (calculated) [V]")
             self.assertEqual(result["edges"], [0, 4, 8])
+            self.assertEqual([row["recording_id"] for row in result["series"]], view["files"])
+            self.assertEqual([row["recording_id"] for row in chart["statistics"]], view["files"])
             self.assertEqual(result["missing"], [])
             self.assertEqual([row["recording"] for row in result["series"]], ["first.rph", "second.rph"])
             self.assertEqual([row["counts"] for row in result["series"]], [[2, 1], [0, 2]])
@@ -1209,6 +1211,7 @@ class ViewerTests(unittest.TestCase):
 
             result = session.three_signal_scatter(view)
             a, b = result["series"]
+            self.assertEqual([a["recording_id"], b["recording_id"]], view["files"][:2])
             self.assertEqual((a["recording"], b["recording"]), ("first.rph", "second.rph"))
             self.assertEqual(list(zip(a["x"], a["y"], a["third"])), [(2, 10, 100), (2, 30, 300)])
             self.assertEqual(list(zip(b["x"], b["y"], b["third"])), [(1, 20, 200)])
