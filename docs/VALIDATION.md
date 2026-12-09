@@ -7,6 +7,7 @@
 ## Right-side variable legend — 2026-12-09
 
 - A Chromium fixture using the bundled Plotly library and generated traces verified that the vertical legend stayed within 680 px and 1,000 px charts and cleared the right-axis titles in the two- and four-axis configurations.
+- In Edge, a generated long tag reproduced an axis-scaling failure in the initial right-side layout. The fallback retained the full label and plotted both traces. Resizing the window from 1,260 to 760 and back to 1,260 CSS pixels moved the normal legend between positions.
 
 ## Sidebar sample filters and saved-view deletion — 2026-12-09
 

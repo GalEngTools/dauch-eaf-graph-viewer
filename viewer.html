@@ -1101,10 +1101,26 @@ async function downloadChart(){
   updateImageExport();
  }
 }
+
+const legendMetrics=document.createElement('canvas').getContext('2d');
+legendMetrics.font='12px "Segoe UI"';
+function mainChartLegend(plot,traces,stacked){
+ const widest=traces.reduce((width,trace)=>Math.max(width,legendMetrics.measureText(trace.name).width),0);
+ // Leave room for both Y-axis margins and usable plot width before placing a legend on the right.
+ const available=Math.min(plot.clientWidth*.30,plot.clientWidth-420);
+ if(widest+50<=available)return {orientation:'v',xref:'container',x:1,xanchor:'right',y:1,yanchor:'top'};
+ return {orientation:'h',y:stacked?-.09:-.3,maxheight:.22};
+}
+async function resizeMainChart(){
+ const plot=$('plot');
+ const legend=mainChartLegend(plot,plot.data??[],$('graphCard').classList.contains('stacked'));
+ if(plot.layout.legend.orientation!==legend.orientation)await Plotly.relayout(plot,{legend,autosize:true});
+ else await Plotly.Plots.resize(plot);
+}
 const cursorController=EafCursor.mount($('plot'),()=>{
  // Plotly resize and react both mutate renderer state; never run them together.
  renderQueue=renderQueue.catch(()=>{}).then(async()=>{
-  if(!plotBusy&&$('plot')._fullLayout)await Plotly.Plots.resize($('plot'));
+  if(!plotBusy&&$('plot')._fullLayout)await resizeMainChart();
   const threeSignal=$('threeSignalPlot');
   if($('threeSignalPanel').open&&!threeSignal.hidden&&threeSignal._fullLayout)await Plotly.Plots.resize(threeSignal);
   const histogram=$('histogramChart');
@@ -1260,7 +1276,7 @@ async function plot({utcRange}={}){
      ...(stacked?{anchor:panels.at(-1)[1].ref}:{}),...axisLayout(view.axes.x,clock),
      ...(clock&&utcRange?{range:utcRange,autorange:false}:{})},
     ...yLayouts,
-    legend:{orientation:'v',xref:'container',x:1,xanchor:'right',y:1,yanchor:'top'},
+    legend:mainChartLegend($('plot'),[...traces,...fits],stacked),
     ...(view.legend==='auto'?{}:{showlegend:view.legend==='show'}),
     uirevision:JSON.stringify([context,view.axes,viewportRevision]),
    },{
@@ -1273,7 +1289,7 @@ async function plot({utcRange}={}){
     :'No curves fit the selected pairs.';
    // The observer can fire while react is busy. Resize within the same queue
    // when changing the card height so the panels and cursor use the same pixels.
-   if(previousHeight!==$('plot').clientHeight)await Plotly.Plots.resize($('plot'));
+   if(previousHeight!==$('plot').clientHeight)await resizeMainChart();
    if(revision!==generation)return;
    if(stacked)$('chartHelp').textContent='Zoom or pan any panel to move the shared X axis. Click a panel to pin its Y coordinate. Tooltips show recorded samples.';
    else if(view.chart_layout==='stacked')$('chartHelp').textContent='Assign signals to different Y axes to show multiple panels. Existing pin and zoom controls are available.';

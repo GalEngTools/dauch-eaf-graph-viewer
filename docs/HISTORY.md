@@ -178,7 +178,7 @@ The existing independent axis bounds are now easier to find under **Set Y and X 
 
 The sample filter moved to a collapsible sidebar panel with independent condition checkboxes. Saved views retain the full list. A confirmed Delete view action removes the chosen view from local settings.
 
-The main graph places its variable legend to the right of the plot.
+The main graph places its variable legend to the right when there is room and moves it below the plot when labels need more width.
 
 ## Heat recording checks — 2026-12-09
 
