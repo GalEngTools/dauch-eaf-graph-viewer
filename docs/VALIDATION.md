@@ -1,5 +1,9 @@
 # Validation and bug hunt — 2026-11-13
 
+## Heat aggregates by recording heat number — 2026-12-09
+
+- The generated-recording regression exercises mixed heat numbers, duplicate heats across recordings, timestamp-based Final, filename fallback, missing samples, and all four aggregation methods.
+
 ## Windows packaging long paths — 2026-12-09
 
 - The previous release build compiled the app in a nested worktree, then failed with WinError 206 while extracting a PyInstaller third-party notice. The updated packager completed in the same worktree, and the normal release checks started the extracted engine and plotted generated recordings.

@@ -99,6 +99,13 @@ html,body{height:100%;overflow:hidden}body{height:100dvh;display:flex;flex-direc
 #folderDatePicker{margin:8px 0}#folderDatePicker form{display:grid;gap:6px;margin-top:6px}
 #folderDatePicker label{display:grid;gap:3px;flex:1;min-width:7.5em}
 #folderDatePicker input{min-width:0;padding:5px}
+#viewerTabs button[aria-pressed=true]{background:#a6192e;border-color:#a6192e;color:white}
+main[data-workspace=aggregates]>:not(#viewerTabs):not(#heatAggregates){display:none}
+#aggregateSignal{max-width:min(320px,100%)}
+#aggregateVariables{list-style:none;margin:8px 0;padding:0}
+#aggregateVariables li{margin:4px 0}
+#aggregateChart{height:clamp(360px,62dvh,650px)}
+#aggregateWarnings{white-space:pre-wrap;max-height:120px;overflow:auto}
 </style></head><body>
 <header><strong>DAUCH</strong><span>EAF Graph Viewer</span><span class="small" style="margin-left:auto">Local files · SmartArc review</span></header>
 <div class="shell"><aside>
@@ -186,6 +193,22 @@ html,body{height:100%;overflow:hidden}body{height:100dvh;display:flex;flex-direc
 </form>
 </details>
 </aside><main>
+<nav id="viewerTabs" class="row" aria-label="Viewer tabs">
+ <button id="recordingTab" type="button" aria-pressed="true">Recording graph</button>
+ <button id="aggregateTab" type="button" aria-pressed="false">Heat aggregates</button>
+</nav>
+<section id="heatAggregates" class="card" aria-labelledby="aggregateHeading" hidden>
+ <h1 id="aggregateHeading">Heat aggregates</h1>
+ <p class="muted">Uses all finite samples from checked recordings.</p>
+ <form id="aggregateForm" class="row">
+  <label>Variable <select id="aggregateSignal" required></select></label>
+  <button id="addAggregate" type="submit" disabled>Add variable</button>
+ </form>
+ <ul id="aggregateVariables" aria-label="Variables and aggregation methods"></ul>
+ <p id="aggregateStatus" class="muted" role="status"></p>
+ <p id="aggregateWarnings" class="muted" hidden></p>
+ <div id="aggregateChart" role="img" aria-label="Selected variables aggregated by heat number" hidden></div>
+</section>
 <div class="card"><div class="row"><label>Compare <select id="mode"><option value="individual">One file at a time</option><option value="overlay">Overlay files</option></select></label><label>X axis <select id="x"><option value="elapsed">Minutes from file start</option><option value="clock">Recorded time (UTC)</option><option value="signal">Recorded signal (X–Y)</option></select></label><label>Plot style <select id="chart"><option value="lines">Lines</option><option value="scatter">Scatter</option><option value="both">Lines + points</option></select></label><label>Lines <select id="lines"><option value="linear">Straight</option><option value="hv">Steps</option></select></label><label>Thickness <select id="width"><option value="0.5">0.5 px · Extra fine</option><option value="0.75">0.75 px · Fine</option><option value="1" selected>1 px · Default</option><option value="1.5">1.5 px</option><option value="2">2 px</option><option value="3">3 px · Bold</option></select></label></div>
 <div class="row" style="margin-top:8px"><label>Chart layout <select id="chartLayout"><option value="single">One chart</option><option value="stacked">Stack by Y axis</option></select></label></div>
 <details id="axisControls">
@@ -474,6 +497,7 @@ function renderSignals(){
  for(const id of ['threeSignalX','threeSignalY','threeSignalThird'])fillSignalChoices(id,all,$(id).value);
  fillSignalChoices('alignmentSignal', all, $('alignmentSignal').value||alignment?.signal||'');
  renderFilterSignals(all);
+ renderAggregateChoices(all);
  all.filter(n=>n.toLowerCase().includes(q)).forEach(name=>{const row=el('div',undefined,'signal-choice'),label=el('label'),cb=el('input'),xb=el('button','X','x-choice'+($('x').value==='signal'&&xSignal===name?' active':''));cb.type='checkbox';cb.setAttribute('aria-label','Plot '+name+' on Y');cb.checked=selected.some(s=>!s.formula&&s.name===name);cb.onchange=()=>{if(cb.checked)selected.push({name,axis:'left',color:colors[selected.length%colors.length]});else selected=selected.filter(s=>s.formula||s.name!==name);renderSignals();plot();};xb.setAttribute('aria-label','Use '+name+' on X');xb.title='Use '+name+' on X';xb.onclick=()=>setXSignal(name);label.append(cb,document.createTextNode(' '+name));row.append(label,xb);$('signalList').append(row);});
  $('selected').replaceChildren();
  selected.forEach(s=>{
@@ -1131,6 +1155,11 @@ async function resizeMainChart(){
 const cursorController=EafCursor.mount($('plot'),()=>{
  // Plotly resize and react both mutate renderer state; never run them together.
  renderQueue=renderQueue.catch(()=>{}).then(async()=>{
+  if(!$('heatAggregates').hidden){
+   const chart=$('aggregateChart');
+   if(!chart.hidden&&chart._fullLayout)await Plotly.Plots.resize(chart);
+   return;
+  }
   if(!plotBusy&&$('plot')._fullLayout)await resizeMainChart();
   const threeSignal=$('threeSignalPlot');
   if($('threeSignalPanel').open&&!threeSignal.hidden&&threeSignal._fullLayout)await Plotly.Plots.resize(threeSignal);
@@ -1210,7 +1239,112 @@ function fittedTraces(fits,traces,degree,overlay){
    hovertemplate:(overlay?'%{meta.recording}<br>':'')+'X: %{x:.7g}<br>Fitted Y: %{y:.7g}<br>R²: '+score+' · '+fit.count+' pairs<extra>%{fullData.name}</extra>'};
  });
 }
+const aggregateMethods={mean:'Average',min:'Min',max:'Max',final:'Final'};
+const aggregateVariables=new Map();
+let aggregateRevision=0,aggregateKey='';
+function showWorkspace(name){
+ const aggregates=name==='aggregates';
+ const main=$('heatAggregates').parentElement;
+ main.dataset.workspace=name;
+ $('aggregateTab').setAttribute('aria-pressed',String(aggregates));
+ $('recordingTab').setAttribute('aria-pressed',String(!aggregates));
+ $('heatAggregates').hidden=!aggregates;
+ main.scrollTop=0;
+ aggregateKey='';
+ aggregateRevision++;
+ return plot();
+}
+function renderAggregateChoices(names){
+ const picker=$('aggregateSignal');
+ const available=names.filter(name=>!aggregateVariables.has(name));
+ fillSignalChoices('aggregateSignal',available,available.includes(picker.value)?picker.value:'');
+ picker.disabled=!available.length||aggregateVariables.size>=32;
+ $('addAggregate').disabled=picker.disabled;
+}
+function renderAggregateVariables(){
+ const list=$('aggregateVariables');
+ list.replaceChildren(...[...aggregateVariables].map(([name,method])=>{
+  const row=el('li',undefined,'row'),label=el('label',name+' '),picker=el('select');
+  picker.setAttribute('aria-label','Aggregation for '+name);
+  Object.entries(aggregateMethods).forEach(([value,text])=>picker.add(new Option(text,value,false,value===method)));
+  picker.onchange=()=>{
+   aggregateVariables.set(name,picker.value);
+   return refreshHeatAggregates();
+  };
+  const remove=el('button','Remove');
+  remove.type='button';
+  remove.setAttribute('aria-label','Remove '+name+' from heat aggregates');
+  remove.onclick=()=>{
+   aggregateVariables.delete(name);
+   renderAggregateVariables();
+   $('aggregateSignal').focus();
+   return refreshHeatAggregates();
+  };
+  label.append(picker);row.append(label,remove);
+  return row;
+ }));
+ renderAggregateChoices([...new Set(state.files.flatMap(file=>file.signals))].sort((a,b)=>a.localeCompare(b)));
+}
+async function refreshHeatAggregates(){
+ if($('heatAggregates').hidden)return;
+ const chart=$('aggregateChart'),status=$('aggregateStatus'),warnings=$('aggregateWarnings');
+ const files=state.files.filter(file=>!hidden.has(file.id)).map(file=>file.id);
+ const variables=[...aggregateVariables].map(([name,method])=>({name,method}));
+ const key=JSON.stringify([files,variables]);
+ if(key===aggregateKey)return;
+ aggregateKey=key;
+ const revision=++aggregateRevision;
+ chart.hidden=true;
+ warnings.hidden=true;
+ if(!files.length||!variables.length){
+  status.textContent=!files.length?'Check at least one loaded recording.':'Add a variable to plot.';
+  return;
+ }
+ status.textContent='Aggregating by heat number…';
+ try{
+  const {heats,series,missing}=await api('heat-aggregates',{files,variables});
+  if(revision!==aggregateRevision)return;
+  warnings.textContent=missing.join('\n');
+  warnings.hidden=!missing.length;
+  const traces=series.filter(trace=>trace.values.some(value=>value!==null)).map(trace=>({
+   x:heats.map(String),y:trace.values,customdata:trace.counts,type:'scatter',mode:'lines+markers',
+   name:plotlyText(trace.name)+' · '+aggregateMethods[trace.method],connectgaps:false,
+   hovertemplate:'Heat %{x}<br>Value: %{y:.7g}<br>Samples: %{customdata}<extra>%{fullData.name}</extra>'
+  }));
+  if(!traces.length){status.textContent='No finite values for the selected variables and heats.';return;}
+  const render=renderQueue.catch(()=>{}).then(async()=>{
+   if(revision!==aggregateRevision)return;
+   chart.hidden=false;
+   await Plotly.react(chart,traces,{
+    margin:{t:12,b:60,l:65,r:32},
+    xaxis:{title:{text:'HeatNo'},type:'category',categoryorder:'array',categoryarray:heats.map(String),automargin:true},
+    yaxis:{automargin:true},
+    legend:{orientation:'v',xref:'container',x:1,xanchor:'right',y:1,yanchor:'top'}
+   },{responsive:false,displaylogo:false,modeBarButtonsToRemove:['sendChartToCloud']});
+   if(revision===aggregateRevision)status.textContent=heats.length.toLocaleString()+(heats.length===1?' heat':' heats');
+  });
+  renderQueue=render;
+  await render;
+ }catch(error){
+  if(revision!==aggregateRevision)return;
+  aggregateKey='';
+  chart.hidden=true;
+  status.textContent='Heat aggregates unavailable. '+error.message;
+ }
+}
+$('aggregateTab').onclick=()=>showWorkspace('aggregates');
+$('recordingTab').onclick=()=>showWorkspace('recording');
+$('aggregateForm').onsubmit=event=>{
+ event.preventDefault();
+ const name=$('aggregateSignal').value;
+ if(!name||aggregateVariables.has(name)||aggregateVariables.size>=32)return;
+ aggregateVariables.set(name,'mean');
+ renderAggregateVariables();
+ void refreshHeatAggregates();
+};
+
 async function plot({utcRange}={}){
+ if(!$('heatAggregates').hidden)return refreshHeatAggregates();
  const revision=++generation,view=settings(),includeStatistics=$('statisticsPanel').open;
  const viewportRevision=axisRevision;
  if(includeStatistics)renderStatistics([],'Updating statistics…');

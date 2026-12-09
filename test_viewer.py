@@ -983,6 +983,32 @@ class ViewerTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "one signal"):
                 session.histogram({**view, "signals": [{"name": "Current1"}, {"name": "Current2"}]})
 
+    def test_heat_aggregates_group_rows_and_duplicate_recordings(self):
+        columns = ("HeatNumber0LSW", "AvgSF", "Power", "Current", "Energy")
+        stamps = [(1000, 0), (1001, 0), (1002, 0), (1003, 0)]
+        rows = [(41, 2, 30, 5, 9), (41, 4, 10, 2, 6),
+                (42, float("nan"), 40, 4, 8), (0, 100, 1, 99, 110)]
+        with tempfile.TemporaryDirectory() as folder:
+            session = Session(folder)
+            first = session.add("wrong-number-999.rph", sample_fixture(columns, rows, stamps))
+            later = session.add("fallback41.rph", sample_fixture(columns[1:],
+                                [(6, 20, 15, 4), (float('nan'), float('nan'), float('nan'), 3)],
+                                [(2000, 0), (2001, 0)]))
+            req = {"files": [later["id"], first["id"]],
+                   "variables": [{"name": "AvgSF"}, {"name": "Power", "method": "min"},
+                                 {"name": "Current", "method": "max"}, {"name": "Energy", "method": "final"}]}
+            result = session.heat_aggregates(req)
+            self.assertEqual(result["heats"], [41, 42])
+            by_name = {row["name"]: row for row in result["series"]}
+            self.assertEqual(by_name["AvgSF"]["values"], [4, None])
+            self.assertEqual(by_name["AvgSF"]["counts"], [3, 0])
+            self.assertEqual(by_name["Power"]["values"], [10, 40])
+            self.assertEqual(by_name["Current"]["values"], [15, 4])
+            self.assertEqual(by_name["Energy"]["values"], [3, 8])
+            self.assertTrue(any("without a valid heat number" in text for text in result["missing"]))
+            with self.assertRaises(ValueError):
+                session.heat_aggregates({**req, "variables": [{"name": "AvgSF", "method": "sum"}]})
+
     def test_recording_checks_find_phase_events_and_local_metrics(self):
         names = ("Current1", "Current2", "Current3", "ChargeNumber", "ChrgMWH", "OperKwhPerTon")
         rows = [(2, 30, 31, 1, 3, 100), (1, 25, 30, 1, 6, 105),

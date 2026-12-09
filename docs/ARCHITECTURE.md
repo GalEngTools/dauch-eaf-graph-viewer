@@ -154,6 +154,7 @@ All routes are relative to the random session URL. They are implementation detai
 | POST | `correlation` | JSON sample selection for one recording and 2 to 12 selected Y signals. Returns labels, the Pearson coefficient and pair count for each cell, and missing-tag notices. |
 | POST | `heat-summary` | JSON sample selection for one recording. Returns original recording metadata, filter and eligibility counts, selected-signal statistics, and missing-input notices. |
 | POST | `historical-report` | JSON sample selection for one Y signal, plus daily or monthly grouping and optional inclusive UTC date bounds. Returns period statistics and recording/sample counts. |
+| POST | `heat-aggregates` | Recording IDs and recorded variables with a method per variable. Returns sorted heat numbers, values, finite sample counts, and missing-input notices. |
 | POST | `samples.csv` | Form field `selection` containing JSON settings and recording IDs. Returns a streamed CSV attachment. |
 | POST | `save`, `save?replace=false` | Validated named view JSON. The guarded form returns 409 with the existing name and leaves the file untouched when a view with that name exists. |
 | POST | `delete-view` | Saved view name. Removes that entry from the current settings file under the shared settings lock. |
