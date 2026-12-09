@@ -23,6 +23,8 @@ In **Recordings**, open **Add files by date** and select a **Folder source**.
 
 Both dates are inclusive and use your computer's local calendar. Leave either date blank for an open-ended range. The filter uses each file's modification date, which can differ from the heat timestamp inside the recording. It includes RPH files directly in the folder. The saved-folder scan skips linked files and subfolders and uses your existing Windows access. Saving a path or starting the viewer leaves the share untouched until you select **Load matching files**.
 
+If another viewer window changes the saved folder, refresh the page to see the new path before saving or forgetting it.
+
 ## Five standard views
 
 | View | Left axis | Right axis | Purpose |

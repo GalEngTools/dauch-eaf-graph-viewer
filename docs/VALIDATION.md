@@ -234,6 +234,12 @@
 - For the saved-folder follow-up, thirty-nine Python tests and the Node cursor suite passed. Two private-recording tests skipped. Tests covered per-user persistence, preserved damaged settings, stale paths across windows, and same-origin JSON requests. The UNC syntax check saved a placeholder path without contacting a share.
 - Edge against source and the freshly extracted Windows package verified that saving and restarting leave recordings unloaded until requested. The checks used generated local files and covered inclusive dates, detecting new files, deduplication, partial results, an unavailable folder, forgetting the path, and the one-time folder picker. Access to the site's network share and date parity with AMI Reporter remain unverified.
 
+## v1.6 saved-folder changes across windows — 2026-12-09
+
+- Edge against the previous source reproduced the problem with two tabs and temporary local folders. After the second tab saved a different folder, **Forget folder** in the first tab erased it.
+- The source HTTP regression verifies that stale Save and Forget requests preserve the settings file byte for byte after a change from a separate session. A save or forget using the current path succeeds.
+- Edge against source and the freshly extracted Windows engine checked the conflict message by the folder controls, retention of an unsaved path, and successful Save and Forget after refreshing the page. The packaged settings recovery, Node cursor, and archive/engine checks passed. Of 67 Python tests, 65 passed and the two optional private-recording tests skipped.
+
 ## GalEngTools release candidate — 2026-12-08
 
 - On Windows, 29 Python tests and the Node cursor suite passed. Two private-recording checks skipped because the fixtures were unavailable.

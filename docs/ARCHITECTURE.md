@@ -18,6 +18,8 @@ The browser's folder picker supplies file metadata for a local-day modification-
 
 The saved-folder workflow persists a single path in per-user `recording-folder.json` through the same lock and atomic replacement used for other settings. On explicit load, the engine checks the configured top-level files using local modification dates and sends matches through the standard RPH loader with the existing limits and content deduplication. The folder routes require an exact same-origin JSON POST. The saved path stays out of individual view settings and exports.
 
+For Save and Forget, the browser sends the path it last read alongside the requested new path. The engine compares it to the current setting under the write lock and preserves the setting if the paths differ.
+
 The browser refreshes session state after recording and saved-view changes. If requests overlap, only the latest request updates the controls, and earlier callers wait for that update before continuing.
 
 The engine binds only to `127.0.0.1` on a dynamically assigned port. Every session uses a random URL path; requests require the expected Host and, if provided, Origin. Plotly and page assets are bundled locally. This is a single-computer application, not a network-hosted multi-user service. The URL is a local access secret, not a user authentication system.

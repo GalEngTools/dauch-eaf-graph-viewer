@@ -35,6 +35,7 @@ Y_AXIS_IDS = {"left": "y", "right": "y2", "left2": "y3", "right2": "y4"}
 MAX_SETTINGS = 2 * 1024 * 1024
 MAX_ANNOTATIONS = 300
 SAMPLE_PREVIEW_LIMIT = 100
+RECORDING_FOLDER_CHANGED = "The saved folder changed in another window. Refresh the page and try again."
 SAMPLE_FIELDS = ("recording", "recording_id", "sample", "utc", "elapsed_minutes",
                  "x_signal", "x_value", "signal", "kind", "value")
 SAMPLE_COMPARISONS = {
@@ -653,10 +654,12 @@ class Session:
         except (ValueError, OSError, RecursionError) as exc:
             raise ValueError("Recording folder settings could not be read. Original settings retained; fix or move recording-folder.json.") from exc
 
-    def save_recording_folder(self, path):
+    def save_recording_folder(self, path, *, expected_path=None):
         path = validate_recording_folder(path)
         with views_lock(self.path):
-            self.recording_folder()
+            current = self.recording_folder()
+            if expected_path is not None and current != expected_path:
+                raise ValueError(RECORDING_FOLDER_CHANGED)
             replace_settings(self.path / "recording-folder.json", path)
         return path
 
@@ -668,7 +671,7 @@ class Session:
         if not path:
             raise ValueError("Save a recording folder first.")
         if path != expected_path:
-            raise ValueError("The saved folder changed in another window. Refresh the page and try again.")
+            raise ValueError(RECORDING_FOLDER_CHANGED)
         try:
             candidates = sorted(Path(path).iterdir(), key=lambda item: (item.name.casefold(), item.name))
         except (OSError, UnicodeError) as exc:
@@ -1372,7 +1375,8 @@ def make_server(session, port=0):
                 elif route == "delete-view":
                     self.send(session.delete_view(data["name"]))
                 elif route == "save-recording-folder":
-                    self.send({"path": session.save_recording_folder(data["path"])})
+                    saved = session.save_recording_folder(data["path"], expected_path=data.get("expected_path"))
+                    self.send({"path": saved})
                 elif route == "load-recording-folder":
                     self.send(session.load_recording_folder(data["from"], data["through"], data["path"]))
                 elif route == "annotations":

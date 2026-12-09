@@ -115,6 +115,8 @@ Cursor readouts, pins and saved measurements now display very small nonzero valu
 
 EAF-12 loads top-level RPH files by [local modification date](USER_GUIDE.md#add-recordings-by-modification-date) from a remembered folder or the browser picker. The saved-folder workflow was tested with generated files in local Windows folders. The plant share and the original AMI Reporter date basis still need confirmation.
 
+Save and Forget now preserve a folder setting that changed in another viewer window and ask the older page to refresh. See [validation](VALIDATION.md#v16-saved-folder-changes-across-windows--2026-12-09).
+
 Documentation/package update, November 13, 2026: v1.0.1 includes the expanded repository README and adds a local program README, full program walkthrough and VS Code guide opener to the Windows ZIP. This incorporates the historian's documentation baseline without removing its navigation. All original v1.0.0 archive files were byte-compared and are unchanged. Fresh extraction/startup, guide links and opener checks passed; see [validation](VALIDATION.md#v101-local-program-guides--2026-11-13). The prior full runtime test evidence remains v1.0.0 evidence. The Teams announcement is a draft for Erik to send. Erik stated he will make GitHub public for the recipient; the implementation owner does not change repository visibility as part of packaging.
 
 Read current source and changed guides, identify the affected contract, and preserve evidence dates. Update current instructions and dated evidence in the same batch. No server, controller or plant change is authorized by this repository's documentation ownership.

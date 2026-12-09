@@ -1276,6 +1276,43 @@ class ViewerTests(unittest.TestCase):
                 reopened.save_recording_folder(str(folder))
             self.assertEqual((settings / "recording-folder.json").read_text(encoding="utf-8"), "broken")
 
+    def test_configured_folder_save_and_forget_reject_stale_path(self):
+        with tempfile.TemporaryDirectory() as temp:
+            settings = Path(temp) / "settings"
+            session = Session(settings)
+            server, url = make_server(session)
+            thread = threading.Thread(target=server.serve_forever, daemon=True)
+            thread.start()
+            headers = {"Origin": url.rsplit("/", 2)[0], "Content-Type": "application/json"}
+
+            def save(path, expected):
+                data = json.dumps({"path": path, "expected_path": expected}).encode()
+                with urlopen(Request(url + "save-recording-folder", data=data, headers=headers)) as response:
+                    return json.load(response)["path"]
+
+            first, second, replacement = (str(Path(temp) / name) for name in ("first", "second", "replacement"))
+            try:
+                self.assertEqual(save(first, ""), first)
+                Session(settings).save_recording_folder(second)
+                settings_file = settings / "recording-folder.json"
+                before = settings_file.read_bytes()
+                for desired in ("", replacement):
+                    with self.subTest(desired=desired):
+                        with self.assertRaises(HTTPError) as conflict:
+                            save(desired, first)
+                        with conflict.exception as response:
+                            self.assertEqual(response.code, 400)
+                            self.assertIn("The saved folder changed in another window", json.load(response)["error"])
+                        self.assertEqual(settings_file.read_bytes(), before)
+
+                self.assertEqual(save(replacement, second), replacement)
+                self.assertEqual(save("", replacement), "")
+                self.assertEqual(Session(settings).recording_folder(), "")
+            finally:
+                server.shutdown()
+                server.server_close()
+                thread.join()
+
     def test_configured_folder_routes_require_same_origin_json(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
