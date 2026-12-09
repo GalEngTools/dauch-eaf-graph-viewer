@@ -28,6 +28,8 @@ Heat recording checks use the entered precision for both current thresholds. See
 
 The v1.6 bug hunt checked report PDF rendering, view JSON transfer and packaged recording recovery. The [backlog](BACKLOG.md) records the removal of the EAF-06 sample table and CSV controls and the EAF-20 heatmap panel. See [validation](VALIDATION.md#v16-exports-and-recovery--2026-12-09).
 
+The offline README in the Windows ZIP now follows the same sample-table and CSV controls removal.
+
 The **Heat aggregates** workspace compares checked recordings at the heat level. It retains a per-variable aggregation method during the session and uses HeatNo as the X axis.
 
 When both heat tags are present, valid `HeatNo` values take priority and invalid rows can use a valid `HeatNumber0LSW` value.

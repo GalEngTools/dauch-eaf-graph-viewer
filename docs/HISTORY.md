@@ -260,6 +260,8 @@ Switching to a custom X signal now keeps **Delete view** in sync with the saved-
 
 ## v1.6 exports and recovery — 2026-12-09
 
+The Windows package README dropped its reference to the removed Sample data panel, its CSV download control, and the retired walkthrough section.
+
 The bug hunt verified report PDF rendering, saved-view JSON transfer and packaged recording recovery. The backlog now records EAF-06 and EAF-20 as engine only after PR #48 removed their viewer controls. See [validation](VALIDATION.md#v16-exports-and-recovery--2026-12-09).
 
 ## Heat interval navigation — 2026-12-09

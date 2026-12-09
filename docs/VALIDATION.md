@@ -59,6 +59,8 @@
 
 ## v1.6 exports and recovery — 2026-12-09
 
+- The previous Windows ZIP linked from its local README to a missing Sample data section and listed the removed CSV control. In a fresh rebuilt extraction, every package-local link in `README.md` and `PROGRAM-GUIDE.md` resolved. The generated-recording browser check confirmed the removed controls were absent.
+
 - Against the extracted Windows engine with the same source tree as merged PR #50, Edge loaded the heat summary and historical trend reports. Browser-generated PDFs included the expected recording or UTC period and filter scope. This check used the browser PDF renderer on the report preview content.
 - Exporting and reimporting a saved-view JSON in Edge restored the selected signal, active filter and matching plot sample. The packaged recovery verifier rejected an invalid recording and restored views, annotations and the configured folder from a backup.
 - The current viewer has no Sample data, sample CSV download or Heatmap comparison controls. PR #48 removed both panels. See [backlog](BACKLOG.md) for the current status of EAF-06 and EAF-20.
