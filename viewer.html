@@ -1366,7 +1366,7 @@ async function refreshHeatAggregates(){
    name:plotlyText(trace.name)+' · '+aggregateMethods[trace.method],connectgaps:false,
    hovertemplate:'Heat %{x}<br>Value: %{y:.7g}<br>Samples: %{customdata}<extra>%{fullData.name}</extra>'
   }));
-  if(!traces.length){status.textContent='No finite values for the selected variables and heats.';return;}
+  if(!traces.length){status.textContent='No aggregate values for the selected variables and heats.';return;}
   const render=renderQueue.catch(()=>{}).then(async()=>{
    if(revision!==aggregateRevision)return;
    chart.hidden=false;

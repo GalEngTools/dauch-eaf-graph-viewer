@@ -1039,6 +1039,31 @@ class ViewerTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 session.heat_aggregates({**req, "variables": [{"name": "AvgSF", "method": "sum"}]})
 
+    def test_heat_aggregate_final_reports_conflicting_latest_samples(self):
+        with tempfile.TemporaryDirectory() as folder:
+            session = Session(folder)
+            names = ("Power",)
+            first = session.add("first42.rph", sample_fixture(names, [(10,), (20,)], [(1000, 0), (1001, 0)]))
+            same = session.add("same42.rph", sample_fixture(names, [(20,)], [(1001, 0)]))
+            conflict = session.add("conflict42.rph", sample_fixture(names, [(30,)], [(1001, 0)]))
+            later = session.add("later42.rph", sample_fixture(names, [(40,)], [(1002, 0)]))
+            def aggregate(*files):
+                return session.heat_aggregates({"files": [file["id"] for file in files],
+                                                "variables": [{"name": "Power", "method": "final"}]})
+            agreed = aggregate(first, same)
+            self.assertEqual(agreed["series"][0]["values"], [20])
+            self.assertEqual(agreed["missing"], [])
+            for files in ((first, same, conflict), (conflict, same, first)):
+                ambiguous = aggregate(*files)
+                self.assertEqual(ambiguous["series"][0]["values"], [None])
+                self.assertEqual(ambiguous["series"][0]["counts"], [4])
+                self.assertEqual(ambiguous["missing"], [
+                    "Heat 42 · Power: conflicting values at 1970-01-01T00:16:41.000+00:00.",
+                ])
+                resolved = aggregate(later, *files)
+                self.assertEqual(resolved["series"][0]["values"], [40])
+                self.assertEqual(resolved["missing"], [])
+
     def test_heat_aggregates_use_alternate_tag_for_invalid_primary_rows(self):
         with tempfile.TemporaryDirectory() as folder:
             session = Session(folder)

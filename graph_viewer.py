@@ -919,6 +919,8 @@ class Session:
                             value = max(old, value)
                         elif last_time < old_time:
                             last_time, value = old_time, old
+                        elif last_time == old_time and value != old:
+                            value = None
                         count += old_count
                     summaries[name] = value, count, last_time
 
@@ -931,6 +933,10 @@ class Session:
         series = []
         for name, method in aggregations.items():
             points = [heats[number].get(name, (None, 0, None)) for number in numbers]
+            if method == "final":
+                for number, (value, _, timestamp) in zip(numbers, points, strict=True):
+                    if value is None and timestamp is not None:
+                        missing.append(f"Heat {number} · {name}: conflicting values at {format_utc(timestamp)}.")
             series.append({"name": name, "method": method, "values": [point[0] for point in points],
                            "counts": [point[1] for point in points]})
         return {"heats": numbers, "series": series, "missing": missing}
