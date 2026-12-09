@@ -40,6 +40,8 @@ The build produces `release\graph-final\Dauch EAF Graph Viewer\`, containing the
 
 The Windows packager uses extended-length paths for local staging and extraction. Third-party notices keep their directory structure in the ZIP even when an extracted path in a nested checkout exceeds 260 characters.
 
+Packaging replaces `outputs\graph-extracted-release\` with the current Windows ZIP contents. Keep test evidence and reusable files outside that generated directory.
+
 Rebuilding replaces the generated `engine` folder in the staged app. Runtime files left behind by an older build no longer carry into the Windows ZIP.
 
 The published v1.0.0 Windows ZIP contains the exact application bytes tested in the browser and fresh-extraction checks. Its source ZIP also includes this documentation. The repository adds portable fixture discovery and documentation after the runtime build; no runtime code changed afterward.

@@ -40,7 +40,12 @@ with zipfile.ZipFile(bundle, 'w', zipfile.ZIP_DEFLATED) as z:
             z.write(path, path.relative_to(app.parent))
 with zipfile.ZipFile(bundle) as z:
     assert z.testzip() is None
-    z.extractall(root / 'outputs' / 'graph-extracted-release')
+    extraction = root / 'outputs' / 'graph-extracted-release'
+    if extraction.resolve() != root.resolve() / 'outputs' / extraction.name:
+        raise SystemExit('The manual test extraction must resolve inside the checkout.')
+    if extraction.is_dir():
+        shutil.rmtree(extraction)
+    z.extractall(extraction)
 sources = ['rph_reader.py', 'graph_viewer.py', 'calculated_signals.py', 'standard_views.py', 'viewer.html', 'cursor_tools.js', 'test_cursor_tools.cjs',
            'EAFGraphViewer.cs', 'Update-GraphViewer.ps1', 'test_viewer.py', 'test_graph_drop.cs',
            'verify_graph_package.py', 'build_graph_viewer.ps1', 'build_windows_release.ps1', 'verify_windows_release.py',

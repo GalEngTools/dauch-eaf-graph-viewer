@@ -494,3 +494,8 @@ This run exercised the packaged engine on the development host. The [acceptance 
 
 - An exclusive lock on `VERSION.txt` caused the previous packaged launcher to fail during startup. With the lock in place at startup, the rebuilt launcher opened without the update control, became ready, and accepted a generated RPH drop.
 - A fresh extraction also passed the mixed startup batch and engine-exit checks. Edge plotted a generated recording and reopened a saved view after restarting the packaged engine.
+
+## Windows manual test extraction — 2026-12-09
+
+- The previous packager left a generated stale file in its manual test folder even though that file was absent from the current Windows ZIP. Repackaging replaced the folder and produced the same file paths and bytes as the archive.
+- The generated engine smoke test passed against both the new ZIP and the refreshed manual extraction.
