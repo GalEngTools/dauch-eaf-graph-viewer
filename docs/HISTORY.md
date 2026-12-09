@@ -180,6 +180,10 @@ The sample filter moved to a collapsible sidebar panel with independent conditio
 
 The main graph places its variable legend to the right when there is room and moves it below the plot when labels need more width.
 
+## v1.6 exports and recovery — 2026-12-09
+
+The bug hunt verified report PDF rendering, saved-view JSON transfer and packaged recording recovery. The backlog now records EAF-06 and EAF-20 as engine only after PR #48 removed their viewer controls. See [validation](VALIDATION.md#v16-exports-and-recovery--2026-12-09).
+
 ## Heat interval navigation — 2026-12-09
 
 Following a reported heat interval now pauses active filters and fills an empty chart with the three phase currents. See [validation](VALIDATION.md#heat-interval-navigation--2026-12-09).

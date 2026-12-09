@@ -10,6 +10,8 @@ The left sidebar groups toggleable sample conditions under **Sample filters**. S
 
 Selecting a heat-check interval pauses active sample filters and plots the three phase currents if no Y signals are selected. Saved views retain their stored settings. See [validation](VALIDATION.md#heat-interval-navigation--2026-12-09).
 
+The v1.6 bug hunt checked report PDF rendering, view JSON transfer and packaged recording recovery. The [backlog](BACKLOG.md) records the removal of the EAF-06 sample table and CSV controls and the EAF-20 heatmap panel. See [validation](VALIDATION.md#v16-exports-and-recovery--2026-12-09).
+
 ## Current publication and licensing
 
 As of November 13, 2026, GitHub reports this repository public, matching the owner's publication instruction. The owner subsequently authorized MIT for original project code. See [LICENSING](../LICENSING.md); the older private-publication checks below are historical, not the current visibility. v1.1.0 includes project/Python/distribution notices and the tested X–Y runtime; earlier release assets remain unchanged.
