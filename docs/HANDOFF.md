@@ -4,7 +4,7 @@ Reviewed November 13, 2026 (America/Chicago). This is the concise continuation s
 
 The main chart now keeps at least 360 CSS pixels of plotting space. The main column scrolls to make room for reports and controls. See the [layout check](VALIDATION.md#main-chart-height--2026-12-09).
 
-The main graph shows variable names on its Y axes and in the legend. Previous and Next use numeric filename order. The sidebar starts with **Loaded recordings** collapsed. The viewer omits the Sample data panel. See [validation](VALIDATION.md#main-graph-labels-and-recording-navigation--2026-12-09).
+The main graph shows variable names on its Y axes and in the legend. Previous and Next use numeric filename order. The sidebar starts with **Loaded recordings** collapsed. The viewer omits the Sample data and Heatmap comparison panels. See [validation](VALIDATION.md#main-graph-labels-and-recording-navigation--2026-12-09).
 
 ## Current publication and licensing
 
@@ -115,7 +115,7 @@ EAF-04 adds saved bounds and tick spacing for X and both Y scales. Review the [o
 
 ## Recording comparison heatmaps in source — 2026-12-08
 
-EAF-20 adds a [comparison heatmap](USER_GUIDE.md#compare-recordings-with-a-heatmap) that groups one recorded or calculated Y signal into shared time bins. The color represents the mean, and the hover shows the sample count. Existing chart, cursor and export data continue to use the original samples.
+EAF-20 adds a comparison heatmap that groups one recorded or calculated Y signal into shared time bins. The color represents the mean, and the hover shows the sample count. Existing chart, cursor and export data continue to use the original samples.
 
 ## Release and RPH follow-up — 2026-12-08
 

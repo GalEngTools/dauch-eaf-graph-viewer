@@ -104,6 +104,7 @@ The plot route computes an optional least-squares polynomial for each recording 
 
 ## Recording comparison heatmaps
 
+The heatmap remains available through the local service route.
 The heatmap takes one recorded or calculated Y signal and uses the plot's recording and filter selection. The engine reuses elapsed-time alignment and rounds relative times to the recorded millisecond precision for bin assignment. It uses shared equal-width time bins across all eligible pairs. A sample at an interior boundary goes in the next bin, and the last bin includes the final edge. A selection at one timestamp uses one bin centered on that sample. The engine returns per-recording finite-sample means and counts, with null means for empty cells.
 
 ## Manual axis settings
