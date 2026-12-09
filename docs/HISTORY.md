@@ -68,6 +68,10 @@ The bug hunt covered same-row pairing, nonmonotonic/duplicate X, missing/nonfini
 
 The viewer gained an optional per-sample threshold rule on a recorded tag. Time and X–Y plots preserve sample order and show gaps at excluded rows. Named and exported views carry the applied rule. See the [operator guide](USER_GUIDE.md#filter-recorded-samples).
 
+## v1.6 elapsed-time precision — 2026-12-09
+
+Elapsed-time calculations now subtract integer milliseconds before converting to minutes. This keeps inclusive filter boundaries consistent with the plotted sample, hover metadata, and report durations. See [validation](VALIDATION.md#v16-elapsed-time-precision--2026-12-09).
+
 ## Calculated variables in source — 2026-12-08
 
 Added arithmetic formulas on recorded tags. The engine computes each trace by sample and recording, preserves missing values and gaps, and stores the formula in the saved view.

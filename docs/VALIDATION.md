@@ -333,6 +333,13 @@ The source archive and release manifest bind this dated source/documentation sna
 - The fresh Windows ZIP extraction served byte-identical frontend files. Its engine passed HTTP checks for all four comparisons, overlay counts, X–Y pairing and saved-rule persistence.
 - This is validation of a local development package. The newer RPH report, private-recording browser checks and clean-machine acceptance are still open.
 
+## v1.6 elapsed-time precision — 2026-12-09
+
+- Against the previous source, an Edge check with a generated recording showed zero filter matches for an inclusive range of exactly 1.001 minutes. The expected sample occurred at 60.060 seconds from the start. Another generated recording exposed fractional milliseconds on the UTC plot even though every recorded timestamp used whole milliseconds.
+- Source tests cover all four elapsed comparisons and the inclusive range, exact elapsed and UTC plot coordinates, event-aligned coordinates, hover metadata, preview, CSV and heat summary duration.
+- Edge against source and the freshly extracted Windows engine verified that the elapsed filter, chart, heat summary and X–Y hover refer to the same sample. The UTC chart displayed each of three consecutive recorded milliseconds. The package verifier passed for both generated recordings.
+- The Windows build passed the Node cursor and archive/engine checks. Of 60 Python tests, 58 passed and the two optional private-recording tests skipped.
+
 ## EAF-20 recording comparison heatmaps — 2026-12-08
 
 - On December 9, the previous Windows engine returned zero for a bin containing `1e16`, `1` and `-1e16`. The corrected engine returned one third, kept the blank bin empty, and preserved all counts. The source regression and extracted Windows engine API check both passed.

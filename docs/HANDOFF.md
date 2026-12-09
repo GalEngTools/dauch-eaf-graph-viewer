@@ -111,6 +111,8 @@ Read current source and changed guides, identify the affected contract, and pres
 
 EAF-01 started with a single recorded-signal threshold and gained a range and a second AND condition in v1.3.0. See the [operator steps](USER_GUIDE.md#filter-recorded-samples) and [saved-view fields](SAVED-VIEWS.md).
 
+Elapsed filters and plots use the original millisecond timestamps so that samples at exact inclusive boundaries match. See [validation](VALIDATION.md#v16-elapsed-time-precision--2026-12-09).
+
 ## Calculated variables in source — 2026-12-08
 
 EAF-02 adds named arithmetic formulas as Y traces. Saved views retain their formula and styling. The [operator guide](USER_GUIDE.md#plot-a-calculated-signal) covers supported syntax and missing-data behavior.

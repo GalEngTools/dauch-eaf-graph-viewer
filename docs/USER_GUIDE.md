@@ -88,6 +88,8 @@ Save or export the view to keep its formulas. Formula inputs, X and the filter s
 
 Expand **Sample filters** in the left sidebar. Choose a recorded signal, a comparison and a threshold, then click **Add condition**. For example, select **Current1**, **>**, and **5** to show only samples above 5 in the signal’s recorded units. The filter signal can differ from the plotted variables. **Between** includes both bounds, and **Minutes from file start** can be used as the filter signal.
 
+Elapsed filters use the recording’s millisecond timestamps. For example, **Between** 1.001 and 1.001 minutes matches a sample taken exactly 60.060 seconds after the first sample.
+
 Add up to 32 conditions. A sample must satisfy every checked condition. Uncheck a condition to pause it or use its × button to remove it. With every box unchecked, the graph shows the unfiltered samples. The collapsed header shows the active count. Saving or exporting the view keeps each condition and its checkbox state.
 
 The chart caption shows matching sample counts. Missing filter values are excluded, and a recording without a signal used by an active condition is identified and skipped. The graph keeps original sample positions and breaks lines across excluded rows and recording gaps. Changing the active filters resets zoom and pins.
