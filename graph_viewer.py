@@ -376,9 +376,14 @@ def sample_mean(samples):
     try:
         return fsum(samples) / len(samples)
     except OverflowError:
-        scale = float(np.max(np.abs(samples)))
-        normalized_mean = fsum(samples / scale) / len(samples)
-        return float(np.clip(normalized_mean, -1.0, 1.0)) * scale
+        # Every finite binary64 value is an integer multiple of 2**-1074.
+        # Sum in those units so large cancellations cannot erase a small residual.
+        unit_exponent = 1074
+        total = 0
+        for sample in samples:
+            numerator, denominator = float(sample).as_integer_ratio()
+            total += numerator << (unit_exponent - (denominator.bit_length() - 1))
+        return total / (len(samples) << unit_exponent)
 
 
 def summarize_samples(samples):

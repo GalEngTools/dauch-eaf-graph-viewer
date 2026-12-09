@@ -10,6 +10,8 @@ The left sidebar groups toggleable sample conditions under **Sample filters**. S
 
 Signal statistics and Heat summary now retain small changes on large calculated baselines when computing population standard deviation. See [validation](VALIDATION.md#v16-standard-deviation-precision--2026-12-09).
 
+The report and heatmap mean preserves a finite residual even when the intermediate floating-point sum overflows. See [validation](VALIDATION.md#v16-mean-after-overflow--2026-12-09).
+
 X–Y curve fits also retain small variations on large calculated baselines when computing the curve and R². See [validation](VALIDATION.md#v16-curve-fit-precision--2026-12-09).
 
 Gap classification uses original integer milliseconds across plots, heat alignment, reports, and phase checks. See [validation](VALIDATION.md#v16-recording-gap-boundary--2026-12-09).

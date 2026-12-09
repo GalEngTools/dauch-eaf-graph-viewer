@@ -912,6 +912,24 @@ class ViewerTests(unittest.TestCase):
             self.assertEqual((constant["mean"], constant["stddev"]), (1e308, 0))
             self.assertAlmostEqual(mixed["mean"], 1 / 3)
 
+    def test_statistics_keep_tiny_residual_after_overflow_and_cancellation(self):
+        with tempfile.TemporaryDirectory() as folder:
+            session = Session(folder)
+            recording = session.add("extreme-cancellation.rph", sample_fixture(
+                ("Big", "Small"), [(1, 0), (1, 0), (0, 1), (-1, 0), (-1, 0)],
+                [(1000 + index, 0) for index in range(5)],
+            ))
+            view = {"files": [recording["id"]], "signals": [], "include_statistics": True,
+                    "calculated_signals": [
+                        {"name": "Residual", "formula": "Big * 1e308 + Small * 1e-100"},
+                    ]}
+            for result in (session.data(view), session.heat_summary(view)):
+                (stats,) = result["statistics"]
+                self.assertEqual(stats["count"], 5)
+                self.assertEqual(stats["mean"], 1e-100 / 5)
+            heatmap = session.heatmap({**view, "bins": 1})
+            self.assertEqual(heatmap["rows"][0]["means"], [1e-100 / 5])
+
     def test_statistics_preserve_small_changes_on_large_calculated_values(self):
         with tempfile.TemporaryDirectory() as folder:
             session = Session(folder)
