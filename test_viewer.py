@@ -144,6 +144,25 @@ class ViewerTests(unittest.TestCase):
             request['files']=[b['id']];self.assertEqual(len(s.data(request)['traces']),1)
             self.assertEqual(s.add('duplicate.rph',fixture())['id'],a['id']);self.assertEqual(len(s.files),2)
 
+    def test_recording_gap_boundary_uses_exact_milliseconds(self):
+        with tempfile.TemporaryDirectory() as folder:
+            session = Session(folder)
+            epoch = 2 ** 31
+            recording = session.add("gap-boundary.rph", sample_fixture(
+                ("Current1", "Current2", "Current3"),
+                [(0, 30, 30), (2, 30, 30), (2, 30, 30)],
+                [(epoch - 2, 4), (epoch + 3, 4), (epoch + 8, 5)],
+            ))
+            view = {"files": [recording["id"]], "signals": [{"name": "Current1"}]}
+            self.assertEqual(session.heat_summary(view)["recording"]["gaps"], 1)
+            self.assertEqual(session.data(view)["traces"][0]["y"], [0, 2, None, 2])
+            aligned = session.data({**view, "alignment": {
+                "signal": "Current1", "threshold": 2, "direction": "rising",
+            }})
+            self.assertEqual(aligned["traces"][0]["x"][1], 0)
+            checks = session.recording_checks({"id": recording["id"]})
+            self.assertEqual([event["samples"] for event in checks["events"]], [2, 1])
+
     def test_sample_filter_preserves_xy_pairing_and_excludes_missing_recordings(self):
         raw = bytearray(fixture(("Current1", "Current2")))
         row_start = 23 + sum(1 + len(name) for name in ("Current1", "Current2")) + 4
