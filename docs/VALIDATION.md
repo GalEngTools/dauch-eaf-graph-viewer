@@ -241,6 +241,12 @@
 - Edge against updated source and the freshly extracted Windows package kept the crosshair visible. Two pins aligned with the clicked pixels and their saved measurement included a positive difference of about 0.4 ms. This passed with generated timestamps near 1970 and in 2026.
 - The Node regression covered fractional UTC range bounds, explicit offsets and a range crossing the Unix epoch. The Windows archive and engine checks passed. Of 71 Python tests, 69 passed and the two optional private-recording tests skipped.
 
+## Quick pin placement — 2026-12-09
+
+- In Edge with a generated recording, two clicks half a chart width apart and roughly 180 ms apart added both pins but reset the zoom to the full range.
+- Edge against updated source and the freshly extracted Windows package kept the chosen range while placing both pins. A same-location double-click still reset zoom and preserved the existing pins.
+- The Node cursor suite and Windows archive and engine checks passed. Of 73 Python tests, 71 passed and the two optional private-recording tests skipped.
+
 ## Chart toolbar pin handling — 2026-12-09
 
 - Edge reproduced the bug with a generated recording. Pressing the lower part of the **Pan** button switched modes and incorrectly added a temporary pin.

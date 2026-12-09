@@ -160,6 +160,10 @@ Cursor coordinates and saved measurement differences with magnitudes below one m
 
 UTC chart cursor coordinates now use the fractional milliseconds of the zoomed axis range. See [validation](VALIDATION.md#utc-cursor-at-sub-millisecond-zoom--2026-12-09).
 
+## Quick pin placement — 2026-12-09
+
+Fast clicks at separate plot positions now place both pins without changing the chart range. See [validation](VALIDATION.md#quick-pin-placement--2026-12-09).
+
 ## Chart toolbar pin handling — 2026-12-09
 
 Toolbar actions now leave the temporary pin list intact even where a button overlaps the plotting area. See [validation](VALIDATION.md#chart-toolbar-pin-handling--2026-12-09).

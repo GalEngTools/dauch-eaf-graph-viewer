@@ -230,6 +230,10 @@
    if(bound)return;bound=true;
    gd.addEventListener('mousedown',e=>{
     if(e.target.closest('.modebar'))return;
+    if(e.button===0&&e.detail===1&&e.target.closest('.nsewdrag')){
+     // Plotly counts presses by time alone. A new browser click starts a new sequence.
+     gd._mouseDownTime=0;
+    }
     clicks.down(e,capture({x:e.clientX,y:e.clientY}),store.context);
    },true);
    // Plotly places a temporary drag cover outside the chart. Window capture
