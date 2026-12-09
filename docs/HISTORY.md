@@ -159,3 +159,7 @@ The chart could collapse as analysis and report cards accumulated below it. The 
 ## Windows updater checksum compatibility — 2026-12-09
 
 The updater uses the Windows .NET SHA-256 implementation to verify the release ZIP. This keeps checksum verification available when the launcher’s PowerShell process cannot resolve Get-FileHash.
+
+## Windows rollback verified — 2026-12-09
+
+The Windows acceptance run verified the v1.5.0 to v1.5.1 restart, rollback to v1.5.0, and recovery when the staged replacement was unavailable. Both versions reopened the existing saved views.

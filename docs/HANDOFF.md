@@ -134,3 +134,7 @@ The v1.6 acceptance check reproduced a batch failure in the published v1.4.9 Win
 ## Windows updater checksum verification — 2026-12-09
 
 The v1.5.0 updater reached the v1.5.1 ZIP but failed when its Windows PowerShell process could not resolve Get-FileHash. The replacement helper verifies the same release checksum with Windows .NET. If an older published helper shows this error, use the Windows ZIP from GitHub Releases to bootstrap a fixed updater.
+
+## Windows rollback acceptance — 2026-12-09
+
+The corrected update helper installed v1.5.1 over v1.5.0 and restarted automatically. A separate Windows rollback test started v1.5.0, reopened views saved by both versions, and preserved settings. The merged apply worker also restored v1.5.0 when the staged replacement was unavailable. See [validation](VALIDATION.md#eaf-26-and-eaf-27-windows-rollback--2026-12-09). Clean Windows desktop and operator acceptance remain open.
