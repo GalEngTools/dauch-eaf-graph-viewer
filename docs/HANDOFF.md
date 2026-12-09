@@ -74,6 +74,8 @@ EAF-22 adds a [heat summary](USER_GUIDE.md#review-a-heat-summary) for one record
 
 EAF-23 adds [daily and monthly historical reports](USER_GUIDE.md#compare-daily-or-monthly-history) with recording counts, eligible sample counts and sample-weighted trends for one selected signal.
 
+The historical report applies the UTC date range before counting samples toward its processing limit.
+
 EAF-24 adds [PDF export](USER_GUIDE.md#save-a-report-as-pdf) for the heat summary and historical trend table through the browser's print destination.
 
 EAF-25 makes the recognized RPH header visible in the recording tooltip and adds [a packaged compatibility check](DEVELOPMENT.md#test-the-actual-package) for supplied legacy or VisualKB recordings. Additional layouts still need representative examples.

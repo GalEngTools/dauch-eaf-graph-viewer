@@ -34,6 +34,7 @@ MAX_SESSION = 512 * 1024 * 1024
 Y_AXIS_IDS = {"left": "y", "right": "y2", "left2": "y3", "right2": "y4"}
 MAX_SETTINGS = 2 * 1024 * 1024
 MAX_ANNOTATIONS = 300
+MAX_SAMPLE_POINTS = 5_000_000
 SAMPLE_PREVIEW_LIMIT = 100
 RECORDING_FOLDER_CHANGED = "The saved folder changed in another window. Refresh the page and try again."
 SAMPLE_FIELDS = ("recording", "recording_id", "sample", "utc", "elapsed_minutes",
@@ -514,6 +515,12 @@ def valid_heat_numbers(values):
             & (values == np.trunc(values)))
 
 
+def enforce_sample_budget(files, signal_count):
+    points = sum(len(file["recording"].milliseconds) for _, file in files) * signal_count
+    if points > MAX_SAMPLE_POINTS:
+        raise ValueError("This comparison exceeds 5 million plotted samples. Select fewer signals or recordings; raw data has not been reduced.")
+
+
 def plot_values(values, valid):
     """Convert a numeric trace to JSON values, preserving blank positions."""
     result = values.tolist()
@@ -809,7 +816,7 @@ class Session:
                 replace_settings(self.path / "annotations.json", kept)
         return {"ok": True}
 
-    def sample_query(self, request):
+    def sample_query(self, request, *, enforce_budget=True):
         if not isinstance(request, dict):
             raise ValueError("Plot settings must be an object.")
         view = validate_view({**request, "name": "Current"})
@@ -823,9 +830,8 @@ class Session:
             if any(key not in self.files for key in ids):
                 raise ValueError("A recording was removed. Refresh the file list.")
             files = [(key, self.files[key]) for key in dict.fromkeys(ids)]
-        points = sum(len(file["recording"].milliseconds) for _, file in files) * len(signals)
-        if points > 5_000_000:
-            raise ValueError("This comparison exceeds 5 million plotted samples. Select fewer signals or recordings; raw data has not been reduced.")
+        if enforce_budget:
+            enforce_sample_budget(files, len(signals))
         return view, files, signals
 
     def sample_groups(self, query, missing):
@@ -950,7 +956,7 @@ class Session:
         return {"heats": numbers, "series": series, "missing": missing}
 
     def historical_report(self, request):
-        view, files, signals = self.sample_query(request)
+        view, files, signals = self.sample_query(request, enforce_budget=False)
         if len(signals) != 1:
             raise ValueError("Choose one signal for the historical report.")
         grouping = request.get("group_by", "day")
@@ -973,6 +979,7 @@ class Session:
             scoped_files.append((key, file))
         if len(scoped_files) > 500:
             raise ValueError("Historical reports support up to 500 recordings. Narrow the UTC date range.")
+        enforce_sample_budget(scoped_files, len(signals))
 
         missing = []
         for key, file, columns, base_x, _ in recording_inputs(scoped_files, view, missing, {}):

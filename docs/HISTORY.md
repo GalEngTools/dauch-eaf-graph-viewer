@@ -30,6 +30,8 @@ On 2026-12-08, EAF-22 added an in-viewer summary for one recording, including th
 
 On 2026-12-08, EAF-23 added historical reports for one signal across loaded recordings, grouped by day or month of first UTC sample.
 
+Historical reports now apply the UTC date range before enforcing the sample budget.
+
 On 2026-12-08, EAF-24 added print-ready heat summaries and historical trend tables that the browser can save as PDF.
 
 On 2026-12-08, EAF-25 exposed the recognized legacy or VisualKB RPH header and extended the Windows package verifier to use local examples of either.
