@@ -93,6 +93,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("version", help="Expected X.Y.Z Windows package version")
     version = parser.parse_args().version
+    if not __debug__:
+        parser.error("Run the release check without Python optimization.")
     root = Path(__file__).resolve().parent
     with tempfile.TemporaryDirectory(prefix="eaf-release-check-") as work:
         scratch = Path(work)

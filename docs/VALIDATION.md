@@ -14,6 +14,7 @@
 
 - A disposable Windows ZIP with a deliberately invalid engine file had valid ZIP checksums. The earlier verifier reported a pass because a working engine was already in the checkout extraction. The updated verifier rejected the invalid engine from the ZIP.
 - The source regression confirms that both the engine file and a bundled asset come from the archive under test. The full release build ran the fresh engine with generated legacy and VisualKB recordings.
+- The previous verifier rejected a generated ZIP with a version mismatch under standard Python but reported a pass with `-O`. The updated verifier rejects optimized runs before opening the ZIPs. The subprocess regression covers that startup behavior.
 - A separate extraction verified the notice bytes, relative ZIP paths, and packaged engine from a fresh test location. See the [build guide](DEVELOPMENT.md#build-and-package) for the staging and extraction locations.
 
 ## Windows launcher engine exit — 2026-12-09

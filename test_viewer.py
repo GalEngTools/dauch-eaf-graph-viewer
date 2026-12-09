@@ -1596,6 +1596,18 @@ class ViewerTests(unittest.TestCase):
 
 
 class ReleaseVerifierTests(unittest.TestCase):
+    def test_verifier_refuses_python_optimization(self):
+        import subprocess
+        import sys
+
+        verifier = Path(__file__).with_name("verify_windows_release.py")
+        result = subprocess.run(
+            [sys.executable, "-O", str(verifier), "0.0.0"],
+            capture_output=True, text=True, timeout=20,
+        )
+        self.assertEqual(result.returncode, 2, result.stderr)
+        self.assertIn("without Python optimization", result.stderr)
+
     def test_verifier_checks_engine_from_the_zip_even_with_an_older_extraction(self):
         from unittest.mock import patch
         from zipfile import ZipFile
