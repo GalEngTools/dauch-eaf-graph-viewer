@@ -112,6 +112,8 @@ The viewer preserves a settings file with duplicate trimmed names and blocks sav
 
 Delete now preserves a saved view that changed in another window after it was selected. See [validation](VALIDATION.md#v16-stale-saved-view-deletion--2026-12-09).
 
+Confirming a Save or Import replacement now applies only to the version identified by the conflict. See [validation](VALIDATION.md#v16-confirmed-saved-view-replacement--2026-12-09).
+
 ## Open work and owners
 
 | Gap | Owner and next evidence |

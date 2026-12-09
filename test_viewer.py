@@ -562,6 +562,52 @@ class ViewerTests(unittest.TestCase):
                 server.server_close()
                 thread.join()
 
+    def test_confirmed_view_replacement_preserves_an_intervening_save(self):
+        with tempfile.TemporaryDirectory() as folder:
+            session = Session(folder)
+            writer = Session(folder)
+            original = {"name": "Heat review", "signals": [{"name": "Current1"}]}
+            intended = {"name": "Heat review", "signals": [{"name": "Current2"}]}
+            writer.save(original)
+            server, url = make_server(session)
+            thread = threading.Thread(target=server.serve_forever, daemon=True)
+            thread.start()
+
+            def save(route):
+                data = json.dumps(intended).encode()
+                request = Request(url + route, data=data, headers={"Content-Type": "application/json"})
+                with urlopen(request) as response:
+                    return json.load(response)
+
+            def current_conflict():
+                with self.assertRaises(HTTPError) as conflict:
+                    save("save?replace=false")
+                with conflict.exception as response:
+                    self.assertEqual(response.code, 409)
+                    return json.load(response)
+
+            try:
+                approval = current_conflict().get("revision", "")
+                writer.save({**original, "group": "Other window"})
+                settings = Path(folder) / "views.json"
+                before = settings.read_bytes()
+                with self.assertRaises(HTTPError) as conflict:
+                    save("save?" + urlencode({"expected_revision": approval}))
+                with conflict.exception as response:
+                    self.assertEqual(response.code, 400)
+                    self.assertIn("changed in another window", json.load(response)["error"])
+                self.assertEqual(settings.read_bytes(), before)
+
+                latest = current_conflict()["revision"]
+                self.assertNotEqual(latest, approval)
+                saved = save("save?" + urlencode({"expected_revision": latest}))
+                self.assertEqual(saved["signals"][0]["name"], "Current2")
+                self.assertEqual(Session(folder).views["Heat review"], validate_view(saved))
+            finally:
+                server.shutdown()
+                server.server_close()
+                thread.join()
+
     def test_saved_view_groups_roundtrip_and_preserve_name_identity(self):
         legacy = {"name": "Comparison", "signals": [{"name": "Current1"}]}
         self.assertEqual(validate_view(legacy).get("group"), "")
