@@ -14,6 +14,8 @@ on:
       - 'build_windows_release.ps1'
       - 'verify_windows_release.py'
       - 'build_graph_viewer.ps1'
+      - 'EAFGraphViewer.cs'
+      - 'test_graph_drop.cs'
       - 'package_graph_viewer.py'
       - 'graph_viewer.py'
       - 'test_viewer.py'

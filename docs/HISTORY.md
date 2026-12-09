@@ -203,3 +203,7 @@ Following a reported heat interval now pauses active filters and fills an empty 
 ## Heat recording checks — 2026-12-09
 
 Added local checks for first-charge MWh, PX3 kWh/ton, and single-phase intervals with UTC chart navigation.
+
+## Windows launcher engine exit — 2026-12-09
+
+The launcher now disables browser opening, file selection, and drops when its local engine exits. It tells the operator to reopen the launcher and reload recordings. See [validation](VALIDATION.md#windows-launcher-engine-exit--2026-12-09).

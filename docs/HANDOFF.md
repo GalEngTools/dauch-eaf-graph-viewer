@@ -76,6 +76,8 @@ Historian independently checked repository privacy, source/tag identity, release
 
 Use [the Sergio walkthrough](USER_GUIDE.md#walkthrough-sergios-first-comparison), [architecture](ARCHITECTURE.md), [build and test guide](DEVELOPMENT.md) and [troubleshooting/recovery](OPERATIONS.md). The settings contract is in [saved-view reference](SAVED-VIEWS.md). Read [worker instructions](../AGENTS.md) before edits.
 
+If the local engine stops, the launcher disables session actions and tells the operator to reopen the app and reload recordings. See [launcher validation](VALIDATION.md#windows-launcher-engine-exit--2026-12-09).
+
 ## Open work and owners
 
 | Gap | Owner and next evidence |
