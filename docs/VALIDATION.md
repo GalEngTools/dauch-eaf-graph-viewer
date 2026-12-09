@@ -28,6 +28,11 @@
 - The source regression verifies both report paths. Edge showed the expected value in both tables with the freshly extracted Windows engine. Existing tests still cover constant signals and a range large enough to overflow its direct span.
 - The build passed the Node cursor and archive/engine checks. Of 54 Python tests, 52 passed and the two optional private-recording tests skipped.
 
+## v1.6 mean after overflow — 2026-12-09
+
+- With a generated calculated signal ordered as `1e308`, `1e308`, `1e-100`, `-1e308`, and `-1e308`, the previous fallback returned zero. The exact average of those samples is `2e-101`.
+- The regression verifies the reported mean in chart statistics, Heat summary, and the engine-only heatmap. Edge checks the displayed Heat summary mean.
+
 ## v1.6 recording navigation and saved-view controls — 2026-12-09
 
 - With three generated recordings loaded out of numeric order, packaged Edge checked numeric order, Next through the unfiltered list, filename search, excluding and re-including groups, and recovery after excluding every recording.

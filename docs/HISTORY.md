@@ -212,6 +212,8 @@ Recordings classify gaps using integer milliseconds so an exact five-second inte
 
 Population standard deviation now preserves small variations around a large baseline in Signal statistics and Heat summary. See [validation](VALIDATION.md#v16-standard-deviation-precision--2026-12-09).
 
+The report and heatmap mean now retains small residual values after cancellation even if the intermediate sum overflows.
+
 ## v1.6 saved-view controls — 2026-12-09
 
 Switching to a custom X signal now keeps **Delete view** in sync with the saved-view dropdown. See [validation](VALIDATION.md#v16-recording-navigation-and-saved-view-controls--2026-12-09).
