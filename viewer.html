@@ -1159,7 +1159,7 @@ function applyView(view,source){
  xSignal=view.x_signal||'';
  setSampleFilter(view.sample_filter??null);
  setAlignment(view.alignment??null);
- activeView={name:view.name,source};
+ activeView={name:view.name,source,revision:view.revision};
  description=view.description||'Your saved signal selection and display settings.';
  $('viewname').value=view.name;
  $('viewGroup').value=view.group??'';
@@ -1862,10 +1862,13 @@ $('saved').onchange=()=>{
 };
 $('deleteView').onclick=guard(async()=>{
  const name=$('saved').value;
- if(!name||!confirm('Delete saved view “'+name+'”?'))return;
+ if(!name)return;
+ const revision=activeView?.source==='saved'&&activeView.name===name&&activeView.revision;
+ if(!revision)throw Error('Refresh the page and select the saved view again.');
+ if(!confirm('Delete saved view “'+name+'”?'))return;
  $('deleteView').disabled=true;
  try{
-  await api('delete-view',{name});
+  await api('delete-view',{name,expected_revision:revision});
   await refresh();
   message('Deleted saved view “'+name+'”.');
  }finally{
@@ -1886,6 +1889,7 @@ $('save').onclick=guard(async()=>{
  if(!$('viewname').value.trim())throw Error('Give this view a name.');
  const saved=await saveView(settings({includeDisabledFilters:true}));
  if(!saved)return;
+ if(activeView?.source==='saved'&&activeView.name===saved.name)activeView.revision=saved.revision;
  await refresh();
  message('Saved “'+saved.name+'”. It will be available next time you open the app.');
 });

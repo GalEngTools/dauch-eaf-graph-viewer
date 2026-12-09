@@ -365,6 +365,15 @@ def validate_view(view):
             "lines": "hv" if view.get("lines") == "hv" else "linear"}
 
 
+def view_revision(view):
+    canonical = json.dumps(view, sort_keys=True, separators=(",", ":"), allow_nan=False)
+    return hashlib.sha256(canonical.encode()).hexdigest()
+
+
+def view_with_revision(view):
+    return {**view, "revision": view_revision(view)}
+
+
 def signal_display_text(signal, *, calculated):
     label = signal.get("label", signal["name"])
     if calculated:
@@ -739,7 +748,7 @@ class Session:
             self.views = updated
         return view
 
-    def delete_view(self, name):
+    def delete_view(self, name, *, expected_revision=None):
         if not isinstance(name, str) or not name:
             raise ValueError("Choose a saved view to delete.")
         with self.lock, views_lock(self.path):
@@ -748,6 +757,8 @@ class Session:
             updated = self.read_views()
             if name not in updated:
                 raise ValueError("That saved view no longer exists.")
+            if expected_revision is not None and view_revision(updated[name]) != expected_revision:
+                raise ValueError("That saved view changed in another window. Refresh the page and select it again.")
             del updated[name]
             replace_settings(self.path / "views.json", list(updated.values()))
             self.views = updated
@@ -1342,7 +1353,8 @@ def make_server(session, port=0):
                         except ValueError as exc:
                             folder_warning = str(exc)
                         with session.lock:
-                            self.send({"files": [session.metadata(k) for k in session.files], "views": list(session.views.values()),
+                            self.send({"files": [session.metadata(k) for k in session.files],
+                                       "views": [view_with_revision(view) for view in session.views.values()],
                                        "presets": STANDARD_VIEWS, "warning": session.warning, "recording_folder": folder,
                                        "recording_folder_warning": folder_warning})
                     else:
@@ -1392,9 +1404,9 @@ def make_server(session, port=0):
                     self.send(session.historical_report(data))
                 elif route == "save":
                     replace = parse_qs(url.query).get("replace") != ["false"]
-                    self.send(session.save(data, replace=replace))
+                    self.send(view_with_revision(session.save(data, replace=replace)))
                 elif route == "delete-view":
-                    self.send(session.delete_view(data["name"]))
+                    self.send(session.delete_view(data["name"], expected_revision=data.get("expected_revision")))
                 elif route == "save-recording-folder":
                     saved = session.save_recording_folder(data["path"], expected_path=data.get("expected_path"))
                     self.send({"path": saved})
