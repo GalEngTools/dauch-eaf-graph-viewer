@@ -110,6 +110,8 @@ You can still zoom and pan after applying bounds. **Reset axes** returns to the 
 
 ## Stack synchronized charts
 
+The main chart keeps its plotting space as you open reports. Scroll the main column to reach the analysis panels below it.
+
 Assign the signals you want to compare to different Y axes, then choose **Chart layout → Stack by Y axis**. Each occupied Y axis gets its own panel, up to four. Recordings selected for overlay appear together in each panel.
 
 Zoom or pan in any panel to move the shared horizontal range. Each panel keeps its own Y scale and manual settings. The vertical cursor follows the same X coordinate across the panels, and a pin records the Y coordinate of the panel you clicked. Switching the layout clears existing pins. Save the view to reuse the layout and signal assignments.
