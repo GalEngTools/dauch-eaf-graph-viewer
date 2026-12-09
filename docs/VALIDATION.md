@@ -5,6 +5,7 @@
 - Check that single and shared Y axes and the legend show variable names, while overlay hover identifies the recording.
 - Load same-prefix numbered files in reverse order. Check that Previous and Next move toward lower and higher numbers respectively, the dropdown follows that order, and the Sample data panel is absent.
 - Check that Heat summary and Signal statistics numeric headings and cells are both right-aligned and that text columns are left-aligned.
+- Load a long recording list and check that **Loaded recordings** starts collapsed, displays the loaded count, and scrolls inside its panel after expanding. Verify search, inclusion, and removal remain available.
 
 ## Main chart height — 2026-12-09
 

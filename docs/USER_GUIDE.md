@@ -8,7 +8,7 @@ If the Windows launcher cannot open a file, it names that file in a warning and 
 
 Choose **One file at a time** to use Previous/Next or the recording dropdown. **Next** moves toward higher heat numbers for files with the same prefix, and **Previous** moves toward lower ones. The dropdown uses numeric filename order. Choose **Overlay files** to draw included recordings together. The file checkboxes control inclusion in overlays; the X removes a recording from the session. Duplicate contents load only once, even under another filename.
 
-Use **Find loaded recordings** to narrow the sidebar by filename. In **Overlay files** mode, **Include shown** and **Exclude shown** change overlay inclusion for the matching recordings. Clear the search to see the full list. Searching leaves the chart and Previous/Next order intact.
+Expand **Loaded recordings** in the sidebar to see the file list and its controls. The header shows the total loaded count, and the list scrolls inside the expanded section. Use **Find loaded recordings** to narrow the list by filename. In **Overlay files** mode, **Include shown** and **Exclude shown** change overlay inclusion for the matching recordings. Clear the search to see the full list. Searching leaves the chart and Previous/Next order intact.
 
 **Minutes from file start** aligns each file's first sample at zero. This is not automatic alignment to power-on, a process event, or an equivalent heat stage. **Recorded time (UTC)** compares absolute timestamps. Gaps longer than five seconds remain blank rather than being connected.
 

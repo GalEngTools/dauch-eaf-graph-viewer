@@ -85,6 +85,9 @@ html,body{height:100%;overflow:hidden}body{height:100dvh;display:flex;flex-direc
 #annotations{margin-top:8px}#annotationForm{display:grid;gap:6px;margin:8px 0}
 #annotationStatus{margin:6px 0}#annotationList{padding:0;margin:0;list-style:none;max-height:230px;overflow:auto}
 .annotation-entry{border-top:1px solid #e2e4e9;padding:6px 0;overflow-wrap:anywhere}.annotation-entry button{padding:4px 6px;font-size:12px}
+#loadedRecordings{margin-top:8px}
+#loadedRecordings summary{cursor:pointer;font-weight:600}
+#fileList{max-height:clamp(140px,30dvh,260px);overflow:auto;padding:0 4px}
 #recordingSearch,#recordingOverlayControls,#recordingListStatus{margin-top:6px}
 #recordingOverlayControls button{padding:5px;font-size:12px}
 #folderDatePicker{margin:8px 0}#folderDatePicker form{display:grid;gap:6px;margin-top:6px}
@@ -120,11 +123,15 @@ html,body{height:100%;overflow:hidden}body{height:100dvh;display:flex;flex-direc
   <button id="loadFolderMatches" type="submit" disabled>Load matching files</button>
  </form>
 </details>
+<details id="loadedRecordings">
+<summary>Loaded recordings <span id="loadedRecordingCount" class="muted">(0)</span></summary>
 <input id="recordingSearch" class="wide" type="search" aria-label="Find loaded recordings" placeholder="Find loaded recordings…" disabled>
 <div id="recordingOverlayControls" class="row" hidden>
 <button id="includeRecordings" type="button">Include shown</button><button id="excludeRecordings" type="button">Exclude shown</button>
 </div>
-<div id="recordingListStatus" class="muted" role="status"></div><div id="fileList"></div>
+<div id="recordingListStatus" class="muted" role="status"></div>
+<div id="fileList" role="region" aria-label="Loaded recording files" tabindex="0"></div>
+</details>
 <h2>Pinned points <span id="pinCount">0 / 10</span></h2><div class="muted">Click the chart to pin coordinates. Pins belong to the current files and signal axes.</div><div id="pinControls" class="row"><button id="liveCursor" disabled>Live cursor</button><button id="clearPins" disabled>Clear pins</button></div><div id="pinNotice" role="status"></div><div id="pinList"></div>
 <details id="annotations"><summary>Annotations and measurements</summary>
 <form id="annotationForm">
@@ -397,6 +404,8 @@ function updateOverlayControls(matches){
 }
 function renderRecordingList(){
  const matches=matchingRecordings();
+ $('loadedRecordingCount').textContent='('+state.files.length.toLocaleString()+')';
+ $('fileList').hidden=!matches.length;
  $('recordingSearch').disabled=!state.files.length;
  $('recordingListStatus').textContent=state.files.length
   ?(matches.length?`${matches.length} of ${state.files.length} recordings shown`:'No matching recordings.')
