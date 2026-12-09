@@ -161,6 +161,12 @@
 - Edge against source and the freshly extracted Windows engine confirmed that import and a save from a page with an older view list both prompt before replacement. Declining preserved the existing settings, confirming saved the replacement, and saving a new name required no prompt.
 - The Windows build passed the Node cursor and archive/engine checks. Of 56 Python tests, 54 passed and the two optional private-recording tests skipped. The packaged settings recovery check also passed.
 
+## v1.6 saved-view picker identity — 2026-12-09
+
+- Edge reproduced a selection mismatch by customizing the first standard view, saving it under its prefilled name, and reopening the page. The standard view’s signals were applied, yet the custom copy was selected and its Delete view button was enabled.
+- Edge against source and the freshly extracted Windows engine checked reopening the page, selecting each same-name view, importing another custom copy, and clearing the saved selection by choosing a new X signal. A selected view with two spaces in its name stayed selected while it matched the search, and deleting it preserved the other views.
+- The guarded-save browser regression and packaged settings recovery check also passed. The Windows build passed the Node cursor and archive/engine checks. Of 61 Python tests, 59 passed and the two optional private-recording tests skipped.
+
 ## EAF-09 event alignment — 2026-12-08
 
 - Thirty-one Python tests and the Node cursor suite passed. Two private-recording tests skipped. Generated recordings covered first rising and falling crossings, missing tags, invalid crossings through gaps and nonfinite samples, filtering, exports and saved-rule reload.
