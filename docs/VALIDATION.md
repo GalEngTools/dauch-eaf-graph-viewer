@@ -131,6 +131,8 @@
 
 ## EAF-23 historical trend reports — 2026-12-08
 
+- On December 9, the previous Windows engine rejected a one-day report when the session held 5,005,000 samples across 77 generated recordings. The fixed engine returned the chosen day's 65,000 samples and still rejected the unbounded request. A focused source test also checks that the ordinary plot limit stays in effect.
+
 - Forty-seven Python tests and the Node cursor suite passed. Two optional private-recording tests skipped. Generated inputs verified UTC midnight and year rollover, sample-weighted aggregation, recorded and calculated signals, finite X and sample filtering, duplicate recording selection, empty periods, missing inputs and date bounds.
 - Edge against a fresh Windows extraction verified daily and monthly results, recording inclusion independent of main chart mode, changing date ranges and signal selections, eligible mean points, zero-count periods, literal labels and clearing stale results for a reversed range.
 

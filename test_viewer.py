@@ -706,6 +706,27 @@ class ViewerTests(unittest.TestCase):
             self.assertAlmostEqual(second_raw["mean"], 102)
             self.assertAlmostEqual(second_raw["stddev"], (2 / 3) ** 0.5)
 
+    def test_historical_report_applies_utc_dates_before_sample_budget(self):
+        from unittest.mock import patch
+
+        with tempfile.TemporaryDirectory() as folder:
+            session = Session(folder)
+            first = session.add("first.rph", sample_fixture(
+                ("Power",), [(1,), (2,), (3,)], [(1000 + i, 0) for i in range(3)]))
+            second = session.add("second.rph", sample_fixture(
+                ("Power",), [(4,), (5,), (6,)], [(87400 + i, 0) for i in range(3)]))
+            view = {"files": [first["id"], second["id"]], "signals": [{"name": "Power"}]}
+            with patch("graph_viewer.MAX_SAMPLE_POINTS", 3):
+                report = session.historical_report({**view, "from_date": "1970-01-02", "through_date": "1970-01-02"})
+                self.assertEqual(report["periods"], [{
+                    "period": "1970-01-02", "recordings": 1, "contributing_recordings": 1,
+                    "samples": 3, "min": 4, "mean": 5, "max": 6,
+                }])
+                with self.assertRaisesRegex(ValueError, "exceeds 5 million"):
+                    session.historical_report(view)
+                with self.assertRaisesRegex(ValueError, "exceeds 5 million"):
+                    session.data(view)
+
     def test_historical_report_uses_recording_start_utc_and_finite_weighted_samples(self):
         with tempfile.TemporaryDirectory() as d:
             session = Session(d)
