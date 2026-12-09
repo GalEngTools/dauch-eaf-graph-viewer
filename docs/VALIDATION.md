@@ -162,6 +162,12 @@
 - Forty-two Python tests and the Node cursor suite passed. Two private-recording tests skipped. Generated recordings covered positive and negative correlation, calculated values, pairwise nonfinite exclusions, the active filter, recording isolation, constants, missing signals, insufficient pairs and selection limits.
 - Edge against a fresh Windows extraction verified the sample counts, X–Y eligibility, filter changes, the recording selector in overlay and individual modes, missing and constant signals, an empty selection, and preservation of the main chart traces.
 
+## v1.6 Correlation recording picker — 2026-12-09
+
+- In Edge against the previous source, two generated recordings with the same filename and start timestamp had identical labels in the Correlation picker. The main picker already distinguished the pair.
+- Edge against source and the freshly extracted Windows engine verified distinct labels that match the main picker and selected each recording by its own ID. The correlation coefficient changed from +1 to −1 with the selection.
+- The Windows build passed the Node cursor and archive/engine checks. Of 73 Python tests, 71 passed and the two optional private-recording tests skipped.
+
 ## EAF-16 X–Y curve fitting — 2026-12-08
 
 - Thirty-seven Python tests and the Node cursor suite passed. Two private-recording tests skipped. Source checks covered fit accuracy, per-recording isolation, filtering, unsupported settings, saved views, and unchanged sample traces and CSV output.

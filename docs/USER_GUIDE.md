@@ -180,7 +180,7 @@ The histogram follows the sample filter and uses finite X/Y pairs in X–Y mode,
 
 ## Compare signals in the correlation matrix
 
-Select 2 to 12 Y signals and open **Correlation matrix** below the chart. In overlay mode, use **Recording** in the matrix panel to compare eligible recordings one at a time. Changing that selector leaves the main chart as it was.
+Select 2 to 12 Y signals and open **Correlation matrix** below the chart. In overlay mode, use **Recording** in the matrix panel to compare eligible recordings one at a time. The selector uses the main picker’s labels for recordings with matching filenames. Changing that selector leaves the main chart as it was.
 
 Each cell shows Pearson's linear correlation from −1 to +1 and the number of sample pairs (**n**). The viewer uses finite values from the same sample and recording. The current sample filter and X eligibility apply, including finite X in X–Y mode. Different signal pairs can have different counts. A dash indicates a constant signal, a missing signal, or fewer than three pairs. Zoom and manual axis bounds leave the population unchanged.
 
