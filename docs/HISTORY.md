@@ -171,3 +171,5 @@ The chart labels its Y axes and traces by variable, and one-file navigation foll
 The loaded recording list now starts collapsed in the sidebar. Its header shows the count, and the expanded list scrolls independently.
 
 The Heatmap comparison panel was removed from the viewer.
+
+The existing independent axis bounds are now easier to find under **Set Y and X scale ranges**, directly below the chart layout selector.

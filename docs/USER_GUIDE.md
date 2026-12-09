@@ -102,7 +102,7 @@ Click **Use file start** to clear the rule. Save the view to reuse the event rul
 
 ## Set manual axis bounds and tick spacing
 
-Open **Axis settings** above the chart. For X or a Y axis, enter both the minimum and maximum to set a fixed starting range. Leave both fields blank for automatic bounds. Enter a positive tick spacing for any axis, or leave it blank for automatic spacing. Click **Apply axis settings** to update the chart.
+Open **Set Y and X scale ranges** above the chart. Enter a **Minimum** and **Maximum** on the **Y left** or **Y right** row to set that scale independently. The X and any active outer Y scales can also have their own bounds. Leave both fields blank for automatic bounds. Enter a positive tick spacing for any axis, or leave it blank for automatic spacing. Click **Apply scale ranges** to update the chart.
 
 Elapsed X uses minutes. A recorded X signal and either Y scale use the values plotted on that axis. In UTC mode, enter UTC dates and times for the X bounds and seconds for tick spacing.
 

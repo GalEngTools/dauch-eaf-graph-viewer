@@ -4,7 +4,7 @@ Reviewed November 13, 2026 (America/Chicago). This is the concise continuation s
 
 The main chart now keeps at least 360 CSS pixels of plotting space. The main column scrolls to make room for reports and controls. See the [layout check](VALIDATION.md#main-chart-height--2026-12-09).
 
-The main graph shows variable names on its Y axes and in the legend. Previous and Next use numeric filename order. The sidebar starts with **Loaded recordings** collapsed. The viewer omits the Sample data and Heatmap comparison panels. See [validation](VALIDATION.md#main-graph-labels-and-recording-navigation--2026-12-09).
+The main graph shows variable names on its Y axes and in the legend. **Set Y and X scale ranges** exposes independent left and right bounds above the chart. Previous and Next use numeric filename order. The sidebar starts with **Loaded recordings** collapsed. The viewer omits the Sample data and Heatmap comparison panels. See [validation](VALIDATION.md#main-graph-labels-and-recording-navigation--2026-12-09).
 
 ## Current publication and licensing
 

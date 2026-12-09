@@ -168,6 +168,23 @@ html,body{height:100%;overflow:hidden}body{height:100dvh;display:flex;flex-direc
 </aside><main>
 <div class="card"><div class="row"><label>Compare <select id="mode"><option value="individual">One file at a time</option><option value="overlay">Overlay files</option></select></label><label>X axis <select id="x"><option value="elapsed">Minutes from file start</option><option value="clock">Recorded time (UTC)</option><option value="signal">Recorded signal (X–Y)</option></select></label><label>Plot style <select id="chart"><option value="lines">Lines</option><option value="scatter">Scatter</option><option value="both">Lines + points</option></select></label><label>Lines <select id="lines"><option value="linear">Straight</option><option value="hv">Steps</option></select></label><label>Thickness <select id="width"><option value="0.5">0.5 px · Extra fine</option><option value="0.75">0.75 px · Fine</option><option value="1" selected>1 px · Default</option><option value="1.5">1.5 px</option><option value="2">2 px</option><option value="3">3 px · Bold</option></select></label></div>
 <div class="row" style="margin-top:8px"><label>Chart layout <select id="chartLayout"><option value="single">One chart</option><option value="stacked">Stack by Y axis</option></select></label></div>
+<details id="axisControls">
+<summary id="axisSummary">Set Y and X scale ranges</summary>
+<form id="axisForm">
+<div class="axis-grid">
+<table aria-label="Manual axis settings">
+<thead><tr><th scope="col">Axis</th><th scope="col">Minimum</th><th scope="col">Maximum</th><th scope="col">Tick spacing</th></tr></thead>
+<tbody>
+<tr><th scope="row" id="axisXLabel">X</th><td><input id="axis-x-min" aria-label="X minimum" type="number" step="any" placeholder="Auto"></td><td><input id="axis-x-max" aria-label="X maximum" type="number" step="any" placeholder="Auto"></td><td><input id="axis-x-tick" aria-label="X tick spacing" type="number" step="any" placeholder="Auto"></td></tr>
+<tr><th scope="row">Y left</th><td><input id="axis-left-min" aria-label="Y-left minimum" type="number" step="any" placeholder="Auto"></td><td><input id="axis-left-max" aria-label="Y-left maximum" type="number" step="any" placeholder="Auto"></td><td><input id="axis-left-tick" aria-label="Y-left tick spacing" type="number" step="any" placeholder="Auto"></td></tr>
+<tr><th scope="row">Y right</th><td><input id="axis-right-min" aria-label="Y-right minimum" type="number" step="any" placeholder="Auto"></td><td><input id="axis-right-max" aria-label="Y-right maximum" type="number" step="any" placeholder="Auto"></td><td><input id="axis-right-tick" aria-label="Y-right tick spacing" type="number" step="any" placeholder="Auto"></td></tr>
+<tr id="axis-left2-row" hidden><th scope="row">Y left 2</th><td><input id="axis-left2-min" aria-label="Y-left 2 minimum" type="number" step="any" placeholder="Auto"></td><td><input id="axis-left2-max" aria-label="Y-left 2 maximum" type="number" step="any" placeholder="Auto"></td><td><input id="axis-left2-tick" aria-label="Y-left 2 tick spacing" type="number" step="any" placeholder="Auto"></td></tr>
+<tr id="axis-right2-row" hidden><th scope="row">Y right 2</th><td><input id="axis-right2-min" aria-label="Y-right 2 minimum" type="number" step="any" placeholder="Auto"></td><td><input id="axis-right2-max" aria-label="Y-right 2 maximum" type="number" step="any" placeholder="Auto"></td><td><input id="axis-right2-tick" aria-label="Y-right 2 tick spacing" type="number" step="any" placeholder="Auto"></td></tr>
+</tbody></table>
+</div>
+<div class="row"><button type="submit">Apply scale ranges</button><button id="axisAuto" type="button">Use automatic axes</button></div>
+<div id="axisStatus" class="muted" role="status"></div>
+</form></details>
 <details id="chartAppearance" style="margin-top:8px">
  <summary>Style and image export</summary>
  <div class="row" style="margin-top:6px">
@@ -210,23 +227,6 @@ html,body{height:100%;overflow:hidden}body{height:100dvh;display:flex;flex-direc
 <label>Crossing <select id="alignmentDirection"><option value="rising">Rising</option><option value="falling">Falling</option></select></label>
 <label>Event threshold <input id="alignmentThreshold" type="number" step="any" required></label>
 <button type="submit">Align to event</button><button id="clearAlignment" type="button" disabled>Use file start</button>
-</form></details>
-<details id="axisControls">
-<summary id="axisSummary">Axis settings</summary>
-<form id="axisForm">
-<div class="axis-grid">
-<table aria-label="Manual axis settings">
-<thead><tr><th scope="col">Axis</th><th scope="col">Minimum</th><th scope="col">Maximum</th><th scope="col">Tick spacing</th></tr></thead>
-<tbody>
-<tr><th scope="row" id="axisXLabel">X</th><td><input id="axis-x-min" aria-label="X minimum" type="number" step="any" placeholder="Auto"></td><td><input id="axis-x-max" aria-label="X maximum" type="number" step="any" placeholder="Auto"></td><td><input id="axis-x-tick" aria-label="X tick spacing" type="number" step="any" placeholder="Auto"></td></tr>
-<tr><th scope="row">Y left</th><td><input id="axis-left-min" aria-label="Y-left minimum" type="number" step="any" placeholder="Auto"></td><td><input id="axis-left-max" aria-label="Y-left maximum" type="number" step="any" placeholder="Auto"></td><td><input id="axis-left-tick" aria-label="Y-left tick spacing" type="number" step="any" placeholder="Auto"></td></tr>
-<tr><th scope="row">Y right</th><td><input id="axis-right-min" aria-label="Y-right minimum" type="number" step="any" placeholder="Auto"></td><td><input id="axis-right-max" aria-label="Y-right maximum" type="number" step="any" placeholder="Auto"></td><td><input id="axis-right-tick" aria-label="Y-right tick spacing" type="number" step="any" placeholder="Auto"></td></tr>
-<tr id="axis-left2-row" hidden><th scope="row">Y left 2</th><td><input id="axis-left2-min" aria-label="Y-left 2 minimum" type="number" step="any" placeholder="Auto"></td><td><input id="axis-left2-max" aria-label="Y-left 2 maximum" type="number" step="any" placeholder="Auto"></td><td><input id="axis-left2-tick" aria-label="Y-left 2 tick spacing" type="number" step="any" placeholder="Auto"></td></tr>
-<tr id="axis-right2-row" hidden><th scope="row">Y right 2</th><td><input id="axis-right2-min" aria-label="Y-right 2 minimum" type="number" step="any" placeholder="Auto"></td><td><input id="axis-right2-max" aria-label="Y-right 2 maximum" type="number" step="any" placeholder="Auto"></td><td><input id="axis-right2-tick" aria-label="Y-right 2 tick spacing" type="number" step="any" placeholder="Auto"></td></tr>
-</tbody></table>
-</div>
-<div class="row"><button type="submit">Apply axis settings</button><button id="axisAuto" type="button">Use automatic axes</button></div>
-<div id="axisStatus" class="muted" role="status"></div>
 </form></details>
 <div class="row" style="margin-top:12px"><button id="prev">← Previous</button><select id="activeFile" aria-label="Current recording"></select><button id="next">Next →</button><span id="counter" class="muted"></span></div></div>
 <div class="card" id="graphCard"><h1 id="heading" style="font-size:23px;margin:0">Open an RPH to begin</h1><p id="description">Choose a standard view, then compare recordings or step through them without rebuilding your signal selection.</p><div id="caption" class="muted"></div><div id="message" role="status" aria-live="polite"></div><div id="plotShell"><div id="plot"></div><div id="pinMarkers" aria-hidden="true"></div><div id="cursorOverlay" hidden aria-hidden="true"><div id="cursorVertical" class="cursor-line cursor-v"></div><div id="cursorHorizontal" class="cursor-line cursor-h"></div><div id="cursorOtherHorizontal" class="cursor-line cursor-h" hidden></div><div id="cursorLeft" class="cursor-badge"></div><div id="cursorRight" class="cursor-badge"></div><div id="cursorTime" class="cursor-badge"></div></div></div><div id="cursorReadout">Move over the graph to read time and both axes.</div><div id="chartHelp" class="muted">Click to pin (up to 10) · wheel to zoom · drag to zoom a region · double-click to reset. Crosshair = cursor coordinates; tooltips = recorded samples. Gaps over 5 seconds remain blank. Overlays align at each file’s first sample.</div></div>
@@ -976,7 +976,7 @@ function loadAxisSettings(axes){
  axisXContext=activeXContext();
  const clock=$('x').value==='clock';
  $('axisXLabel').textContent=clock?'X (UTC, ticks in seconds)':$('x').value==='elapsed'?'X (minutes)':'X';
- $('axisSummary').textContent=Object.keys(axes).length?'Axis settings (manual)':'Axis settings';
+ $('axisSummary').textContent=Object.keys(axes).length?'Set Y and X scale ranges (manual)':'Set Y and X scale ranges';
  for(const axis of Object.keys(axisNames)){
   for(const key of axisFields){
    const input=$('axis-'+axis+'-'+key),date=clock&&axis==='x'&&key!=='tick';
