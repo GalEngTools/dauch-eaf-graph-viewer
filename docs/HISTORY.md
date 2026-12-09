@@ -276,6 +276,8 @@ The launcher now disables browser opening, file selection, and drops when its lo
 
 The release verifier now extracts the Windows archive under test into a temporary directory and runs its engine there. See [validation](VALIDATION.md#windows-release-archive-verification--2026-12-09).
 
+The verifier rejects optimized Python runs so archive and engine assertions always execute during verification.
+
 ## Windows engine rebuild staging — 2026-12-09
 
 PyInstaller now rebuilds directly into the staged engine folder. Rebuilding the app removes leftover runtime files before creating the next Windows ZIP. See [validation](VALIDATION.md#windows-engine-rebuild-staging--2026-12-09).

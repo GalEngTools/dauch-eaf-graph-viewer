@@ -193,6 +193,8 @@ The Windows packager can extract third-party notices from a deeply nested worktr
 
 The release verifier starts the engine from a fresh extraction of the Windows ZIP under test. See [verification evidence](VALIDATION.md#windows-release-archive-verification--2026-12-09).
 
+The verifier requires Python assertions. Runs with optimization enabled stop before opening the release archives.
+
 An incremental Windows build replaces its staged engine directory. See [rebuild verification](VALIDATION.md#windows-engine-rebuild-staging--2026-12-09).
 
 ## Windows updater checksum verification — 2026-12-09

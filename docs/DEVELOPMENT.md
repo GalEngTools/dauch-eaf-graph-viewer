@@ -99,6 +99,8 @@ For the same build steps locally, start in a clean checkout with Python dependen
 
 The release verifier runs the engine from a temporary extraction of the Windows ZIP it checks. The checkout extraction under `outputs\graph-extracted-release\` is available for manual checks.
 
+Run release verification with Python optimization disabled so its assertions run. Omit `-O` and unset `PYTHONOPTIMIZE` for the build session.
+
 ## Publish a release
 
 Review staged files for recordings, generated output, secrets, and local paths. Commit source/docs, tag the tested revision, and upload the Windows ZIP, source ZIP and a SHA-256 manifest to a GitHub release under the authorized repository visibility. Verify the remote commit, release tag, uploaded sizes and downloaded checksum. Record any code-versus-runtime differences in the release notes. Keep original ZIPs for rollback.
