@@ -726,12 +726,15 @@ function filterDescription(rule){
   ? signal+' between '+rule.threshold+' and '+rule.upper
   : signal+' '+comparisonLabels[rule.operator]+' '+rule.threshold;
 }
+function alignmentDescription({signal,direction,threshold}){
+ return signal+' ('+direction+' crossing at '+threshold+')';
+}
 function setAlignment(rule){
  alignment=rule;
  $('alignmentSignal').value=rule?.signal??'';
  $('alignmentDirection').value=rule?.direction??'rising';
  $('alignmentThreshold').value=rule?.threshold??'';
- $('alignmentSummary').textContent=rule?'Heat alignment · '+rule.signal+' '+rule.direction+' '+rule.threshold:'Heat alignment';
+ $('alignmentSummary').textContent=rule?'Heat alignment · '+alignmentDescription(rule):'Heat alignment';
  $('clearAlignment').disabled=!rule;
  if(rule)$('alignmentControls').open=true;
 }
@@ -852,7 +855,7 @@ function renderHeatSummary(report,view,recordingName){
     (matches===null?'. Match count unavailable.':'. Matching rows: '+matches.toLocaleString()+'.')
   :'No sample filter.'];
  if(view.x==='signal')scope.push('X–Y requires finite values for '+view.x_signal+'.');
- if(view.x==='elapsed'&&view.alignment)scope.push('Elapsed time aligned on '+view.alignment.signal+' ('+view.alignment.direction+' crossing).');
+ if(view.x==='elapsed'&&view.alignment)scope.push('Elapsed time aligned on '+alignmentDescription(view.alignment)+'.');
  scope.push('Eligible rows before checking each Y signal: '+eligible.toLocaleString()+'.');
  $('heatSummaryScope').textContent=scope.join(' ');
  $('heatSummaryWarnings').textContent=missing.join('\n');
@@ -919,7 +922,7 @@ async function refreshHistory(view=settings()){
    ?'Sample filter: '+filterSummary(view.sample_filter)+'.'
    :'No sample filter.';
   status.textContent=result.signal+' · '+scope+
-   (view.x==='signal'?' Finite X required for '+view.x_signal+'.':view.x==='elapsed'&&view.alignment?' Event alignment applies.':'');
+   (view.x==='signal'?' Finite X required for '+view.x_signal+'.':view.x==='elapsed'&&view.alignment?' Elapsed time aligned on '+alignmentDescription(view.alignment)+'.':'');
   const range=el('p','Recording start dates (UTC): '+(from_date||'Any start')+' through '+(through_date||'any end')+'.');
   $('historyPdf').onclick=guard(()=>printReport('Historical trend report',[
    status,range,$('historyBasis'),$('historyWarnings'),$('historyTable'),
