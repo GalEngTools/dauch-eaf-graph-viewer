@@ -193,7 +193,7 @@ Click once to keep that crosshair in place. Each click adds a numbered pin, up t
 
 Pins keep their numeric coordinates while zooming or changing line thickness, color, or plot style. Changing recordings, selected signals, Y-axis assignments, or the X axis clears the pins to avoid applying old coordinates to a different chart. Each pin is temporary unless you save it as an annotation.
 
-The cursor, pins and saved measurements use scientific notation for very small nonzero values.
+The cursor, pins and saved measurements use scientific notation for very small nonzero values. On UTC charts, pin positions and measurement differences also work when you zoom in to less than one millisecond.
 
 A click is briefly delayed so double-click reset still works. A drag selects a zoom region rather than adding a pin.
 
