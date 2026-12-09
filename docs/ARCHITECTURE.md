@@ -88,6 +88,8 @@ The histogram uses the original eligible samples of one selected Y signal, evalu
 
 ## Sample preview and CSV
 
+The sample preview and CSV remain available through the local service routes.
+
 The preview and CSV reuse the plot's recording selection, sample rule, X mapping and Y evaluation. Both work from the original arrays before line-gap markers are added. The preview returns up to 100 rows and the full count. The CSV streams a UTF-8 attachment in batches, with one row per finite X/Y pair. It uses original sample indexes (one-based), millisecond UTC timestamps and unrounded numeric values. In time modes, the UTC/elapsed columns provide the time coordinates. In X–Y mode, the CSV also includes the raw X tag and value.
 
 The export uses a selected-recording snapshot, so it can finish if the user removes a recording after download starts. Its filename is constant. Recording names, X tags and Y tags or aliases are escaped for use as spreadsheet text. Both routes apply the existing comparison size guard.
@@ -102,6 +104,7 @@ The plot route computes an optional least-squares polynomial for each recording 
 
 ## Recording comparison heatmaps
 
+The heatmap remains available through the local service route.
 The heatmap takes one recorded or calculated Y signal and uses the plot's recording and filter selection. The engine reuses elapsed-time alignment and rounds relative times to the recorded millisecond precision for bin assignment. It uses shared equal-width time bins across all eligible pairs. A sample at an interior boundary goes in the next bin, and the last bin includes the final edge. A selection at one timestamp uses one bin centered on that sample. The engine returns per-recording finite-sample means and counts, with null means for empty cells.
 
 ## Manual axis settings

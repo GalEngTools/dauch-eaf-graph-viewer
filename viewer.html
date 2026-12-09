@@ -40,7 +40,7 @@ html,body{height:100%;overflow:hidden}body{height:100dvh;display:flex;flex-direc
 #statisticsTable{width:100%;border-collapse:collapse;font-size:12px}
 #statisticsTable th,#statisticsTable td{padding:6px 8px;text-align:left;border-bottom:1px solid #e2e4e9}
 #statisticsTable th{position:sticky;top:0;background:#f1f2f4;white-space:nowrap}
-#statisticsTable td:nth-child(n+3){text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+#statisticsTable thead th:nth-child(n+3),#statisticsTable td:nth-child(n+3){text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 #heatSummaryPanel summary{cursor:pointer;width:fit-content;font-weight:600}
 #heatSummaryPanel .row{margin:6px 0}
 #heatSummaryRecording{max-width:min(320px,100%)}
@@ -54,6 +54,7 @@ html,body{height:100%;overflow:hidden}body{height:100dvh;display:flex;flex-direc
 #heatSummaryTable th,#heatSummaryTable td{padding:6px 8px;border-bottom:1px solid #e2e4e9}
 #heatSummaryTable thead th{position:sticky;top:0;background:#f1f2f4;white-space:nowrap}
 #heatSummaryTable th{text-align:left}
+#heatSummaryTable thead th:not(:first-child){text-align:right}
 #heatSummaryTable td{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 #historyPanel summary{cursor:pointer;width:fit-content;font-weight:600}
 #historyPanel .row{margin:6px 0}
@@ -66,7 +67,6 @@ html,body{height:100%;overflow:hidden}body{height:100dvh;display:flex;flex-direc
 #historyTable thead th{position:sticky;top:0;background:#f1f2f4}
 #historyTable th{text-align:left;white-space:nowrap}
 #historyTable td{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
-#samplePanel summary{cursor:pointer;width:fit-content;font-weight:600}
 #histogramPanel summary{cursor:pointer;width:fit-content;font-weight:600}
 #histogramPanel .row{margin-top:6px}
 #histogramSignal{max-width:min(300px,100%)}
@@ -77,13 +77,6 @@ html,body{height:100%;overflow:hidden}body{height:100dvh;display:flex;flex-direc
 #threeSignalPanel select{max-width:min(220px,70vw)}
 #threeSignalPlot{height:410px}
 #threeSignalWarnings{white-space:pre-wrap}
-#samplePanel form{margin-top:6px}
-#sampleScroll{max-height:clamp(100px,28vh,270px);overflow:auto;margin-top:6px}
-#sampleTable{border-collapse:collapse;width:100%;font-size:12px}
-#sampleTable th,#sampleTable td{padding:6px 8px;text-align:left;border-bottom:1px solid #e2e4e9}
-#sampleTable th{position:sticky;top:0;background:#f1f2f4;white-space:nowrap}
-#sampleTable td{font-variant-numeric:tabular-nums;white-space:nowrap}
-#sampleWarnings{max-height:6em;overflow:auto;white-space:pre-wrap}
 #graphCard.stacked{min-height:var(--stack-height)}
 #alignmentControls{margin-top:8px}
 #alignmentForm{margin-top:6px}
@@ -92,16 +85,14 @@ html,body{height:100%;overflow:hidden}body{height:100dvh;display:flex;flex-direc
 #annotations{margin-top:8px}#annotationForm{display:grid;gap:6px;margin:8px 0}
 #annotationStatus{margin:6px 0}#annotationList{padding:0;margin:0;list-style:none;max-height:230px;overflow:auto}
 .annotation-entry{border-top:1px solid #e2e4e9;padding:6px 0;overflow-wrap:anywhere}.annotation-entry button{padding:4px 6px;font-size:12px}
+#loadedRecordings{margin-top:8px}
+#loadedRecordings summary{cursor:pointer;font-weight:600}
+#fileList{max-height:clamp(140px,30dvh,260px);overflow:auto;padding:0 4px}
 #recordingSearch,#recordingOverlayControls,#recordingListStatus{margin-top:6px}
 #recordingOverlayControls button{padding:5px;font-size:12px}
 #folderDatePicker{margin:8px 0}#folderDatePicker form{display:grid;gap:6px;margin-top:6px}
 #folderDatePicker label{display:grid;gap:3px;flex:1;min-width:7.5em}
 #folderDatePicker input{min-width:0;padding:5px}
-#heatmapPanel summary{cursor:pointer;width:fit-content;font-weight:600}
-#heatmapPanel .row{margin-top:6px}
-#heatmapSignal{max-width:min(300px,100%)}
-#heatmapChart{min-height:300px}
-#heatmapWarnings{white-space:pre-wrap}
 </style></head><body>
 <header><strong>DAUCH</strong><span>EAF Graph Viewer</span><span class="small" style="margin-left:auto">Local files · SmartArc review</span></header>
 <div class="shell"><aside>
@@ -127,11 +118,15 @@ html,body{height:100%;overflow:hidden}body{height:100dvh;display:flex;flex-direc
   <button id="loadFolderMatches" type="submit" disabled>Load matching files</button>
  </form>
 </details>
+<details id="loadedRecordings">
+<summary>Loaded recordings <span id="loadedRecordingCount" class="muted">(0)</span></summary>
 <input id="recordingSearch" class="wide" type="search" aria-label="Find loaded recordings" placeholder="Find loaded recordings…" disabled>
 <div id="recordingOverlayControls" class="row" hidden>
 <button id="includeRecordings" type="button">Include shown</button><button id="excludeRecordings" type="button">Exclude shown</button>
 </div>
-<div id="recordingListStatus" class="muted" role="status"></div><div id="fileList"></div>
+<div id="recordingListStatus" class="muted" role="status"></div>
+<div id="fileList" role="region" aria-label="Loaded recording files" tabindex="0"></div>
+</details>
 <h2>Pinned points <span id="pinCount">0 / 10</span></h2><div class="muted">Click the chart to pin coordinates. Pins belong to the current files and signal axes.</div><div id="pinControls" class="row"><button id="liveCursor" disabled>Live cursor</button><button id="clearPins" disabled>Clear pins</button></div><div id="pinNotice" role="status"></div><div id="pinList"></div>
 <details id="annotations"><summary>Annotations and measurements</summary>
 <form id="annotationForm">
@@ -173,6 +168,23 @@ html,body{height:100%;overflow:hidden}body{height:100dvh;display:flex;flex-direc
 </aside><main>
 <div class="card"><div class="row"><label>Compare <select id="mode"><option value="individual">One file at a time</option><option value="overlay">Overlay files</option></select></label><label>X axis <select id="x"><option value="elapsed">Minutes from file start</option><option value="clock">Recorded time (UTC)</option><option value="signal">Recorded signal (X–Y)</option></select></label><label>Plot style <select id="chart"><option value="lines">Lines</option><option value="scatter">Scatter</option><option value="both">Lines + points</option></select></label><label>Lines <select id="lines"><option value="linear">Straight</option><option value="hv">Steps</option></select></label><label>Thickness <select id="width"><option value="0.5">0.5 px · Extra fine</option><option value="0.75">0.75 px · Fine</option><option value="1" selected>1 px · Default</option><option value="1.5">1.5 px</option><option value="2">2 px</option><option value="3">3 px · Bold</option></select></label></div>
 <div class="row" style="margin-top:8px"><label>Chart layout <select id="chartLayout"><option value="single">One chart</option><option value="stacked">Stack by Y axis</option></select></label></div>
+<details id="axisControls">
+<summary id="axisSummary">Set Y and X scale ranges</summary>
+<form id="axisForm">
+<div class="axis-grid">
+<table aria-label="Manual axis settings">
+<thead><tr><th scope="col">Axis</th><th scope="col">Minimum</th><th scope="col">Maximum</th><th scope="col">Tick spacing</th></tr></thead>
+<tbody>
+<tr><th scope="row" id="axisXLabel">X</th><td><input id="axis-x-min" aria-label="X minimum" type="number" step="any" placeholder="Auto"></td><td><input id="axis-x-max" aria-label="X maximum" type="number" step="any" placeholder="Auto"></td><td><input id="axis-x-tick" aria-label="X tick spacing" type="number" step="any" placeholder="Auto"></td></tr>
+<tr><th scope="row">Y left</th><td><input id="axis-left-min" aria-label="Y-left minimum" type="number" step="any" placeholder="Auto"></td><td><input id="axis-left-max" aria-label="Y-left maximum" type="number" step="any" placeholder="Auto"></td><td><input id="axis-left-tick" aria-label="Y-left tick spacing" type="number" step="any" placeholder="Auto"></td></tr>
+<tr><th scope="row">Y right</th><td><input id="axis-right-min" aria-label="Y-right minimum" type="number" step="any" placeholder="Auto"></td><td><input id="axis-right-max" aria-label="Y-right maximum" type="number" step="any" placeholder="Auto"></td><td><input id="axis-right-tick" aria-label="Y-right tick spacing" type="number" step="any" placeholder="Auto"></td></tr>
+<tr id="axis-left2-row" hidden><th scope="row">Y left 2</th><td><input id="axis-left2-min" aria-label="Y-left 2 minimum" type="number" step="any" placeholder="Auto"></td><td><input id="axis-left2-max" aria-label="Y-left 2 maximum" type="number" step="any" placeholder="Auto"></td><td><input id="axis-left2-tick" aria-label="Y-left 2 tick spacing" type="number" step="any" placeholder="Auto"></td></tr>
+<tr id="axis-right2-row" hidden><th scope="row">Y right 2</th><td><input id="axis-right2-min" aria-label="Y-right 2 minimum" type="number" step="any" placeholder="Auto"></td><td><input id="axis-right2-max" aria-label="Y-right 2 maximum" type="number" step="any" placeholder="Auto"></td><td><input id="axis-right2-tick" aria-label="Y-right 2 tick spacing" type="number" step="any" placeholder="Auto"></td></tr>
+</tbody></table>
+</div>
+<div class="row"><button type="submit">Apply scale ranges</button><button id="axisAuto" type="button">Use automatic axes</button></div>
+<div id="axisStatus" class="muted" role="status"></div>
+</form></details>
 <details id="chartAppearance" style="margin-top:8px">
  <summary>Style and image export</summary>
  <div class="row" style="margin-top:6px">
@@ -216,40 +228,8 @@ html,body{height:100%;overflow:hidden}body{height:100dvh;display:flex;flex-direc
 <label>Event threshold <input id="alignmentThreshold" type="number" step="any" required></label>
 <button type="submit">Align to event</button><button id="clearAlignment" type="button" disabled>Use file start</button>
 </form></details>
-<details id="axisControls">
-<summary id="axisSummary">Axis settings</summary>
-<form id="axisForm">
-<div class="axis-grid">
-<table aria-label="Manual axis settings">
-<thead><tr><th scope="col">Axis</th><th scope="col">Minimum</th><th scope="col">Maximum</th><th scope="col">Tick spacing</th></tr></thead>
-<tbody>
-<tr><th scope="row" id="axisXLabel">X</th><td><input id="axis-x-min" aria-label="X minimum" type="number" step="any" placeholder="Auto"></td><td><input id="axis-x-max" aria-label="X maximum" type="number" step="any" placeholder="Auto"></td><td><input id="axis-x-tick" aria-label="X tick spacing" type="number" step="any" placeholder="Auto"></td></tr>
-<tr><th scope="row">Y left</th><td><input id="axis-left-min" aria-label="Y-left minimum" type="number" step="any" placeholder="Auto"></td><td><input id="axis-left-max" aria-label="Y-left maximum" type="number" step="any" placeholder="Auto"></td><td><input id="axis-left-tick" aria-label="Y-left tick spacing" type="number" step="any" placeholder="Auto"></td></tr>
-<tr><th scope="row">Y right</th><td><input id="axis-right-min" aria-label="Y-right minimum" type="number" step="any" placeholder="Auto"></td><td><input id="axis-right-max" aria-label="Y-right maximum" type="number" step="any" placeholder="Auto"></td><td><input id="axis-right-tick" aria-label="Y-right tick spacing" type="number" step="any" placeholder="Auto"></td></tr>
-<tr id="axis-left2-row" hidden><th scope="row">Y left 2</th><td><input id="axis-left2-min" aria-label="Y-left 2 minimum" type="number" step="any" placeholder="Auto"></td><td><input id="axis-left2-max" aria-label="Y-left 2 maximum" type="number" step="any" placeholder="Auto"></td><td><input id="axis-left2-tick" aria-label="Y-left 2 tick spacing" type="number" step="any" placeholder="Auto"></td></tr>
-<tr id="axis-right2-row" hidden><th scope="row">Y right 2</th><td><input id="axis-right2-min" aria-label="Y-right 2 minimum" type="number" step="any" placeholder="Auto"></td><td><input id="axis-right2-max" aria-label="Y-right 2 maximum" type="number" step="any" placeholder="Auto"></td><td><input id="axis-right2-tick" aria-label="Y-right 2 tick spacing" type="number" step="any" placeholder="Auto"></td></tr>
-</tbody></table>
-</div>
-<div class="row"><button type="submit">Apply axis settings</button><button id="axisAuto" type="button">Use automatic axes</button></div>
-<div id="axisStatus" class="muted" role="status"></div>
-</form></details>
 <div class="row" style="margin-top:12px"><button id="prev">← Previous</button><select id="activeFile" aria-label="Current recording"></select><button id="next">Next →</button><span id="counter" class="muted"></span></div></div>
 <div class="card" id="graphCard"><h1 id="heading" style="font-size:23px;margin:0">Open an RPH to begin</h1><p id="description">Choose a standard view, then compare recordings or step through them without rebuilding your signal selection.</p><div id="caption" class="muted"></div><div id="message" role="status" aria-live="polite"></div><div id="plotShell"><div id="plot"></div><div id="pinMarkers" aria-hidden="true"></div><div id="cursorOverlay" hidden aria-hidden="true"><div id="cursorVertical" class="cursor-line cursor-v"></div><div id="cursorHorizontal" class="cursor-line cursor-h"></div><div id="cursorOtherHorizontal" class="cursor-line cursor-h" hidden></div><div id="cursorLeft" class="cursor-badge"></div><div id="cursorRight" class="cursor-badge"></div><div id="cursorTime" class="cursor-badge"></div></div></div><div id="cursorReadout">Move over the graph to read time and both axes.</div><div id="chartHelp" class="muted">Click to pin (up to 10) · wheel to zoom · drag to zoom a region · double-click to reset. Crosshair = cursor coordinates; tooltips = recorded samples. Gaps over 5 seconds remain blank. Overlays align at each file’s first sample.</div></div>
-<details id="samplePanel" class="card">
-<summary>Sample data</summary>
-<form id="sampleExportForm" class="row" action="samples.csv" method="post" target="sampleDownloadTarget">
-<input id="sampleExportSelection" name="selection" type="hidden">
-<button id="sampleExport" type="submit" disabled>Download CSV</button>
-<span id="sampleStatus" class="muted" role="status"></span>
-</form>
-<iframe id="sampleDownloadTarget" name="sampleDownloadTarget" title="Sample download status" hidden></iframe>
-<div id="sampleWarnings" class="muted"></div>
-<div id="sampleScroll" role="region" aria-label="Recorded sample preview" tabindex="0" hidden>
-<table id="sampleTable" aria-label="Recorded samples by recording and signal">
-<thead><tr><th scope="col">Recording</th><th scope="col">Sample</th><th scope="col">Time (UTC)</th><th scope="col">Elapsed (min)</th><th scope="col" id="sampleX">X</th><th scope="col">Y signal</th><th scope="col">Y value</th></tr></thead>
-<tbody id="sampleRows"></tbody>
-</table></div>
-</details>
 <details id="historyPanel" class="card">
 <summary>Historical trend report</summary>
 <div class="row">
@@ -323,16 +303,6 @@ html,body{height:100%;overflow:hidden}body{height:100dvh;display:flex;flex-direc
 </div>
 <div id="histogramWarnings" class="muted"></div>
 <div id="histogramChart" role="img" aria-label="Histogram of sample counts by value range and recording" hidden></div>
-</details>
-<details id="heatmapPanel" class="card">
-<summary>Heatmap comparison</summary>
-<div class="row">
- <label>Signal <select id="heatmapSignal" disabled></select></label>
- <label>Time bins <select id="heatmapBins"><option>20</option><option selected>40</option><option>80</option></select></label>
- <span id="heatmapStatus" class="muted" role="status"></span>
-</div>
-<div id="heatmapWarnings" class="muted"></div>
-<div id="heatmapChart" role="img" aria-label="Heatmap of mean signal values by time and recording" hidden></div>
 </details>
 </main></div>
 <template id="reportPrintStyles">
@@ -419,6 +389,8 @@ function updateOverlayControls(matches){
 }
 function renderRecordingList(){
  const matches=matchingRecordings();
+ $('loadedRecordingCount').textContent='('+state.files.length.toLocaleString()+')';
+ $('fileList').hidden=!matches.length;
  $('recordingSearch').disabled=!state.files.length;
  $('recordingListStatus').textContent=state.files.length
   ?(matches.length?`${matches.length} of ${state.files.length} recordings shown`:'No matching recordings.')
@@ -460,15 +432,20 @@ function setMatchingInclusion(include){
 $('recordingSearch').oninput=renderRecordingList;
 $('includeRecordings').onclick=()=>setMatchingInclusion(true);
 $('excludeRecordings').onclick=()=>setMatchingInclusion(false);
+const compareRecordingNames=new Intl.Collator(undefined,{numeric:true,sensitivity:'base'});
+function recordingsInNavigationOrder(){
+ return [...state.files].sort((a,b)=>compareRecordingNames.compare(a.name,b.name));
+}
 function renderFiles(){
+ const files=recordingsInNavigationOrder();
  const picker=$('activeFile');
  picker.replaceChildren();
- for(const f of state.files)picker.add(new Option(f.name,f.id));
+ for(const f of files)picker.add(new Option(f.name,f.id));
  picker.value=current||'';
  const overlay=$('mode').value==='overlay';
  picker.disabled=overlay;
  for(const id of ['prev','next'])$(id).disabled=overlay||state.files.length<2;
- if(!overlay)$('counter').textContent=`${current?state.files.findIndex(f=>f.id===current)+1:0} of ${state.files.length}`;
+ if(!overlay)$('counter').textContent=`${current?files.findIndex(f=>f.id===current)+1:0} of ${files.length}`;
  renderRecordingList();
 }
 function renderSignals(){
@@ -990,63 +967,6 @@ async function refreshHistogram(view=settings(),files=viewFiles(view)){
   status.textContent='Histogram unavailable. '+error.message;
  }
 }
-let sampleKey='',sampleRevision=0,revealSamplePreview=false;
-async function refreshSamplePreview(view=settings(),files=viewFiles(view)){
- if(!$('samplePanel').open)return;
- const selection={
-  files:files.map(f=>f.id),
-  signals:view.signals.map(({name})=>({name})),
-  calculated_signals:view.calculated_signals.map(({name,formula})=>({name,formula})),
-  x:view.x,x_signal:view.x_signal,sample_filter:view.sample_filter,alignment:view.alignment
- };
- const key=JSON.stringify(selection);
- if(key===sampleKey)return;
- sampleKey=key;
- const revision=++sampleRevision;
- $('sampleExport').disabled=true;
- $('sampleExportSelection').value='';
- $('sampleStatus').textContent='Loading sample preview…';
- $('sampleWarnings').textContent='';
- $('sampleScroll').hidden=true;
- $('sampleRows').replaceChildren();
- try{
-  const {rows,total,missing}=await api('sample-preview',selection);
-  if(revision!==sampleRevision||!$('samplePanel').open)return;
-  const aligned=view.x==='elapsed'&&view.alignment;
-  const showX=view.x==='signal'||!!aligned;
-  $('sampleX').hidden=!showX;
-  $('sampleX').textContent=aligned?'Aligned time (min)':'X · '+view.x_signal;
-  const body=document.createDocumentFragment();
-  for(const row of rows){
-   const tr=el('tr');
-   const recording=el('td',row.recording);
-   recording.title='Recording ID: '+row.recording_id;
-   const x=el('td',String(row.x_value??''));
-   x.hidden=!showX;
-   tr.append(recording,el('td',String(row.sample)),el('td',row.utc),
-    el('td',String(row.elapsed_minutes)),x,
-    el('td',row.signal+(row.kind==='calculated'?' (calculated)':'')),el('td',String(row.value)));
-   body.append(tr);
-  }
-  $('sampleRows').replaceChildren(body);
-  $('sampleScroll').hidden=!rows.length;
-  $('sampleWarnings').textContent=missing.length?'Unavailable in selected recordings:\n'+missing.join('\n'):'';
-  $('sampleStatus').textContent=total
-   ?'Showing '+rows.length.toLocaleString()+' of '+total.toLocaleString()+' rows before chart zoom. CSV includes all '+total.toLocaleString()+'.'
-   :'No sample pairs. Check the selected recordings, signals and filter.';
-  $('sampleExport').disabled=!total;
-  $('sampleExportSelection').value=key;
- }catch(error){
-  if(revision!==sampleRevision||!$('samplePanel').open)return;
-  sampleKey='';
-  $('sampleStatus').textContent='Sample preview unavailable. '+error.message;
- }finally{
-  if(revision===sampleRevision&&$('samplePanel').open&&revealSamplePreview){
-   revealSamplePreview=false;
-   $('samplePanel').scrollIntoView({block:'nearest'});
-  }
- }
-}
 function activeXContext(){
  const mode=$('x').value;
  return JSON.stringify([mode,mode==='signal'?xSignal:mode==='elapsed'?alignment:null]);
@@ -1056,7 +976,7 @@ function loadAxisSettings(axes){
  axisXContext=activeXContext();
  const clock=$('x').value==='clock';
  $('axisXLabel').textContent=clock?'X (UTC, ticks in seconds)':$('x').value==='elapsed'?'X (minutes)':'X';
- $('axisSummary').textContent=Object.keys(axes).length?'Axis settings (manual)':'Axis settings';
+ $('axisSummary').textContent=Object.keys(axes).length?'Set Y and X scale ranges (manual)':'Set Y and X scale ranges';
  for(const axis of Object.keys(axisNames)){
   for(const key of axisFields){
    const input=$('axis-'+axis+'-'+key),date=clock&&axis==='x'&&key!=='tick';
@@ -1157,8 +1077,6 @@ const cursorController=EafCursor.mount($('plot'),()=>{
   if(!plotBusy&&$('plot')._fullLayout)await Plotly.Plots.resize($('plot'));
   const threeSignal=$('threeSignalPlot');
   if($('threeSignalPanel').open&&!threeSignal.hidden&&threeSignal._fullLayout)await Plotly.Plots.resize(threeSignal);
-  const heatmap=$('heatmapChart');
-  if($('heatmapPanel').open&&!heatmap.hidden&&heatmap._fullLayout)await Plotly.Plots.resize(heatmap);
   const histogram=$('histogramChart');
   if($('histogramPanel').open&&!histogram.hidden&&histogram._fullLayout)await Plotly.Plots.resize(histogram);
   const history=$('historyChart');
@@ -1223,7 +1141,7 @@ async function refreshThreeSignal(view=settings(),files=viewFiles(view)){
   status.textContent=error.message;
  }
 }
-function fittedTraces(fits,traces,degree){
+function fittedTraces(fits,traces,degree,overlay){
  const sources=new Map(traces.map(trace=>[trace.uid,trace]));
  const label=['','Linear fit','Quadratic fit','Cubic fit'][degree];
  return fits.map(fit=>{
@@ -1231,7 +1149,8 @@ function fittedTraces(fits,traces,degree){
   const score=fit.r_squared===null?'undefined (constant Y)':formatStatistic(fit.r_squared);
   return {uid:'f'+source.uid,name:source.name+' · '+label,type:'scatter',mode:'lines',
    x:fit.x,y:fit.y,yaxis:source.yaxis,line:{color:source.line.color,dash:'dash',width:2},
-   hovertemplate:'X: %{x:.7g}<br>Fitted Y: %{y:.7g}<br>R²: '+score+' · '+fit.count+' pairs<extra>%{fullData.name}</extra>'};
+   meta:source.meta,
+   hovertemplate:(overlay?'%{meta.recording}<br>':'')+'X: %{x:.7g}<br>Fitted Y: %{y:.7g}<br>R²: '+score+' · '+fit.count+' pairs<extra>%{fullData.name}</extra>'};
  });
 }
 async function plot(){
@@ -1242,8 +1161,6 @@ async function plot(){
  updateImageExport();
  $('fitStatus').textContent='';
  const files=viewFiles(view);
- void refreshHeatmap(view,files);
- void refreshSamplePreview(view,files);
  void refreshThreeSignal(view,files);
  void refreshHistogram(view,files);
  void refreshCorrelation(view,files);
@@ -1258,12 +1175,7 @@ async function plot(){
  const aligned=view.x==='elapsed'?view.alignment:null;
  const context=JSON.stringify([files.map(f=>f.id),ySignals.map(s=>[s.name,s.axis,s.formula]).sort((a,b)=>a[0].localeCompare(b[0])),view.x,view.x_signal,view.sample_filter,view.chart_layout,aligned]);
  const xy=view.x==='signal',xTitle=xy?'X · '+(view.x_signal||'choose a signal'):view.x==='clock'?'Recorded time (UTC)':aligned?'Minutes from alignment event':'Minutes from file start';
- const yTitle=side=>{
-  const signals=ySignals.filter(s=>s.axis===side);
-  const label=axisNames[side];
-  if(signals.length===1)return plotlyText(signalLabel(signals[0]))+' · '+label;
-  return label+(signals.some(s=>s.formula)?' · values':' · recorded values');
- };
+ const yTitle=side=>plotlyText(ySignals.filter(signal=>signal.axis===side).map(signalLabel).join(', '));
  const ySummary=ySignals.slice(0,6).map(signalLabel).join(', ')+(ySignals.length>6?' + '+(ySignals.length-6)+' more':'');
  $('heading').textContent=xy?'X–Y · '+(view.x_signal||'Choose X and Y signals'):activeName||'Custom signal view';$('description').textContent=xy?'X: '+(view.x_signal||'not selected')+' · Y: '+(ySummary||'check a signal in the sidebar')+'. Values are paired within each recording at the same sample.':description||'Select signals on the left and save a view to reuse this setup.';
  $('chartHelp').textContent='Click to pin (up to 10) · wheel to zoom · drag to zoom · double-click to reset. Crosshair = cursor coordinates; tooltips = recorded samples. '+(xy?'Lines follow recording order; X is not sorted. Gaps stay broken.':aligned?'Zero marks the first qualifying crossing in each recording.':view.x==='elapsed'?'Overlays align at each file’s first sample.':'Recorded timestamps are UTC.');
@@ -1272,9 +1184,12 @@ async function plot(){
  try{
   const result=await api('plot',{...view,files:files.map(f=>f.id),include_statistics:includeStatistics});if(revision!==generation)return;
   const clock=view.x==='clock';
-  const traces=result.traces.map(t=>({
-   ...t,type:t.mode==='lines'?'scatter':'scattergl',name:plotlyText(t.name),
-   x:clock?t.x.map(value=>value===null?null:plotlyUtc(value)):t.x,
+  const overlay=view.mode==='overlay';
+  const traces=result.traces.map(({meta,...trace})=>({
+   ...trace,type:trace.mode==='lines'?'scatter':'scattergl',name:plotlyText(meta.signal),
+   x:clock?trace.x.map(value=>value===null?null:plotlyUtc(value)):trace.x,
+   meta:{recording:plotlyText(meta.recording)},
+   hovertemplate:(overlay?'%{meta.recording}<br>':'')+trace.hovertemplate,
   }));
   const render=renderQueue.catch(()=>{}).then(async()=>{
    if(revision!==generation)return;
@@ -1306,7 +1221,7 @@ async function plot(){
    const previousHeight=$('plot').clientHeight;
    graphCard.classList.toggle('stacked',stacked);
    graphCard.style.setProperty('--stack-height', (190+panels.length*138)+'px');
-   const fits=result.fits?.length?fittedTraces(result.fits,traces,view.fit_degree):[];
+   const fits=result.fits?.length?fittedTraces(result.fits,traces,view.fit_degree,overlay):[];
    await Plotly.react('plot',[...traces,...fits],{
     paper_bgcolor:'white',plot_bgcolor:'#fafbfc',margin:{t:12,b:70,l:85,r:85},
     font:{family:'Segoe UI',color:'#30343b'},hovermode:'closest',
@@ -1364,76 +1279,6 @@ async function plot(){
 function setUploadBusy(busy){uploadBusy=busy;$('choose').disabled=busy;updateFolderMatches();}
 async function upload(files){if(uploadBusy){message('Please wait for the current files to load.');return;}setUploadBusy(true);const errors=[];try{for(const file of files){message('Loading '+file.name+'…');try{if(!file.name.toLowerCase().endsWith('.rph'))throw Error('Choose an RPH file.');if(file.size>128*1024*1024)throw Error('File exceeds 128 MB.');await api('upload?name='+encodeURIComponent(file.name),file,true);}catch(e){errors.push(file.name+': '+e.message);}}await refresh();await plot();if(errors.length)message(errors.join('\n'));}finally{$('filesInput').value='';setUploadBusy(false);}}
 $('choose').onclick=()=>$('filesInput').click();$('filesInput').onchange=guard(()=>upload([...$('filesInput').files]));
-let heatmapKey='',heatmapRevision=0;
-async function refreshHeatmap(view=settings(),files=viewFiles(view)){
- if(!$('heatmapPanel').open)return;
- const select=$('heatmapSignal'),chart=$('heatmapChart'),status=$('heatmapStatus'),warnings=$('heatmapWarnings');
- const signals=[...view.signals,...view.calculated_signals];
- const signalKey=signal=>JSON.stringify([signal.name,!!signal.formula]);
- const previous=select.value;
- select.replaceChildren(...signals.map(signal=>{
-  const option=el('option',signalLabel(signal));
-  option.value=signalKey(signal);
-  return option;
- }));
- select.disabled=!signals.length;
- if(signals.some(signal=>signalKey(signal)===previous))select.value=previous;
- const signal=signals.find(signal=>signalKey(signal)===select.value);
- if(!signal||!files.length){
-  heatmapKey='';heatmapRevision++;chart.hidden=true;warnings.textContent='';
-  status.textContent='Select a recording and a Y signal to see a heatmap.';
-  return;
- }
- const selection={files:files.map(file=>file.id),
-  signals:signal.formula?[]:[signal],calculated_signals:signal.formula?[signal]:[],
-  sample_filter:view.sample_filter,alignment:view.x==='elapsed'?view.alignment:null,bins:Number($('heatmapBins').value)};
- const key=JSON.stringify(selection);
- if(key===heatmapKey)return;
- heatmapKey=key;
- const revision=++heatmapRevision;
- chart.hidden=true;warnings.textContent='';status.textContent='Grouping samples by time…';
- try{
-  const {signal:label,aligned,edges,rows,missing}=await api('heatmap',selection);
-  if(revision!==heatmapRevision)return;
-  warnings.textContent=missing.length?'Unavailable in selected recordings:\n'+missing.join('\n'):'';
-  if(!edges.length){
-   status.textContent='No eligible samples. Check the recordings, signal and filter.';
-   return;
-  }
-  const render=renderQueue.catch(()=>{}).then(async()=>{
-   if(revision!==heatmapRevision)return;
-   const ranges=edges.slice(0,-1).map((edge,i)=>
-    '['+Number(edge.toPrecision(7))+', '+Number(edges[i+1].toPrecision(7))+(i===edges.length-2?']':')'));
-   const means=rows.map(row=>row.means);
-   const limit=means.flat().reduce((max,value)=>Math.max(max,Math.abs(value??0)),0);
-   // A color scale expressed in very large units can overflow during plotting.
-   const scale=limit>Number.MAX_VALUE/2?limit:1;
-   const data={type:'heatmap',x:edges,y:rows.map(row=>row.id),
-    z:means.map(row=>row.map(value=>value===null?null:value/scale)),colorscale:'Viridis',hoverongaps:false,
-    colorbar:{title:{text:'Mean'},...(scale===1?{}:{tickvals:[-1,-.5,0,.5,1],
-     ticktext:[-1,-.5,0,.5,1].map(value=>formatStatistic(value*scale))})},
-    customdata:rows.map(row=>row.means.map((mean,i)=>[
-     plotlyText(row.recording),ranges[i],mean===null?'':formatStatistic(mean),row.counts[i]])),
-    hovertemplate:'%{customdata[0]}<br>Time bin: %{customdata[1]} min<br>Mean: %{customdata[2]}<br>Samples: %{customdata[3]}<extra></extra>'};
-   chart.style.height=Math.max(300,rows.length*24+100)+'px';
-   chart.hidden=false;
-   await Plotly.react(chart,[data],{margin:{t:8,b:50,l:8,r:56},paper_bgcolor:'white',plot_bgcolor:'#fafbfc',
-    xaxis:{title:{text:aligned?'Minutes from alignment event':'Minutes from recording start'},type:'linear',range:[edges[0],edges.at(-1)]},
-    yaxis:{type:'category',tickmode:'array',tickvals:rows.map(row=>row.id),ticktext:rows.map(row=>plotlyText(row.recording)),
-     autorange:'reversed',automargin:true}
-   },{displayModeBar:false,responsive:false});
-   if(revision===heatmapRevision){
-    status.textContent='Mean '+label+' per time bin. Blank cells have no eligible samples.';
-   }
-  });
-  renderQueue=render;
-  await render;
- }catch(error){
-  if(revision!==heatmapRevision)return;
-  heatmapKey='';chart.hidden=true;status.textContent='Heatmap unavailable. '+error.message;
- }
-}
-
 let folderFiles=null,savedFolder='',folderSettingsWarning='',folderResult='',savingFolder=false,loadingFolder=false;
 function useSavedFolder(){return $('folderSource').value==='saved';}
 function updateFolderMatches(){
@@ -1608,30 +1453,6 @@ $('threeSignalPanel').ontoggle=()=>{
  }
 };
 for(const id of ['threeSignalX','threeSignalY','threeSignalThird','threeSignalMode'])$(id).onchange=()=>void refreshThreeSignal();
-$('heatmapPanel').ontoggle=()=>{
- if($('heatmapPanel').open){$('heatmapPanel').scrollIntoView({block:'nearest'});void refreshHeatmap();}
- else{heatmapKey='';heatmapRevision++;}
-};
-$('heatmapSignal').onchange=()=>void refreshHeatmap();
-$('heatmapBins').onchange=()=>void refreshHeatmap();
-$('samplePanel').ontoggle=()=>{
- revealSamplePreview=$('samplePanel').open;
- if(revealSamplePreview){
-  void refreshSamplePreview();
- }else{
-  sampleKey='';
-  sampleRevision++;
- }
-};
-$('sampleDownloadTarget').onload=()=>{
- const body=$('sampleDownloadTarget').contentDocument?.body;
- if(!body?.textContent.trim())return;
- try{
-  $('sampleWarnings').textContent='CSV download unavailable. '+JSON.parse(body.textContent).error;
- }catch{
-  $('sampleWarnings').textContent='CSV download unavailable.';
- }
-};
 function readFilterCondition(prefix){
  const signal=$(prefix+'Signal').value;
  const operator=$(prefix+'Operator').value;
@@ -1659,7 +1480,16 @@ $('clearFilter').onclick=()=>{
  setSampleFilter(null);
  return plot();
 };
-function cycle(step){const i=state.files.findIndex(f=>f.id===current);if(state.files.length){current=state.files[(i+step+state.files.length)%state.files.length].id;renderFiles();plot();}}$('prev').onclick=()=>cycle(-1);$('next').onclick=()=>cycle(1);
+function cycle(step){
+ const files=recordingsInNavigationOrder();
+ if(!files.length)return;
+ const i=files.findIndex(f=>f.id===current);
+ current=files[(i+step+files.length)%files.length].id;
+ renderFiles();
+ plot();
+}
+$('prev').onclick=()=>cycle(-1);
+$('next').onclick=()=>cycle(1);
 $('saved').onchange=()=>{if($('saved').value!=='')apply(state.views[Number($('saved').value)]);};
 $('viewSearch').oninput=()=>renderSaved();
 $('save').onclick=guard(async()=>{const v=settings();if(!$('viewname').value.trim())throw Error('Give this view a name.');if(state.views.some(t=>t.name===v.name)&&!confirm('Replace saved view “'+v.name+'”?'))return;await api('save',v);await refresh();message('Saved “'+v.name+'”. It will be available next time you open the app.');});
