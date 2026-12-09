@@ -85,6 +85,8 @@ In the GalEngTools repository, open **Actions → Build Windows release → Run 
 
 The artifact contains `Dauch_EAF_Graph_Viewer_Windows.zip`, `Dauch_EAF_Graph_Viewer_Source.zip` and `SHA256SUMS.txt`. The workflow builds and tests the package without creating a tag or publishing a GitHub release. The workflow's narrow pull request check uses version `0.0.0` and keeps its output off the release artifact list.
 
+Changes to `graph_viewer.py` or `test_viewer.py` trigger the pull request check, including when the browser HTML and packaging scripts are unchanged.
+
 For the same build steps locally, start in a clean checkout with Python dependencies installed in `.venv` and Node on PATH. Run `.\build_windows_release.ps1 -ReleaseVersion X.Y.Z`. The script runs the source suite and Node cursor checks, builds the versioned launcher, verifies both ZIPs, and starts the extracted engine with generated legacy and VisualKB recordings. The two optional private-fixture tests skip in this path. The automated engine check complements the browser, native launcher, and clean-machine acceptance checks for a release.
 
 ## Publish a release
