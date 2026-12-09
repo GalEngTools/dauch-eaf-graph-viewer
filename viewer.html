@@ -977,6 +977,8 @@ async function refreshHistogram(view=settings(),files=viewFiles(view)){
     :'['+edges[i]+', '+edges[i+1]+(i===indices.length-1?']':')'));
    const ticks=edges.map((edge,i)=>({edge,i}))
     .filter(({i})=>constant?i===0:i===indices.length||i%Math.ceil(indices.length/5)===0);
+   const tickLabels=ticks.map(({edge})=>formatStatistic(edge));
+   const roundedTicksCollide=new Set(tickLabels).size!==tickLabels.length;
    const traces=series.map(({recording,style,counts})=>{
     const count=counts.reduce((total,value)=>total+value,0);
     return {type:'bar',x:indices,y:counts,customdata:ranges,
@@ -989,7 +991,8 @@ async function refreshHistogram(view=settings(),files=viewFiles(view)){
     margin:{t:8,b:90,l:58,r:12},paper_bgcolor:'white',plot_bgcolor:'#fafbfc',
     xaxis:{type:'linear',title:{text:plotlyText(result.signal)},automargin:true,
      range:[-.5,indices.length-.5],tickvals:ticks.map(({i})=>constant?0:i-.5),
-     ticktext:ticks.map(({edge})=>formatStatistic(edge)),fixedrange:true},
+     ticktext:roundedTicksCollide?ticks.map(({edge})=>String(edge)):tickLabels,
+     ...(roundedTicksCollide?{tickangle:-30}:{}),fixedrange:true},
     yaxis:{title:{text:'Sample count'},tickformat:',d',rangemode:'tozero',fixedrange:true},
    },{displayModeBar:false,responsive:false});
    if(revision===histogramRevision){
