@@ -5,6 +5,7 @@
 | Symptom | Check/action |
 | --- | --- |
 | Launcher cannot find/start the engine | Extract the entire ZIP. Keep `engine` beside the launcher EXE. Do not run just the EXE from inside the ZIP. |
+| Version and **Check for updates** are missing | The viewer can still open recordings. If `VERSION.txt` was temporarily unavailable, reopen the launcher once it is readable. |
 | Browser page no longer loads | Reopen the launcher and use **Open graph viewer**. Old local session URLs stop working when their launcher closes. |
 | Launcher says the local viewer stopped | Close and reopen the launcher, then load the recordings again. Saved views remain available. |
 | Recording rejected | Check it is a complete supported `.rph` file. CSV input and unknown binary layouts are not supported. Keep the original file for diagnosis. |

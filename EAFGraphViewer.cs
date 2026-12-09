@@ -35,8 +35,15 @@ public class GraphViewer : Form {
         var installDir = AppDomain.CurrentDomain.BaseDirectory;
         var versionFile = Path.Combine(installDir, "VERSION.txt");
         var updateScript = Path.Combine(installDir, "Update-GraphViewer.ps1");
+        string version = null;
         if (File.Exists(versionFile) && File.Exists(updateScript)) {
-            Text += " " + File.ReadAllText(versionFile).Trim();
+            // Version metadata is needed for updates, while the viewer can run without it.
+            try { version = File.ReadAllText(versionFile).Trim(); }
+            catch (IOException) { }
+            catch (UnauthorizedAccessException) { }
+        }
+        if (version != null) {
+            Text += " " + version;
             update.Text = "Check for updates";
             update.Size = new Size(205, 42);
             buttons.Controls.Add(update);

@@ -49,20 +49,38 @@ class DropCheck {
 
     [STAThread] static int Main(string[] args) {
         bool engineExit = args.Length == 3 && args[2] == "--engine-exit";
+        bool lockedVersion = args.Length > 2 && args[2] == "--locked-version";
         bool startup = args.Length > 2 && args[2] == "--startup-mixed";
         bool mixed = startup || (args.Length > 2 && args[2] == "--mixed");
-        var paths = args.Skip(mixed ? 3 : 2).ToArray();
+        var paths = args.Skip(mixed || lockedVersion ? 3 : 2).ToArray();
         if ((mixed && paths.Length != 4) || (!engineExit && paths.Length == 0)) {
             Console.WriteLine("Usage: DropCheck launcher settings [--mixed | --startup-mixed] paths");
             Console.WriteLine("For --mixed pass valid, corrupt, valid, and a separate valid retry file.");
             Console.WriteLine("Usage: DropCheck launcher settings --engine-exit");
+            Console.WriteLine("Usage: DropCheck launcher settings --locked-version paths");
             return 2;
         }
 
         Environment.SetEnvironmentVariable("LOCALAPPDATA", Path.GetFullPath(args[1]));
-        var type = Assembly.LoadFrom(Path.GetFullPath(args[0])).GetType("GraphViewer");
-        var form = (Form)Activator.CreateInstance(type, new object[]{startup ? paths.Take(3).ToArray() : new string[0]});
+        string launcher = Path.GetFullPath(args[0]);
+        var type = Assembly.LoadFrom(launcher).GetType("GraphViewer");
+        Form form;
+        try {
+            using (var versionLock = lockedVersion
+                ? File.Open(Path.Combine(Path.GetDirectoryName(launcher), "VERSION.txt"), FileMode.Open, FileAccess.Read, FileShare.None)
+                : null) {
+                form = (Form)Activator.CreateInstance(type, new object[]{startup ? paths.Take(3).ToArray() : new string[0]});
+            }
+        } catch (TargetInvocationException ex) {
+            Console.WriteLine("FAIL: launcher could not start: " + ex.InnerException.Message);
+            return 1;
+        }
         var flags = BindingFlags.NonPublic | BindingFlags.Instance;
+        if (lockedVersion && ((Button)type.GetField("update", flags).GetValue(form)).Parent != null) {
+            Console.WriteLine("FAIL: launcher offered updates without a readable version");
+            form.Dispose();
+            return 1;
+        }
         var picker = (Button)type.GetField("choose", flags).GetValue(form);
         var timer = new Timer {Interval = 250};
         bool passed = false;
@@ -150,6 +168,8 @@ class DropCheck {
         Application.Run(form);
         if (passed && engineExit)
             Console.WriteLine("PASS: the launcher disabled recording loads and browser opening, rejected drops, and showed restart guidance after its engine stopped.");
+        else if (passed && lockedVersion)
+            Console.WriteLine("PASS: the launcher opened and loaded recordings when VERSION.txt was locked at startup.");
         else if (passed)
             Console.WriteLine(mixed ? "PASS: both valid recordings loaded, warning identified the corrupt file, picker re-enabled and a later drop loaded."
                                     : "PASS: all dropped recordings loaded and the picker re-enabled.");
