@@ -1,5 +1,11 @@
 # Validation and bug hunt — 2026-11-13
 
+## Heat interval navigation — 2026-12-09
+
+- Edge reproduced a misleading jump with a generated recording. The first interval zoomed to the reported time, but a current filter left only a sample from a later event in the plot data.
+- The browser regression checks the UTC zoom, retention of the chosen signal and filter rule, manual re-enabling of the rule, all three phase currents when no Y signals are selected, and unchanged saved-view files.
+- The regression passed in Edge against source and the freshly extracted Windows engine. The local release build passed the Node cursor checks and archive/engine smoke checks. Of 53 Python tests, 51 passed and the two optional private-recording tests skipped.
+
 ## Heat recording checks — 2026-12-09
 
 - The generated-recording regression covers the notebook’s low/high current rule, gap boundaries, first-charge energy, PX3 kWh/ton, and invalid thresholds.

@@ -180,6 +180,10 @@ The sample filter moved to a collapsible sidebar panel with independent conditio
 
 The main graph places its variable legend to the right when there is room and moves it below the plot when labels need more width.
 
+## Heat interval navigation — 2026-12-09
+
+Following a reported heat interval now pauses active filters and fills an empty chart with the three phase currents. See [validation](VALIDATION.md#heat-interval-navigation--2026-12-09).
+
 ## Heat recording checks — 2026-12-09
 
 Added local checks for first-charge MWh, PX3 kWh/ton, and single-phase intervals with UTC chart navigation.
