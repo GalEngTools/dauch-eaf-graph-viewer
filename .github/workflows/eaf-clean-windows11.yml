@@ -1,0 +1,69 @@
+name: EAF v1.6 clean Windows 11 check
+
+on:
+  push:
+    branches: [test/v16-clean-windows11]
+
+permissions:
+  contents: read
+
+jobs:
+  desktop:
+    runs-on: windows-11-arm
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10
+        with:
+          persist-credentials: false
+      - name: Verify and extract the released Windows ZIP
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $scratch = New-Item -ItemType Directory -Force outputs/clean-acceptance
+          $url = 'https://github.com/GalEngTools/dauch-eaf-graph-viewer/releases/download/v1.5.1'
+          $name = 'Dauch_EAF_Graph_Viewer_Windows.zip'
+          $zip = Join-Path $scratch.FullName $name
+          $manifest = Join-Path $scratch.FullName SHA256SUMS.txt
+          Invoke-WebRequest "$url/SHA256SUMS.txt" -OutFile $manifest
+          Invoke-WebRequest "$url/$name" -OutFile $zip
+          $line = @(Get-Content $manifest | Where-Object { $_.EndsWith($name) })
+          if ($line.Count -ne 1 -or (Get-FileHash -LiteralPath $zip).Hash -ne ($line[0] -split '\s+')[0]) {
+            throw 'Release checksum differs'
+          }
+          $package = Join-Path $scratch.FullName package
+          Expand-Archive -LiteralPath $zip -DestinationPath $package
+          $app = Join-Path $package 'Dauch EAF Graph Viewer'
+          if ((Get-Content (Join-Path $app VERSION.txt)).Trim() -ne '1.5.1') { throw 'Unexpected package version' }
+          $os = Get-CimInstance Win32_OperatingSystem
+          $win = Get-ItemProperty 'HKLM:/SOFTWARE/Microsoft/Windows NT/CurrentVersion'
+          "Host: $($os.Caption), $($win.DisplayVersion), build $($os.BuildNumber).$($win.UBR), $([Runtime.InteropServices.RuntimeInformation]::OSArchitecture)"
+          "EAF_PACKAGE_ROOT=$app" | Add-Content $env:GITHUB_ENV
+          "EAF_HISTORY_ENGINE=$(Join-Path $app 'engine/EAFGraphEngine.exe')" | Add-Content $env:GITHUB_ENV
+      - name: Verify the native launcher
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          & .github/checks/verify-desktop-launch.ps1
+      - name: Check fresh Edge and Chrome profiles
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          python .github/checks/make-generated-rph.py
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $roots = @($env:ProgramFiles, [Environment]::GetEnvironmentVariable('ProgramFiles(x86)'), $env:ProgramW6432) | Where-Object { $_ } | Select-Object -Unique
+          $browsers = @(
+            @{ Name='Edge'; Relative='Microsoft/Edge/Application/msedge.exe' }
+            @{ Name='Chrome'; Relative='Google/Chrome/Application/chrome.exe' }
+          )
+          foreach ($browser in $browsers) {
+            $path = $roots | ForEach-Object { Join-Path $_ $browser.Relative } | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
+            if (!$path) {
+              if ($browser.Name -eq 'Edge') { throw 'Edge not installed on the runner' }
+              "$($browser.Name) unavailable; optional browser check skipped."
+              continue
+            }
+            $env:EAF_TEST_BROWSER = $path
+            "$($browser.Name) $((Get-Item -LiteralPath $path).VersionInfo.ProductVersion)"
+            node .github/checks/clean-profile.cjs
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          }
