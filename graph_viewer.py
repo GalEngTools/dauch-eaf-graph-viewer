@@ -822,6 +822,97 @@ class Session:
             yield int(np.count_nonzero(eligible)), sample_rows(
                 key, file, view["x_signal"], include_x, base_x, series, eligible)
 
+    def heat_aggregates(self, request):
+        methods = ("mean", "min", "max", "final")
+        entries = request.get("variables")
+        if not isinstance(entries, list) or not 1 <= len(entries) <= 32:
+            raise ValueError("Choose between 1 and 32 variables.")
+        aggregations = {}
+        for entry in entries:
+            if not isinstance(entry, dict):
+                raise ValueError("Invalid aggregate variable.")
+            name, method = entry.get("name"), entry.get("method", "mean")
+            if not isinstance(name, str) or not name.strip() or name in aggregations or method not in methods:
+                raise ValueError("Choose distinct variables and valid aggregation methods.")
+            aggregations[name] = method
+
+        _, files, _ = self.sample_query({"files": request.get("files", []),
+                                        "signals": [{"name": name} for name in aggregations]})
+        heats, missing = {}, []
+        for _, file in files:
+            recording = file["recording"]
+            columns = {name: index for index, name in enumerate(recording.names)}
+            heat_column = columns.get("HeatNo", columns.get("HeatNumber0LSW"))
+            if heat_column is None:
+                match = re.search(r"([0-9]{1,10})$", Path(file["name"]).stem)
+                if not match or not 1 <= int(match[1]) <= 2_147_483_647:
+                    missing.append(f'{file["name"]}: heat number unavailable.')
+                    continue
+                groups = [(int(match[1]), slice(None))]
+            else:
+                values = recording.values[:, heat_column]
+                valid = np.isfinite(values) & (values > 0) & (values < 2_147_483_648)
+                valid &= values == np.trunc(values)
+                indices = np.flatnonzero(valid)
+                if len(indices) != len(values):
+                    missing.append(f'{file["name"]}: skipped {len(values) - len(indices)} rows without a valid heat number.')
+                if not len(indices):
+                    continue
+                ids = values[indices].astype(np.int64)
+                unique, counts = np.unique(ids, return_counts=True)
+                if len(unique) > 500:
+                    raise ValueError("Select recordings containing no more than 500 heat numbers.")
+                groups = zip(unique.tolist(), np.split(indices[np.argsort(ids, kind="stable")],
+                                                       np.cumsum(counts)[:-1]), strict=True)
+
+            unavailable = [name for name in aggregations if name not in columns]
+            if unavailable:
+                missing.append(f'{file["name"]}: missing ' + ", ".join(unavailable))
+            for heat, indices in groups:
+                summaries = heats.setdefault(heat, {})
+                if len(heats) > 500:
+                    raise ValueError("Select recordings containing no more than 500 heat numbers.")
+                for name, method in aggregations.items():
+                    if name not in columns:
+                        continue
+                    values = recording.values[indices, columns[name]]
+                    finite = np.isfinite(values)
+                    samples = values[finite].astype(float)
+                    if not len(samples):
+                        continue
+                    count = len(samples)
+                    last_time = None
+                    if method == "mean":
+                        value = sample_mean(samples)
+                    elif method == "min":
+                        value = float(samples.min())
+                    elif method == "max":
+                        value = float(samples.max())
+                    else:
+                        times = recording.milliseconds[indices][finite]
+                        last = len(times) - 1 - int(np.argmax(times[::-1]))
+                        last_time, value = int(times[last]), float(samples[last])
+                    if name in summaries:
+                        old, old_count, old_time = summaries[name]
+                        if method == "mean":
+                            value = old + (value - old) * (count / (count + old_count))
+                        elif method == "min":
+                            value = min(old, value)
+                        elif method == "max":
+                            value = max(old, value)
+                        elif last_time < old_time:
+                            last_time, value = old_time, old
+                        count += old_count
+                    summaries[name] = value, count, last_time
+
+        numbers = sorted(heats)
+        series = []
+        for name, method in aggregations.items():
+            points = [heats[number].get(name, (None, 0, None)) for number in numbers]
+            series.append({"name": name, "method": method, "values": [point[0] for point in points],
+                           "counts": [point[1] for point in points]})
+        return {"heats": numbers, "series": series, "missing": missing}
+
     def historical_report(self, request):
         view, files, signals = self.sample_query(request)
         if len(signals) != 1:
@@ -1252,6 +1343,8 @@ def make_server(session, port=0):
                     self.send(session.correlation(data))
                 elif route == "heat-summary":
                     self.send(session.heat_summary(data))
+                elif route == "heat-aggregates":
+                    self.send(session.heat_aggregates(data))
                 elif route == "historical-report":
                     self.send(session.historical_report(data))
                 elif route == "save":

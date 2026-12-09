@@ -118,6 +118,14 @@ Assign the signals you want to compare to different Y axes, then choose **Chart 
 
 Zoom or pan in any panel to move the shared horizontal range. Each panel keeps its own Y scale and manual settings. The vertical cursor follows the same X coordinate across the panels, and a pin records the Y coordinate of the panel you clicked. Switching the layout clears existing pins. Save the view to reuse the layout and signal assignments.
 
+## Plot heat aggregates
+
+Choose **Heat aggregates** above the graph, then pick a recorded variable and select **Add variable**. Each variable starts with **Average**. Use its dropdown to choose **Min**, **Max**, or **Final**. The X axis shows heat numbers in order. Hover over a point to see its value and the number of finite samples for that variable and heat.
+
+The tab uses all finite samples from checked recordings. It groups rows by a recorded `HeatNo` or `HeatNumber0LSW` tag and uses trailing filename digits for files without either tag. Repeated heat numbers form one group. Average weights each finite sample equally. Final uses the latest finite sample by recorded time. If a tag or valid heat number is missing, the chart reports which recording or rows were affected.
+
+Choose **Recording graph** to switch back to sample-level plotting. The aggregate variable choices and methods stay available during the current session.
+
 ## Compare daily or monthly history
 
 Load the recordings you want to compare, check their inclusion boxes, and add a Y signal. Open **Historical trend report**. Choose a recorded or calculated Y signal and group the report by **Day** or **Month**. The report uses the checked recordings even while the main chart is set to **One file at a time**.

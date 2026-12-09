@@ -22,6 +22,8 @@ Heat recording checks use the entered precision for both current thresholds. See
 
 The v1.6 bug hunt checked report PDF rendering, view JSON transfer and packaged recording recovery. The [backlog](BACKLOG.md) records the removal of the EAF-06 sample table and CSV controls and the EAF-20 heatmap panel. See [validation](VALIDATION.md#v16-exports-and-recovery--2026-12-09).
 
+The **Heat aggregates** workspace compares checked recordings at the heat level. It retains a per-variable aggregation method during the session and uses HeatNo as the X axis.
+
 ## Current publication and licensing
 
 As of November 13, 2026, GitHub reports this repository public, matching the owner's publication instruction. The owner subsequently authorized MIT for original project code. See [LICENSING](../LICENSING.md); the older private-publication checks below are historical, not the current visibility. v1.1.0 includes project/Python/distribution notices and the tested X–Y runtime; earlier release assets remain unchanged.
