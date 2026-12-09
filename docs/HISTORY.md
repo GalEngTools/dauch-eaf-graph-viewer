@@ -26,6 +26,8 @@ On 2026-12-08, EAF-18 added color-coded X–Y and rotating 3D scatter for three 
 
 On 2026-12-08, EAF-19 added a Pearson correlation matrix with per-cell sample counts for 2 to 12 recorded or calculated Y signals.
 
+On 2026-12-09, the Correlation recording picker adopted the main picker’s labels for matching filenames. See [validation](VALIDATION.md#v16-correlation-recording-picker--2026-12-09).
+
 On 2026-12-08, EAF-22 added an in-viewer summary for one recording, including the original recording bounds and signal statistics for the active sample selection.
 
 On 2026-12-08, EAF-23 added historical reports for one signal across loaded recordings, grouped by day or month of first UTC sample.

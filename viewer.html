@@ -788,7 +788,7 @@ async function refreshCorrelation(view=settings(),files=viewFiles(view)){
  if(!$('correlationPanel').open)return;
  const picker=$('correlationRecording'),status=$('correlationStatus');
  const previous=picker.value;
- picker.replaceChildren(...files.map(file=>new Option(file.name,file.id)));
+ picker.replaceChildren(...files.map(file=>new Option(recordingLabel(file),file.id)));
  if(files.some(file=>file.id===previous))picker.value=previous;
  picker.disabled=files.length<2;
  const count=view.signals.length+view.calculated_signals.length;
