@@ -1001,6 +1001,18 @@ class ViewerTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "one signal"):
                 session.histogram({**view, "signals": [{"name": "Current1"}, {"name": "Current2"}]})
 
+    def test_heat_aggregate_mean_is_independent_of_recording_order(self):
+        with tempfile.TemporaryDirectory() as folder:
+            session = Session(folder)
+            first = session.add("first42.rph", sample_fixture(("Power",), [(1e16,), (1,)], [(1000, 0), (1001, 0)]))
+            second = session.add("second42.rph", sample_fixture(("Power",), [(-1e16,)], [(1002, 0)]))
+            for files in ([first, second], [second, first]):
+                result = session.heat_aggregates({"files": [file["id"] for file in files],
+                                                 "variables": [{"name": "Power"}]})
+                self.assertEqual(result["heats"], [42])
+                self.assertEqual(result["series"][0]["counts"], [3])
+                self.assertEqual(result["series"][0]["values"], [1 / 3])
+
     def test_heat_aggregates_group_rows_and_duplicate_recordings(self):
         columns = ("HeatNumber0LSW", "AvgSF", "Power", "Current", "Energy")
         stamps = [(1000, 0), (1001, 0), (1002, 0), (1003, 0)]

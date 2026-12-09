@@ -164,6 +164,8 @@ EAF-20 adds a time-by-recording heatmap with a shared color scale for one Y sign
 
 On 2026-12-09, the heatmap engine adopted the report mean calculation so small values remain represented when large values cancel.
 
+Heat aggregates likewise averages original samples across files to preserve small contributions when large values cancel.
+
 ## Chart presentation and image downloads in source — 2026-12-08
 
 EAF-14 adds saved grid and legend preferences and chart-only PNG or JPEG downloads at three resolutions.

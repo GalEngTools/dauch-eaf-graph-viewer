@@ -155,6 +155,8 @@ EAF-20 adds a comparison heatmap that groups one recorded or calculated Y signal
 
 The retained heatmap engine shares the report mean calculation so opposing large values preserve smaller contributions. See [validation](VALIDATION.md#eaf-20-recording-comparison-heatmaps--2026-12-08).
 
+Heat aggregates applies the same mean calculation to the original samples across checked recordings. See [aggregate averages](VALIDATION.md#heat-aggregate-averages--2026-12-09).
+
 ## Release and RPH follow-up — 2026-12-08
 
 GitHub has a [published v1.1.0 Windows ZIP](https://github.com/TheIlluminate92/dauch-eaf-graph-viewer/releases/tag/v1.1.0) with a matching checksum. The repository had local packaging scripts and no GitHub Actions build at audit time. One newer RPH was reported to fail. Obtain the exact error and a privately available sample before changing the reader. See the [review evidence](VALIDATION.md#release-and-compatibility-review--2026-12-08) and [diagnostic steps](OPERATIONS.md#newer-rph-fails-to-open).
