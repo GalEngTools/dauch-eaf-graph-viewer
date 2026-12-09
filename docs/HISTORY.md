@@ -204,6 +204,10 @@ The chart could collapse as analysis and report cards accumulated below it. The 
 
 The Heat aggregates chart now follows the window width and height while its tab is active and keeps its current zoom. See [validation](VALIDATION.md#heat-aggregates-chart-resize--2026-12-09).
 
+## Active chart tab — 2026-12-09
+
+Reselecting the active chart tab now preserves the current plot and zoom. See [validation](VALIDATION.md#active-chart-tab--2026-12-09).
+
 ## Windows updater checksum compatibility — 2026-12-09
 
 The updater uses the Windows .NET SHA-256 implementation to verify the release ZIP. This keeps checksum verification available when the launcher’s PowerShell process cannot resolve Get-FileHash.
