@@ -18,6 +18,8 @@ on:
       - 'graph_viewer.py'
       - 'test_viewer.py'
       - 'viewer.html'
+      - 'cursor_tools.js'
+      - 'test_cursor_tools.cjs'
 
 permissions:
   contents: read

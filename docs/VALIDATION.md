@@ -141,6 +141,12 @@
 - Thirty-two Python tests passed and two private-recording tests skipped. The added source checks covered matching context after reopening recording contents in reverse order, distinct aligned context, two writer sessions, scoped removal, invalid inputs, and preserving damaged settings. The Node cursor suite covered signed UTC, elapsed and X–Y deltas including differing Y scales.
 - A generated recording in the freshly packaged Windows build passed an Edge smoke check for saving a named point and a measurement, restoring exact pins, switching X mode and hiding the saved items, returning them in a new engine session, and removing a saved point.
 
+## v1.6 cursor precision — 2026-12-09
+
+- Edge reproduced the issue with a generated recording. The previous cursor and pin rows displayed two positive Y coordinates as zero and the saved measurement showed their negative difference as -0.
+- The Node regression covers positive and negative small values, ordinary decimals, aligned time and X–Y measurement summaries. Edge against source and the freshly extracted Windows engine verified distinct live and pinned coordinates, a negative Y difference near -1.11e-10, and restoration of both pins from the saved measurement.
+- The Windows build passed the archive and engine checks. A separate packaged Edge check exercised stacked-chart zoom and pin retention, saved style, and PNG and JPEG downloads. Of 55 Python tests, 53 passed and the two optional private-recording tests skipped.
+
 ## EAF-08 synchronized charts — 2026-12-08
 
 - Thirty Python tests and the Node cursor suite passed. Two private-recording tests skipped. The new source check covers the default for older views, save/reload, invalid options and unchanged plot data.

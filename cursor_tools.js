@@ -19,7 +19,13 @@
  }
  function axisValue(axis,fraction){const a=numeric(axis,axis.range[0]),b=numeric(axis,axis.range[1]);return a+(b-a)*fraction;}
  function axisFraction(axis,value){const a=numeric(axis,axis.range[0]),b=numeric(axis,axis.range[1]);return b===a?NaN:(value-a)/(b-a);}
- function number(value){return Number.isFinite(value)?Number(value.toPrecision(7)).toLocaleString('en-US',{maximumFractionDigits:8}):'—';}
+ function number(value){
+  if(!Number.isFinite(value))return '—';
+  const rounded=Number(value.toPrecision(7));
+  // Fixed-point labels can round small nonzero coordinates and deltas to zero.
+  if(value!==0&&Math.abs(value)<1e-6)return rounded.toExponential();
+  return rounded.toLocaleString('en-US',{maximumFractionDigits:8});
+ }
  function time(value,type){return type==='date'?new Date(value).toISOString().replace('T',' ').replace('Z',' UTC'):number(value)+(type==='signal'?'':' min');}
  function xLabel(point){return point.type==='signal'?'X ('+point.xLabel+')':point.type==='aligned'?'Aligned time':'Time';}
  function yReadout(point){

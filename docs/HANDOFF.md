@@ -95,6 +95,8 @@ Use [the Sergio walkthrough](USER_GUIDE.md#walkthrough-sergios-first-comparison)
 
 Saved annotations and measurements preserve distinct cursor coordinates in the local settings folder. Pins in PNG exports and process-event heat alignment remain follow-up items.
 
+Cursor readouts, pins and saved measurements now display very small nonzero values in scientific notation. See [validation](VALIDATION.md#v16-cursor-precision--2026-12-09).
+
 ## Continue safely
 
 EAF-12 loads top-level RPH files by [local modification date](USER_GUIDE.md#add-recordings-by-modification-date) from a remembered folder or the browser picker. The saved-folder workflow was tested with generated files in local Windows folders. The plant share and the original AMI Reporter date basis still need confirmation.

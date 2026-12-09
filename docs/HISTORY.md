@@ -126,6 +126,10 @@ EAF-15 replaces per-value trace checks with array masks and reuses the X validit
 
 EAF-10 adds named points and measurements based on temporary chart pins. Stored items match the recording contents and chart context. Measurements retain both endpoints and show signed differences on comparable axes.
 
+## v1.6 cursor precision — 2026-12-09
+
+Cursor coordinates and saved measurement differences with magnitudes below one millionth now use scientific notation. See [validation](VALIDATION.md#v16-cursor-precision--2026-12-09).
+
 ## Recording management in source — 2026-12-08
 
 EAF-11 adds filename search in the loaded recording list and bulk inclusion or exclusion of matching files in overlay mode.
