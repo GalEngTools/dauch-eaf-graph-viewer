@@ -1,5 +1,9 @@
 # Validation and bug hunt — 2026-11-13
 
+## Right-side variable legend — 2026-12-09
+
+- A Chromium fixture using the bundled Plotly library and generated traces verified that the vertical legend stayed within 680 px and 1,000 px charts and cleared the right-axis titles in the two- and four-axis configurations.
+
 ## Sidebar sample filters and saved-view deletion — 2026-12-09
 
 - The source regression covers three active rules, a disabled missing-signal rule, preserving checkbox states, and the unfiltered result when all rules are disabled.

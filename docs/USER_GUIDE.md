@@ -181,7 +181,7 @@ To find the item again, reopen the same recordings and return to the same signal
 
 ## Chart controls
 
-Use the mouse wheel over the chart to zoom, drag a region to zoom into it, and double-click to reset. The toolbar also offers pan, zoom, reset, and PNG export. Click legend entries to hide/show individual traces.
+Use the mouse wheel over the chart to zoom, drag a region to zoom into it, and double-click to reset. The toolbar also offers pan, zoom, reset, and PNG export. Click variable names in the legend to the right of the graph to hide or show individual traces.
 
 **Scatter** shows sample points. **Lines + points** shows both. Thickness and line-shape controls are inactive for scatter-only plots. All recording lines are solid. Marker shapes distinguish files when points are shown and repeat after six files.
 

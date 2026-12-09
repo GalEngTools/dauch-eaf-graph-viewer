@@ -1248,7 +1248,7 @@ async function plot(){
     xaxis:{title:{text:xTitle},type:clock?'date':'linear',domain,showgrid:view.show_grid,
      ...(stacked?{anchor:panels.at(-1)[1].ref}:{}),...axisLayout(view.axes.x,clock)},
     ...yLayouts,
-    legend:{orientation:'h',y:stacked?-.09:-.3,maxheight:0.22},
+    legend:{orientation:'v',xref:'container',x:1,xanchor:'right',y:1,yanchor:'top'},
     ...(view.legend==='auto'?{}:{showlegend:view.legend==='show'}),
     uirevision:JSON.stringify([context,view.axes,viewportRevision]),
    },{
