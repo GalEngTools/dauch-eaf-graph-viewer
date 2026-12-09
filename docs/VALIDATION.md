@@ -33,6 +33,7 @@
 ## Heat recording checks — 2026-12-09
 
 - The generated-recording regression covers the notebook’s low/high current rule, gap boundaries, first-charge energy, PX3 kWh/ton, and invalid thresholds.
+- For a generated reading of 20, the prior viewer reported an interval at a high threshold of 20.0000001. Source and packaged Edge checks now exclude that reading and include a reading of 3 when the low threshold is 3.0000001.
 
 ## Right-side variable legend — 2026-12-09
 

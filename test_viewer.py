@@ -883,6 +883,18 @@ class ViewerTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 session.recording_checks({"id": rec["id"], "low": 20, "high": 3})
 
+    def test_recording_checks_compare_full_precision_thresholds(self):
+        with tempfile.TemporaryDirectory() as folder:
+            session = Session(folder)
+            recording = session.add("threshold.rph", sample_fixture(
+                ("Current1", "Current2", "Current3"),
+                [(2, 20, 20), (3, 25, 25)], [(1000, 0), (1001, 0)],
+            ))
+            request = {"id": recording["id"]}
+            self.assertEqual(session.recording_checks(request)["events"][0]["samples"], 1)
+            self.assertEqual(session.recording_checks({**request, "high": 20.0000001})["event_count"], 0)
+            self.assertEqual(session.recording_checks({**request, "low": 3.0000001})["events"][0]["samples"], 2)
+
     def test_three_signal_scatter_preserves_finite_filtered_triplets(self):
         with tempfile.TemporaryDirectory() as folder:
             session = Session(folder)

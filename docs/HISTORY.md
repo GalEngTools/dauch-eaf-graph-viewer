@@ -202,4 +202,6 @@ Following a reported heat interval now pauses active filters and fills an empty 
 
 ## Heat recording checks — 2026-12-09
 
+Phase checks preserve the entered precision when comparing decimal current thresholds against recorded samples.
+
 Added local checks for first-charge MWh, PX3 kWh/ton, and single-phase intervals with UTC chart navigation.
