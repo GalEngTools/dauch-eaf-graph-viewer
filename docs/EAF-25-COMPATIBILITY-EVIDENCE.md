@@ -1,0 +1,5 @@
+# EAF-25 additional RPH evidence
+
+[PR #38](https://github.com/GalEngTools/dauch-eaf-graph-viewer/pull/38) validated legacy and VisualKB RPH with generated recordings in a freshly extracted Windows package. Its recorded results also cover all 644 channels on both axes in four real VisualKB recordings, UTC timestamps, gaps, and rejection of truncated input. The packaged Edge check covered mixed overlays and rejection. The PR reported 48 Python tests and the Node cursor suite passing, with two older private-fixture checks skipped. These are historical results from #38.
+
+No recording that demonstrates an additional parsing failure or incorrect readings was identified in this follow-up. This evidence review leaves the reader unchanged. For a new case, retain the original recording locally and capture the viewer version, producer version, exact error or discrepancy, and trusted reference channel names, timestamps, values and gap boundaries. Reproduce it on the current release before extending the reader. Use a generated regression fixture and verify the correction plus truncated-file rejection against a freshly extracted Windows build.
