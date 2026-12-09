@@ -135,7 +135,7 @@ Saved chart annotations use a separate `annotations.json` file. Each item stores
 
 ## Saved views and limits
 
-`views.json` is a list of validated view objects. Saves re-read it under an operating-system file lock and replace it atomically. Invalid existing settings are preserved and block saving until repaired or moved aside. Reading session state reloads the saved view file, allowing another window's completed saves to be discovered on refresh.
+`views.json` is a list of validated view objects with unique names after trimming. Saves re-read it under an operating-system file lock and replace it atomically. Invalid existing settings are preserved and block saving until repaired or moved aside. Reading session state reloads the saved view file, allowing another window's completed saves to be discovered on refresh.
 
 The browser first requests a guarded save for both **Save** and **Import view**. The engine checks the trimmed name against the current settings under the same lock as the write. If that name already exists, the browser asks for confirmation before retrying with replacement enabled.
 

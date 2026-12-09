@@ -1541,6 +1541,33 @@ class ViewerTests(unittest.TestCase):
                 session.save_annotation(entry)
             self.assertEqual(saved.read_text(encoding="utf-8"), "damaged data")
 
+    def test_duplicate_saved_view_names_block_rewrites_and_preserve_file(self):
+        with tempfile.TemporaryDirectory() as folder:
+            session = Session(folder)
+            settings = Path(folder) / "views.json"
+            duplicate = [
+                {"name": "Heat review", "group": "First", "signals": [{"name": "Current1"}]},
+                {"name": " Heat review ", "group": "Second", "signals": [{"name": "Current2"}]},
+            ]
+            before = json.dumps(duplicate, indent=4).encode()
+            for action, arguments in ((session.save, {"name": "New view", "signals": []}),
+                                      (session.delete_view, "Heat review")):
+                with self.subTest(action=action.__name__):
+                    settings.write_bytes(before)
+                    with self.assertRaisesRegex(ValueError, "Saved view names must be unique"):
+                        action(arguments)
+                    self.assertEqual(settings.read_bytes(), before)
+
+            settings.write_bytes(before)
+            reopened = Session(folder)
+            self.assertIn("Original settings retained", reopened.warning)
+            self.assertEqual(reopened.views, {})
+            duplicate[1]["name"] = "Second heat review"
+            settings.write_text(json.dumps(duplicate), encoding="utf-8")
+            reopened.reload_views()
+            self.assertEqual(reopened.warning, "")
+            self.assertEqual(set(reopened.views), {"Heat review", "Second heat review"})
+
     def test_external_view_changes_and_recovery(self):
         with tempfile.TemporaryDirectory() as d:
             first=Session(d);second=Session(d)

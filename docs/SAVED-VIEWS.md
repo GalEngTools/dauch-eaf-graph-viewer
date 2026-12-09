@@ -32,6 +32,8 @@ v1.1.0 ignores sample filters and plots all samples. Saving any view in v1.1.0 c
 
 The trimmed view name is unique across groups. The viewer asks before Save or Import replaces an existing name, including a view saved in another window. Confirming a save with the same name and a different group moves that view. Older builds may drop the group when saving.
 
+If two entries in a restored or merged settings file have the same trimmed name, the viewer preserves the original file and blocks changes to saved views. Back up the file and give the entries distinct names in the repaired copy.
+
 Standard views have their own buttons. A custom view can share a standard view’s name and remains selectable under **My saved views**.
 
 Each signal object requires a string `name` of 1–255 characters. Optional `axis` is `left`, `right`, `left2` or `right2` (default left). Older builds reject views using an outer scale. Back up the settings before rolling back. Optional `color` is a seven-character hexadecimal color such as `#c8102e` (that value is the default). Unknown fields are not retained by validation.
