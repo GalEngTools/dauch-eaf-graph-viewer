@@ -279,3 +279,9 @@ This run exercised the packaged engine on the development host. The [acceptance 
 - Fresh packaged engine passed generated legacy and VisualKB parsing and plot checks and the settings recovery check. Edge 158.0.4370.61 rendered both layouts in one overlay and retained both after rejecting an unrecognized recording. The Python suite had 48 passes and two optional private-recording skips. The Node cursor suite passed.
 
 - PR review added a packaged startup-path regression. A malformed filename between two valid RPH arguments was named in the warning. Both valid recordings loaded, including a file with a non-ASCII filename, and a later drop succeeded.
+
+## Windows updater checksum compatibility — 2026-12-09
+
+- The unmodified v1.5.0 launcher found public v1.5.1 and downloaded the Windows ZIP and checksum. It reported that Get-FileHash was unavailable and left VERSION.txt at 1.5.0.
+- In Windows PowerShell 5.1, the replacement helper matched a known SHA-256 vector and produced a different result after a one-byte change with Get-FileHash disabled in the test.
+- Invoked the apply worker directly on an isolated v1.5.0 copy staged with the official v1.5.1 ZIP. It installed v1.5.1, opened the replacement launcher and its engine, kept the original version in a backup folder, and preserved the generated saved view byte for byte.

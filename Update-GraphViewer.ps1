@@ -20,6 +20,20 @@ function Get-Version([string]$Text) {
     return [version]$Matches[1]
 }
 
+
+function Get-Sha256([string]$Path) {
+    $sha256 = [Security.Cryptography.SHA256]::Create()
+    try {
+        $stream = [IO.File]::OpenRead($Path)
+        try {
+            return [BitConverter]::ToString($sha256.ComputeHash($stream)).Replace('-', '')
+        } finally {
+            $stream.Dispose()
+        }
+    } finally {
+        $sha256.Dispose()
+    }
+}
 if ($Apply) {
     # The staged folder and backup are on the same volume as the installation.
     $parent = Split-Path -Parent $InstallDir
@@ -107,7 +121,7 @@ try {
     })
     if ($expected.Count -ne 1) { throw 'The Windows ZIP checksum is missing or ambiguous.' }
     Invoke-WebRequest -UseBasicParsing -Uri $asset.browser_download_url -TimeoutSec 180 -OutFile $zip
-    if ((Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash -ine $expected[0]) {
+    if ((Get-Sha256 $zip) -ine $expected[0]) {
         throw 'The downloaded ZIP did not match the release checksum.'
     }
     Add-Type -AssemblyName System.IO.Compression.FileSystem
