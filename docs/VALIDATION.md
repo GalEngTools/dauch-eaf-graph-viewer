@@ -46,6 +46,8 @@
 
 ## Heat interval navigation — 2026-12-09
 
+- Edge reproduced a reset to the full recording after toggling Grid lines in a heat-interval zoom. The fix keeps the same UTC bounds across that style change and resets them when switching recordings.
+
 - Edge reproduced a misleading jump with a generated recording. The first interval zoomed to the reported time, but a current filter left only a sample from a later event in the plot data.
 - The browser regression checks the UTC zoom, retention of the chosen signal and filter rule, manual re-enabling of the rule, all three phase currents when no Y signals are selected, and unchanged saved-view files.
 - The regression passed in Edge against source and the freshly extracted Windows engine. The local release build passed the Node cursor checks and archive/engine smoke checks. Of 53 Python tests, 51 passed and the two optional private-recording tests skipped.
