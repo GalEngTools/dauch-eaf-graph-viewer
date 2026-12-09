@@ -893,7 +893,7 @@ class Session:
         return csv_chunks(row for _, group in self.sample_groups(query, []) for row in group)
 
     def recording_checks(self, request):
-        _, files, _ = self.sample_query({"files": [request["id"]]})
+        _, files, _ = self.sample_query({"files": [request["id"]], "signals": []})
         _, file = files[0]
         recording = file["recording"]
         columns = {name: index for index, name in enumerate(recording.names)}
