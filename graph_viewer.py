@@ -1103,8 +1103,15 @@ class Session:
                 eligible &= keep
             return float(values[eligible].max()) if eligible.any() else None
 
-        charge = columns.get("ChargeNumber", columns.get("ChargeNumb"))
-        first_charge = finite_max("ChrgMWH", recording.values[:, charge] == 1) if charge is not None else None
+        primary_charge = columns.get("ChargeNumber")
+        alternate_charge = columns.get("ChargeNumb")
+        charge = primary_charge if primary_charge is not None else alternate_charge
+        first_charge = None
+        if charge is not None:
+            charge_values = recording.values[:, charge]
+            if primary_charge is not None and alternate_charge is not None:
+                charge_values = np.where(np.isfinite(charge_values), charge_values, recording.values[:, alternate_charge])
+            first_charge = finite_max("ChrgMWH", charge_values == 1)
         return {"first_charge_mwh": first_charge, "px3_kwh_per_ton": finite_max("OperKwhPerTon"),
                 "events": events, "event_count": event_count, "missing": phase_missing}
 
