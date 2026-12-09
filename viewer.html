@@ -395,7 +395,25 @@ function viewFiles(view){
  return state.files.filter(f=>view.mode==='overlay'?!hidden.has(f.id):f.id===current);
 }
 function guard(action){return async(...args)=>{try{await action(...args);}catch(e){message(e.message);}};}
-async function refresh(){state=await api('state');if(!state.files.some(f=>f.id===current))current=state.files[0]?.id||null;renderFiles();renderSignals();renderSaved();renderPresets();if(state.warning)message(state.warning);}
+let sessionRefresh;
+function refresh(){
+ const request=api('state').then(next=>{
+  // A caller with an older response must finish against the newer state too.
+  if(request!==sessionRefresh)return sessionRefresh;
+  state=next;
+  if(!state.files.some(file=>file.id===current))current=state.files[0]?.id||null;
+  renderFiles();
+  renderSignals();
+  renderSaved();
+  renderPresets();
+  if(state.warning)message(state.warning);
+ }, error=>{
+  if(request!==sessionRefresh)return sessionRefresh;
+  throw error;
+ });
+ sessionRefresh=request;
+ return request;
+}
 function renderPresets(){
  const presets=$('presets');
  presets.replaceChildren();

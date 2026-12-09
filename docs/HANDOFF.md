@@ -62,6 +62,8 @@ EAF-18 adds [three-signal scatter](USER_GUIDE.md#compare-three-recorded-signals)
 
 EAF-11 adds [recording search and bulk overlay controls](USER_GUIDE.md#open-and-compare-recordings) for files already loaded into the session.
 
+Overlapping session refreshes now keep the recording list, picker, and chart on the latest state. See [validation](VALIDATION.md#v16-recording-refresh-order--2026-12-09).
+
 EAF-22 adds a [heat summary](USER_GUIDE.md#review-a-heat-summary) for one recording with original UTC metadata and filtered statistics for selected recorded or calculated signals.
 
 EAF-23 adds [daily and monthly historical reports](USER_GUIDE.md#compare-daily-or-monthly-history) with recording counts, eligible sample counts and sample-weighted trends for one selected signal.
