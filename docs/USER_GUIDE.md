@@ -47,6 +47,8 @@ Give the view a name and click **Save**. Choose it under **My saved views** next
 
 A saved copy can use the same name as a standard view. Click the standard view button to apply the original settings, or choose the copy under **My saved views** to apply your settings.
 
+If a selected view changes in another window, refresh the page and choose its current version before deleting it.
+
 Saved settings live in `%LOCALAPPDATA%\Dauch\EAF Graph Viewer\views.json`. Recordings must be reopened in each new launcher session.
 
 **Save** and **Import view** ask before replacing an existing name, including a view saved in another window. Leading and trailing spaces in a view name are ignored. Cancel to keep the existing view.

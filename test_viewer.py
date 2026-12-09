@@ -367,6 +367,50 @@ class ViewerTests(unittest.TestCase):
             with self.subTest(invalid=invalid), self.assertRaises(ValueError):
                 validate_view({**view, "sample_filter": {"conditions": invalid}})
 
+    def test_stale_view_deletion_preserves_recreated_definition(self):
+        with tempfile.TemporaryDirectory() as folder:
+            reader = Session(folder)
+            writer = Session(folder)
+            name = "Heat review"
+            writer.save({"name": name, "signals": [{"name": "Current1"}]})
+            server, url = make_server(reader)
+            thread = threading.Thread(target=server.serve_forever, daemon=True)
+            thread.start()
+
+            def current_revision():
+                with urlopen(url + "state") as response:
+                    state = json.load(response)
+                return next(view for view in state["views"] if view["name"] == name).get("revision", "")
+
+            def delete(revision):
+                body = json.dumps({"name": name, "expected_revision": revision}).encode()
+                headers = {"Content-Type": "application/json"}
+                with urlopen(Request(url + "delete-view", data=body, headers=headers)) as response:
+                    return json.load(response)
+
+            try:
+                stale_revision = current_revision()
+                writer.delete_view(name)
+                updated = writer.save({"name": name, "signals": [{"name": "Current2"}]})
+                settings = Path(folder) / "views.json"
+                before = settings.read_bytes()
+                with self.assertRaises(HTTPError) as conflict:
+                    delete(stale_revision)
+                with conflict.exception as response:
+                    self.assertEqual(response.code, 400)
+                    self.assertIn("changed in another window", json.load(response)["error"])
+                self.assertEqual(settings.read_bytes(), before)
+                self.assertEqual(Session(folder).views[name], updated)
+
+                fresh_revision = current_revision()
+                self.assertNotEqual(fresh_revision, stale_revision)
+                self.assertEqual(delete(fresh_revision), {"ok": True})
+                self.assertEqual(Session(folder).views, {})
+            finally:
+                server.shutdown()
+                server.server_close()
+                thread.join()
+
     def test_delete_saved_view_preserves_other_windows_saves(self):
         with tempfile.TemporaryDirectory() as folder:
             first = Session(folder)
@@ -511,7 +555,8 @@ class ViewerTests(unittest.TestCase):
                 self.assertEqual(fresh["name"], "Other heat")
                 confirmed = save("save", replacement)
                 self.assertEqual(confirmed["signals"][0]["name"], "Current2")
-                self.assertEqual(Session(folder).views, {"Heat review": confirmed, "Other heat": fresh})
+                self.assertEqual(Session(folder).views,
+                                 {"Heat review": validate_view(confirmed), "Other heat": validate_view(fresh)})
             finally:
                 server.shutdown()
                 server.server_close()

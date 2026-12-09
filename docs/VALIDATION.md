@@ -201,6 +201,12 @@
 - The source regression verifies that Save and Delete preserve the file byte for byte, including from a session opened before the duplicate file appeared. Edge against source and the freshly extracted Windows engine verified the warning and successful saves after repairing the generated settings file with distinct names.
 - The Windows build passed the Node cursor and archive/engine checks. Of 69 Python tests, 67 passed and the two optional private-recording tests skipped. The packaged settings recovery check passed.
 
+## v1.6 stale saved-view deletion — 2026-12-09
+
+- Edge against the previous source showed that an older tab could delete a view that another tab had removed and recreated under the same name with different signals. The HTTP regression verifies that an older revision now preserves the replacement byte for byte and the current revision permits deletion.
+- Edge against source and the freshly extracted Windows engine checked the same two-tab workflow with and without uploading a generated recording in the older tab. The upload refreshed the list of saved views while the chart kept the previously applied settings. After reselecting the current view, saving an update and deleting it both succeeded.
+- The guarded Save and saved-view picker regressions also passed in Edge against source. The Windows build passed the Node cursor and archive/engine checks. Of 72 Python tests, 70 passed and the two optional private-recording tests skipped. The packaged settings recovery check passed.
+
 ## EAF-09 event alignment — 2026-12-08
 
 - Thirty-one Python tests and the Node cursor suite passed. Two private-recording tests skipped. Generated recordings covered first rising and falling crossings, missing tags, invalid crossings through gaps and nonfinite samples, filtering, exports and saved-rule reload.
