@@ -257,3 +257,7 @@ Release packaging now uses extended Windows paths for its file operations so it 
 ## Heat aggregates by recording heat number — 2026-12-09
 
 Added a Heat aggregates workspace with one point per heat and independent Average, Min, Max, or Final selection per recorded variable.
+
+## Windows engine rebuild staging — 2026-12-09
+
+PyInstaller now rebuilds directly into the staged engine folder. Rebuilding the app removes leftover runtime files before creating the next Windows ZIP. See [validation](VALIDATION.md#windows-engine-rebuild-staging--2026-12-09).

@@ -417,3 +417,8 @@ This run exercised the packaged engine on the development host. The [acceptance 
 - On Windows 11 26H2, the v1.5.0 launcher with the corrected updater installed the official v1.5.1 release after confirmation and started its replacement launcher and engine automatically. All 185 installed files matched the Windows release ZIP. The prior v1.5.0 launcher and generated saved-view file matched their original hashes.
 - Verified the published v1.5.0 and v1.5.1 ZIP checksums, then ran them from separate disposable folders. The v1.5.0 launcher started its matching engine after rollback. Views saved in both versions reopened in both packages, the generated recording traces matched, and the settings file stayed byte for byte unchanged during rollback.
 - The merged apply worker restored a disposable v1.5.0 folder after the staged replacement was made unavailable. The failure test redirected its error dialog to the console. The restored folder matched the original application files byte for byte, and its engine reopened both saved views.
+
+## Windows engine rebuild staging — 2026-12-09
+
+- The previous build left a generated text marker from an earlier engine in its staging directory and put it in the rebuilt Windows ZIP. The updated build replaced the staging directory and excluded the marker from the archive.
+- The fresh extraction kept the existing engine executable path and passed generated legacy and VisualKB plotting. The native drop harness exercised a mixed batch and an engine exit. Edge plotted a generated recording and restored a saved view after an engine restart.
