@@ -195,6 +195,12 @@
 - Edge against source and the freshly extracted Windows engine checked reopening the page, selecting each same-name view, importing another custom copy, and clearing the saved selection by choosing a new X signal. A selected view with two spaces in its name stayed selected while it matched the search, and deleting it preserved the other views.
 - The guarded-save browser regression and packaged settings recovery check also passed. The Windows build passed the Node cursor and archive/engine checks. Of 61 Python tests, 59 passed and the two optional private-recording tests skipped.
 
+## v1.6 duplicate saved-view names — 2026-12-09
+
+- Edge against the previous source saved a new view over a generated settings file containing two views with the same trimmed name. The resulting file had silently lost the earlier definition.
+- The source regression verifies that Save and Delete preserve the file byte for byte, including from a session opened before the duplicate file appeared. Edge against source and the freshly extracted Windows engine verified the warning and successful saves after repairing the generated settings file with distinct names.
+- The Windows build passed the Node cursor and archive/engine checks. Of 69 Python tests, 67 passed and the two optional private-recording tests skipped. The packaged settings recovery check passed.
+
 ## EAF-09 event alignment — 2026-12-08
 
 - Thirty-one Python tests and the Node cursor suite passed. Two private-recording tests skipped. Generated recordings covered first rising and falling crossings, missing tags, invalid crossings through gaps and nonfinite samples, filtering, exports and saved-rule reload.

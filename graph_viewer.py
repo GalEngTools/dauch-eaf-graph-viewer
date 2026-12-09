@@ -618,8 +618,14 @@ class Session:
         values = json.loads(saved.read_text(encoding="utf-8"))
         if not isinstance(values, list):
             raise ValueError("Saved views must be a list.")
-        clean = [validate_view(v) for v in values]
-        return {v["name"]: v for v in clean}
+        views = {}
+        for value in values:
+            view = validate_view(value)
+            name = view["name"]
+            if name in views:
+                raise ValueError("Saved view names must be unique.")
+            views[name] = view
+        return views
 
     def reload_views(self):
         with self.lock, views_lock(self.path):

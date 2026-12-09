@@ -128,6 +128,10 @@ Save and import now check the current settings under the shared file lock before
 
 The page tracks whether the applied view came from a standard button or the saved-view picker. The picker uses the exact saved name through search and refresh. See [validation](VALIDATION.md#v16-saved-view-picker-identity--2026-12-09).
 
+## v1.6 duplicate saved-view names — 2026-12-09
+
+The engine checks the whole settings list for duplicate trimmed names before Save or Delete can replace it. See [validation](VALIDATION.md#v16-duplicate-saved-view-names--2026-12-09).
+
 ## Overlay performance in source — 2026-12-08
 
 EAF-15 replaces per-value trace checks with array masks and reuses the X validity mask per recording. The generated benchmark returned the same plot response bytes before and after the change.

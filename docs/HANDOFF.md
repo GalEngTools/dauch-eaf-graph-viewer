@@ -102,6 +102,8 @@ Use [the Sergio walkthrough](USER_GUIDE.md#walkthrough-sergios-first-comparison)
 
 The standard view buttons and the saved-view picker now keep separate selections when a saved copy shares a standard view’s name. See [validation](VALIDATION.md#v16-saved-view-picker-identity--2026-12-09).
 
+The viewer preserves a settings file with duplicate trimmed names and blocks saved-view writes until the file is repaired or moved aside. See [validation](VALIDATION.md#v16-duplicate-saved-view-names--2026-12-09).
+
 ## Open work and owners
 
 | Gap | Owner and next evidence |
