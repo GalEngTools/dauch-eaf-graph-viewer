@@ -1,5 +1,10 @@
 # Validation and bug hunt — 2026-11-13
 
+## Sidebar sample filters and saved-view deletion — 2026-12-09
+
+- The source regression covers three active rules, a disabled missing-signal rule, preserving checkbox states, and the unfiltered result when all rules are disabled.
+- The saved-view regression exercises deletion across two sessions that share a settings folder and verifies that another session's saved view survives.
+
 ## Main graph labels and recording navigation — 2026-12-09
 
 - Check that single and shared Y axes and the legend show variable names, while overlay hover identifies the recording.

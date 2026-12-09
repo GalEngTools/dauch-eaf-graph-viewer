@@ -6,6 +6,8 @@ The main chart now keeps at least 360 CSS pixels of plotting space. The main col
 
 The main graph shows variable names on its Y axes and in the legend. **Set Y and X scale ranges** exposes independent left and right bounds above the chart. Previous and Next use numeric filename order. The sidebar starts with **Loaded recordings** collapsed. The viewer omits the Sample data and Heatmap comparison panels. See [validation](VALIDATION.md#main-graph-labels-and-recording-navigation--2026-12-09).
 
+The left sidebar groups toggleable sample conditions under **Sample filters**. Saved views retain checkbox states, and **Delete view** removes a named selection after confirmation.
+
 ## Current publication and licensing
 
 As of November 13, 2026, GitHub reports this repository public, matching the owner's publication instruction. The owner subsequently authorized MIT for original project code. See [LICENSING](../LICENSING.md); the older private-publication checks below are historical, not the current visibility. v1.1.0 includes project/Python/distribution notices and the tested X–Y runtime; earlier release assets remain unchanged.

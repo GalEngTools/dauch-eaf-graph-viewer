@@ -172,10 +172,30 @@ def validate_filter_condition(rule):
 def validate_sample_filter(rule):
     if rule is None:
         return None
+    if isinstance(rule, dict) and "conditions" in rule:
+        conditions = rule["conditions"]
+        if not isinstance(conditions, list) or not 1 <= len(conditions) <= 32:
+            raise ValueError("Provide between 1 and 32 sample filter conditions.")
+        clean = []
+        for condition in conditions:
+            validated = validate_filter_condition(condition)
+            enabled = condition.get("enabled")
+            if not isinstance(enabled, bool):
+                raise ValueError("Each filter condition needs an enabled checkbox state.")
+            clean.append({**validated, "enabled": enabled})
+        return {"conditions": clean}
     condition = validate_filter_condition(rule)
     if rule.get("and") is not None:
         condition["and"] = validate_filter_condition(rule["and"])
     return condition
+
+
+def active_filter_conditions(rule):
+    if rule is None:
+        return []
+    if "conditions" in rule:
+        return [condition for condition in rule["conditions"] if condition["enabled"]]
+    return [rule, rule["and"]] if "and" in rule else [rule]
 
 
 def validate_alignment(rule):
@@ -401,16 +421,16 @@ def pearson_pair(left, right):
 
 
 def recording_inputs(files, view, missing, filter_matches):
+    conditions = active_filter_conditions(view["sample_filter"])
     for key, file in files:
         recording = file["recording"]
         columns = {name: index for index, name in enumerate(recording.names)}
         keep = None
-        rule = view["sample_filter"]
-        if rule is not None:
+        if conditions:
             try:
-                keep = filter_mask(rule, recording, columns)
-                if "and" in rule:
-                    keep &= filter_mask(rule["and"], recording, columns)
+                keep = filter_mask(conditions[0], recording, columns)
+                for condition in conditions[1:]:
+                    keep &= filter_mask(condition, recording, columns)
             except KeyError as error:
                 missing.append(f'{file["name"]}: filter signal {error.args[0]}')
                 continue
@@ -662,6 +682,20 @@ class Session:
             self.views = updated
         return view
 
+    def delete_view(self, name):
+        if not isinstance(name, str) or not name:
+            raise ValueError("Choose a saved view to delete.")
+        with self.lock, views_lock(self.path):
+            if self.warning:
+                raise ValueError(self.warning)
+            updated = self.read_views()
+            if name not in updated:
+                raise ValueError("That saved view no longer exists.")
+            del updated[name]
+            replace_settings(self.path / "views.json", list(updated.values()))
+            self.views = updated
+        return {"ok": True}
+
     def annotation_scope(self, context):
         if not isinstance(context, str) or len(context) > MAX_SETTINGS:
             raise ValueError("Invalid annotation chart context.")
@@ -822,7 +856,7 @@ class Session:
                 samples = values[valid_x & np.isfinite(values)]
                 statistics.append({"recording": file["name"], "signal": label, **summarize_samples(samples)})
         return {
-            "recording": metadata, "filter_matches": matches.get(key) if view["sample_filter"] else metadata["samples"],
+            "recording": metadata, "filter_matches": matches.get(key) if active_filter_conditions(view["sample_filter"]) else metadata["samples"],
             "eligible_samples": eligible_samples, "statistics": statistics, "missing": missing,
         }
 
@@ -1149,6 +1183,8 @@ def make_server(session, port=0):
                     self.send(session.historical_report(data))
                 elif route == "save":
                     self.send(session.save(data))
+                elif route == "delete-view":
+                    self.send(session.delete_view(data["name"]))
                 elif route == "save-recording-folder":
                     self.send({"path": session.save_recording_folder(data["path"])})
                 elif route == "load-recording-folder":

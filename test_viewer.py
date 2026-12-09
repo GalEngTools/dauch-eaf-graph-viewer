@@ -259,6 +259,44 @@ class ViewerTests(unittest.TestCase):
                 with self.subTest(bad=bad), self.assertRaises(ValueError):
                     validate_view({**STANDARD_VIEWS[0], "sample_filter": bad})
 
+    def test_multiple_toggleable_filter_conditions(self):
+        conditions = [
+            {"signal": "Current1", "operator": "ge", "threshold": 0, "enabled": True},
+            {"source": "elapsed", "operator": "ge", "threshold": 1 / 60, "enabled": True},
+            {"signal": "Current2", "operator": "le", "threshold": 2, "enabled": True},
+            {"signal": "Missing", "operator": "gt", "threshold": 5, "enabled": False},
+        ]
+        with tempfile.TemporaryDirectory() as folder:
+            session = Session(folder)
+            recording = session.add("generated.rph", fixture())
+            view = {"name": "Filtered", "files": [recording["id"]],
+                    "signals": [{"name": "Current2"}], "sample_filter": {"conditions": conditions}}
+            plot = session.data(view)
+            self.assertEqual(plot["filter_matches"], {recording["id"]: 1})
+            self.assertEqual(plot["missing"], [])
+            self.assertEqual([row["sample"] for row in session.sample_preview(view)["rows"]], [2])
+            session.save(view)
+            self.assertEqual(Session(folder).views["Filtered"]["sample_filter"], {"conditions": conditions})
+            unfiltered = {"conditions": [{**row, "enabled": False} for row in conditions]}
+            self.assertEqual(session.data({**view, "sample_filter": unfiltered}),
+                             session.data({**view, "sample_filter": None}))
+            self.assertEqual(session.heat_summary({**view, "sample_filter": unfiltered})["filter_matches"],
+                             recording["rows"])
+        for invalid in ([], conditions * 9, [{**conditions[0], "enabled": 1}]):
+            with self.subTest(invalid=invalid), self.assertRaises(ValueError):
+                validate_view({**view, "sample_filter": {"conditions": invalid}})
+
+    def test_delete_saved_view_preserves_other_windows_saves(self):
+        with tempfile.TemporaryDirectory() as folder:
+            first = Session(folder)
+            first.save({"name": "Delete me", "signals": [{"name": "Current1"}]})
+            second = Session(folder)
+            second.save({"name": "Keep me", "signals": [{"name": "Current2"}]})
+            self.assertEqual(first.delete_view("Delete me"), {"ok": True})
+            self.assertEqual(list(Session(folder).views), ["Keep me"])
+            with self.assertRaisesRegex(ValueError, "no longer exists"):
+                first.delete_view("Delete me")
+
     def test_chart_appearance_roundtrips_without_changing_plot_data(self):
         legacy = {"name": "Comparison", "signals": [{"name": "Current1"}]}
         defaults = validate_view(legacy)

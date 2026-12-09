@@ -173,3 +173,7 @@ The loaded recording list now starts collapsed in the sidebar. Its header shows 
 The Heatmap comparison panel was removed from the viewer.
 
 The existing independent axis bounds are now easier to find under **Set Y and X scale ranges**, directly below the chart layout selector.
+
+## Sidebar sample filters and saved-view deletion — 2026-12-09
+
+The sample filter moved to a collapsible sidebar panel with independent condition checkboxes. Saved views retain the full list. A confirmed Delete view action removes the chosen view from local settings.

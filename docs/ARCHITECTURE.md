@@ -44,7 +44,7 @@ Current implementation limits columns to 1–4096 and rows to 1–65535. Nonfini
 
 ## Sample filtering
 
-A saved view can filter each file by a recorded tag or elapsed minutes, using a threshold comparison or inclusive bounds. An optional second condition intersects the two sample masks. Missing tag names skip the file with a notice. Nonfinite values fail the rule. The plot response reports matches by recording ID before X/Y availability is considered, and skips recordings with zero matches.
+A saved view can filter each file by a recorded tag or elapsed minutes, using a threshold comparison or inclusive bounds. Up to 32 conditions can be stored with individual enabled flags. The engine intersects the masks of the enabled conditions and also accepts the legacy single condition and optional `and` field. Missing tag names skip the file with a notice. Nonfinite values fail the rule. The plot response reports matches by recording ID before X/Y availability is considered, and skips recordings with zero matches.
 
 Filtering replaces excluded sample coordinates and associated X–Y timestamp metadata with nulls, preserving sample order and existing gap markers. It leaves original recording arrays unchanged and retains the full-size plot guard. The active rule is part of chart context, so changing it clears old pins and zoom.
 
@@ -151,6 +151,7 @@ All routes are relative to the random session URL. They are implementation detai
 | POST | `historical-report` | JSON sample selection for one Y signal, plus daily or monthly grouping and optional inclusive UTC date bounds. Returns period statistics and recording/sample counts. |
 | POST | `samples.csv` | Form field `selection` containing JSON settings and recording IDs. Returns a streamed CSV attachment. |
 | POST | `save` | Validated named view JSON. |
+| POST | `delete-view` | Saved view name. Removes that entry from the current settings file under the shared settings lock. |
 | POST | `annotations`, `save-annotation`, `remove-annotation` | List, add or remove a chart-scoped saved point or measurement. |
 | POST | `heatmap` | JSON selection of recordings and one Y signal, plus optional filter, alignment and bin count. Returns shared elapsed-time edges, per-recording mean arrays and sample counts. |
 | POST | `remove` | Remove a recording ID from memory. |
