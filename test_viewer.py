@@ -132,6 +132,19 @@ class ViewerTests(unittest.TestCase):
                 engine.heatmap({"files": [alpha["id"]]})
             with self.assertRaisesRegex(ValueError, "bins"):
                 engine.heatmap({"files": [alpha["id"]], "signals": [{"name": "Y"}], "bins": True})
+    def test_heatmap_mean_preserves_samples_when_large_values_cancel(self):
+        with tempfile.TemporaryDirectory() as folder:
+            session = Session(folder)
+            recording = session.add("cancelling.rph", sample_fixture(
+                ("Large", "Small"), [(1, 0), (0, 1), (-1, 0), (0, 3), (0, 5), (0, 7)],
+                [(1000, 0), (1001, 0), (1002, 0), (1010, 0), (1011, 0), (1012, 0)],
+            ))
+            request = {"files": [recording["id"]], "signals": [], "bins": 3,
+                       "calculated_signals": [{"name": "Balanced", "formula": "Large * 1e16 + Small"}]}
+            row = session.heatmap(request)["rows"][0]
+            self.assertEqual(row["counts"], [3, 0, 3])
+            self.assertEqual(row["means"], [1 / 3, None, 5])
+
     def test_overlay_preserves_values_and_breaks_gaps(self):
         with tempfile.TemporaryDirectory() as d:
             s=Session(d);a=s.add('first.rph',fixture());b=s.add('second.rph',fixture(delta=100))
