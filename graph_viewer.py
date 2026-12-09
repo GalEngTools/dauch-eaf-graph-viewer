@@ -844,6 +844,7 @@ class Session:
         _, files, _ = self.sample_query({"files": request.get("files", []),
                                         "signals": [{"name": name} for name in aggregations]})
         heats, missing = {}, []
+        mean_inputs = {}
         for _, file in files:
             recording = file["recording"]
             columns = {name: index for index, name in enumerate(recording.names)}
@@ -888,8 +889,9 @@ class Session:
                     count = len(samples)
                     last_time = None
                     if method == "mean":
-                        value = sample_mean(samples)
-                    elif method == "min":
+                        mean_inputs.setdefault((heat, name), []).append(samples)
+                        continue
+                    if method == "min":
                         value = float(samples.min())
                     elif method == "max":
                         value = float(samples.max())
@@ -899,9 +901,7 @@ class Session:
                         last_time, value = int(times[last]), float(samples[last])
                     if name in summaries:
                         old, old_count, old_time = summaries[name]
-                        if method == "mean":
-                            value = old + (value - old) * (count / (count + old_count))
-                        elif method == "min":
+                        if method == "min":
                             value = min(old, value)
                         elif method == "max":
                             value = max(old, value)
@@ -909,6 +909,11 @@ class Session:
                             last_time, value = old_time, old
                         count += old_count
                     summaries[name] = value, count, last_time
+
+        # Combine the original samples before averaging. Rounded file means can lose small values.
+        for (heat, name), groups in mean_inputs.items():
+            samples = groups[0] if len(groups) == 1 else np.concatenate(groups)
+            heats[heat][name] = sample_mean(samples), len(samples), None
 
         numbers = sorted(heats)
         series = []
