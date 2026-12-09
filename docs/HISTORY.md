@@ -151,3 +151,7 @@ EAF-27 adds an isolated check that exercises the packaged engine through corrupt
 ## Windows launcher mixed-file loading — 2026-12-09
 
 EAF-27 acceptance found that a rejected file stopped the launcher from loading later files in the batch. The launcher now reports rejected filenames together and makes successfully loaded recordings available in the viewer.
+
+## Main chart height — 2026-12-09
+
+The chart could collapse as analysis and report cards accumulated below it. The main column now scrolls and the plot has a viewport-scaled minimum. The stacked layout retains its panel sizing. See the [layout check](VALIDATION.md#main-chart-height--2026-12-09).

@@ -1,5 +1,9 @@
 # Validation and bug hunt — 2026-11-13
 
+## Main chart height — 2026-12-09
+
+- A Chromium layout check at 1280 × 720 used the viewer markup with application scripts disabled. The main plot measured 396 CSS pixels with the report cards collapsed and with Historical trend report expanded. A four-panel stacked layout retained 582 pixels. The main column scrolled to keep the report cards reachable.
+
 ## EAF-26 Windows release build — 2026-12-08
 
 - Ran the reusable release build locally on Windows with test version `0.0.0`. Forty-seven Python tests and the Node cursor suite passed. Two optional private-fixture tests skipped.
