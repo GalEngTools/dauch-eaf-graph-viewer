@@ -463,6 +463,7 @@ function updateRecordingLabels(files){
  }
 }
 function recordingLabel(file){return recordingLabels.get(file.id)??file.name;}
+function analysisRecordingLabel({recording,recording_id}){return recordingLabels.get(recording_id)??recording;}
 function matchingRecordings(){
  const query=$('recordingSearch').value.trim().toLowerCase();
  return state.files.filter(f=>f.name.toLowerCase().includes(query));
@@ -991,7 +992,7 @@ function renderStatistics(rows, status){
  const body=document.createDocumentFragment();
  for(const row of rows){
   const tr=el('tr');
-  tr.append(el('td',row.recording),el('td',row.signal),...statisticCells(row));
+  tr.append(el('td',analysisRecordingLabel(row)),el('td',row.signal),...statisticCells(row));
   body.append(tr);
  }
  $('statisticsRows').replaceChildren(body);
@@ -1023,7 +1024,7 @@ async function refreshHistogram(view=settings(),files=viewFiles(view)){
   files:files.map(file=>file.id),signals:signal.formula?[]:[signal],calculated_signals:signal.formula?[signal]:[],
   x:view.x,x_signal:view.x_signal,sample_filter:view.sample_filter,alignment:view.alignment,bins:Number($('histogramBins').value)
  };
- const key=JSON.stringify(selection);
+ const key=JSON.stringify([selection,files.map(recordingLabel)]);
  if(key===histogramKey)return;
  histogramKey=key;
  const revision=++histogramRevision;
@@ -1050,10 +1051,11 @@ async function refreshHistogram(view=settings(),files=viewFiles(view)){
     .filter(({i})=>constant?i===0:i===indices.length||i%Math.ceil(indices.length/5)===0);
    const tickLabels=ticks.map(({edge})=>formatStatistic(edge));
    const roundedTicksCollide=new Set(tickLabels).size!==tickLabels.length;
-   const traces=series.map(({recording,style,counts})=>{
+   const traces=series.map(series=>{
+    const {style,counts}=series;
     const count=counts.reduce((total,value)=>total+value,0);
     return {type:'bar',x:indices,y:counts,customdata:ranges,
-     name:plotlyText(recording)+' ('+count.toLocaleString()+')',marker:{color:colors[style%colors.length]},
+     name:plotlyText(analysisRecordingLabel(series))+' ('+count.toLocaleString()+')',marker:{color:colors[style%colors.length]},
      hovertemplate:'Value: %{customdata}<br>Samples: %{y}<extra>%{fullData.name}</extra>'};
    });
    chart.hidden=false;
@@ -1256,7 +1258,7 @@ async function refreshThreeSignal(view=settings(),files=viewFiles(view)){
  const x=$('threeSignalX').value,y=$('threeSignalY').value,third=$('threeSignalThird').value;
  const display=$('threeSignalMode').value,threeD=display==='3d';
  const selection={files:files.map(file=>file.id),x_signal:x,y_signal:y,third_signal:third,sample_filter:view.sample_filter};
- const key=JSON.stringify([selection,display]);
+ const key=JSON.stringify([selection,display,files.map(recordingLabel)]);
  if(key===threeSignalKey)return;
  threeSignalKey=key;
  const revision=++threeSignalRevision;
@@ -1274,7 +1276,7 @@ async function refreshThreeSignal(view=settings(),files=viewFiles(view)){
   if(!total){status.textContent='No eligible samples. Check the signals and sample filter.';return;}
   const symbols=['circle','square','diamond','cross','x','circle-open'];
   const traces=series.map(recording=>({
-   type:threeD?'scatter3d':'scattergl',mode:'markers',name:plotlyText(recording.recording),
+   type:threeD?'scatter3d':'scattergl',mode:'markers',name:plotlyText(analysisRecordingLabel(recording)),
    x:recording.x,y:recording.y,...(threeD?{z:recording.third}:{}),
    customdata:recording.third.map((value,i)=>[value,recording.samples[i],recording.utc[i]]),
    marker:{size:threeD?4:6,symbol:symbols[recording.style%symbols.length],
@@ -1460,7 +1462,7 @@ async function plot({utcRange}={}){
   const traces=result.traces.map(({meta,...trace})=>({
    ...trace,type:trace.mode==='lines'?'scatter':'scattergl',name:plotlyText(meta.signal),
    x:clock?trace.x.map(value=>value===null?null:plotlyUtc(value)):trace.x,
-   meta:{recording:plotlyText(recordingLabels.get(meta.recording_id)??meta.recording)},
+   meta:{recording:plotlyText(analysisRecordingLabel(meta))},
    hovertemplate:(overlay?'%{meta.recording}<br>':'')+trace.hovertemplate,
   }));
   const render=renderQueue.catch(()=>{}).then(async()=>{
