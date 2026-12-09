@@ -304,6 +304,10 @@ PyInstaller now rebuilds directly into the staged engine folder. Rebuilding the 
 
 The launcher can open the viewer and load recordings when it cannot read `VERSION.txt` at startup. The version label and update control are available on the next launch that can read it. See [validation](VALIDATION.md#windows-launcher-version-file--2026-12-09).
 
+## Windows third-party notice collection — 2026-12-09
+
+Windows notice collection now excludes Python modules and bytecode from packages named `licenses`. The actual notices keep their paths in the ZIP. See [validation](VALIDATION.md#windows-third-party-notice-collection--2026-12-09).
+
 ## Windows packaging long paths — 2026-12-09
 
 Release packaging now uses extended Windows paths for its file operations so it can preserve nested third-party notices when building from a long checkout path. See [validation](VALIDATION.md#windows-packaging-long-paths--2026-12-09).

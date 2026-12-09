@@ -19,6 +19,11 @@
 - The previous verifier rejected a generated ZIP with a version mismatch under standard Python but reported a pass with `-O`. The updated verifier rejects optimized runs before opening the ZIPs. The subprocess regression covers that startup behavior.
 - A separate extraction verified the notice bytes, relative ZIP paths, and packaged engine from a fresh test location. See the [build guide](DEVELOPMENT.md#build-and-package) for the staging and extraction locations.
 
+## Windows third-party notice collection — 2026-12-09
+
+- The earlier Windows ZIP contained 12 Python module and bytecode files in its notice folder from `packaging` and its vendored copies. The rebuilt ZIP excluded those files, including copies left in staging from an earlier build.
+- The remaining notice files kept their relative paths and contents. The regenerated notice index counts the collected notice files, and the packaged engine smoke test passed.
+
 ## Windows launcher engine exit — 2026-12-09
 
 - On the previous Windows package, **Open graph viewer** and **Add RPH files** still appeared available after the local engine stopped. The native harness reproduced this by ending only the engine it had launched.
