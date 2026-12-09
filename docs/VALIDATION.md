@@ -1,5 +1,19 @@
 # Validation and bug hunt — 2026-11-13
 
+## Heat recording checks — 2026-12-09
+
+- The generated-recording regression covers the notebook’s low/high current rule, gap boundaries, first-charge energy, PX3 kWh/ton, and invalid thresholds.
+
+## Right-side variable legend — 2026-12-09
+
+- A Chromium fixture using the bundled Plotly library and generated traces verified that the vertical legend stayed within 680 px and 1,000 px charts and cleared the right-axis titles in the two- and four-axis configurations.
+- In Edge, a generated long tag reproduced an axis-scaling failure in the initial right-side layout. The fallback retained the full label and plotted both traces. Resizing the window from 1,260 to 760 and back to 1,260 CSS pixels moved the normal legend between positions.
+
+## Sidebar sample filters and saved-view deletion — 2026-12-09
+
+- The source regression covers three active rules, a disabled missing-signal rule, preserving checkbox states, and the unfiltered result when all rules are disabled.
+- The saved-view regression exercises deletion across two sessions that share a settings folder and verifies that another session's saved view survives.
+
 ## Main graph labels and recording navigation — 2026-12-09
 
 - Check that single and shared Y axes and the legend show variable names, while overlay hover identifies the recording.

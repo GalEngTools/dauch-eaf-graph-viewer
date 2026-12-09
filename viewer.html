@@ -7,7 +7,13 @@ main label{font-size:13px}main select{font-size:13px;padding:6px}
 /* Preserve the chart's plotting area; the main column scrolls when controls and reports need more room. */
 html,body{height:100%;overflow:hidden}body{height:100dvh;display:flex;flex-direction:column}header{flex:none;padding:14px 22px}.shell{flex:1;min-height:0;grid-template-columns:310px minmax(0,1fr)}aside{min-height:0;max-height:none;scrollbar-width:none;padding:14px}aside::-webkit-scrollbar,.signals::-webkit-scrollbar{display:none}.signals{scrollbar-width:none;max-height:190px}main{display:flex;flex-direction:column;min-height:0;overflow:auto;padding:12px;gap:10px}.card{margin:0;padding:12px;flex:none}#graphCard{flex:1 0 auto;display:flex;flex-direction:column}#description{margin:6px 0;font-size:13px}#caption{font-size:11px;max-height:3em;overflow:auto;scrollbar-width:none}#plotShell{position:relative;flex:1;min-height:clamp(360px,55dvh,640px)}#plot{position:absolute;inset:0;height:100%;min-height:0}#cursorReadout{font-size:12px;min-height:22px;color:#444c57;padding-top:4px;font-variant-numeric:tabular-nums}#chartHelp{font-size:11px;flex:none}#cursorOverlay{position:absolute;inset:0;pointer-events:none;z-index:20;overflow:hidden}#cursorOverlay[hidden]{display:none}.cursor-line{position:absolute;border-color:#68717c;border-style:dashed;border-width:0}.cursor-v{border-left-width:1px}.cursor-h{border-top-width:1px}.cursor-badge{position:absolute;background:#303740;color:white;padding:3px 5px;border-radius:3px;font:12px 'Segoe UI',sans-serif;white-space:nowrap;font-variant-numeric:tabular-nums}#cursorTime{background:#c8102e;transform:translate(-50%,0)}#cursorLeft{transform:translate(-100%,-50%)}#cursorRight{transform:translate(0,-50%)}@media(max-width:850px){.shell{grid-template-columns:235px minmax(0,1fr)}aside{padding:10px}header{padding:10px 16px}header strong{font-size:22px}#plot{height:100%}.signals{max-height:140px}main{padding:8px}.card{padding:9px}button,select,input{padding:6px}#description{font-size:12px}}
 #pinMarkers{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:19}.pin-v{position:absolute;border-left:1px dotted #9babb8;opacity:.6}.pin-v.active{border-color:#c8102e;opacity:1}.pin-dot{position:absolute;transform:translate(-50%,-50%);border-radius:12px;background:#52616f;color:white;font-size:10px;padding:2px 4px}.pin-dot.active{background:#c8102e}#cursorOtherHorizontal{border-color:#9c50ac}#pinList{max-height:210px;overflow:auto;scrollbar-width:thin}.pin-row{display:flex;gap:4px;margin:5px 0}.pin-select{flex:1;text-align:left;white-space:pre-line;font-size:11px;line-height:1.5;padding:5px;min-width:0;overflow-wrap:anywhere}.pin-row.active .pin-select{border-color:#c8102e;background:#fff1f3}.pin-remove{padding:4px 7px;align-self:center}#pinNotice{font-size:11px;line-height:1.4;color:#8b172c;margin:5px 0}#message{max-height:70px;overflow:auto;flex:none}#pinControls{gap:5px}#pinControls button{font-size:12px;padding:5px}
-.signal-choice{display:flex;align-items:center;gap:5px}.signal-choice label{flex:1;min-width:0}.x-choice{font-size:11px;padding:3px 7px}.x-choice.active{background:#c8102e;color:white}.selected{grid-template-columns:minmax(0,1fr) 72px 37px 28px}#xSignal{max-width:300px}#xyControls{margin-top:8px}.row[hidden]{display:none}#filterControls{margin-top:8px}#filterControls summary{cursor:pointer;width:fit-content}#filterForm{margin-top:6px}#filterSignal{max-width:240px}#filterThreshold{width:8em}
+.signal-choice{display:flex;align-items:center;gap:5px}.signal-choice label{flex:1;min-width:0}.x-choice{font-size:11px;padding:3px 7px}.x-choice.active{background:#c8102e;color:white}.selected{grid-template-columns:minmax(0,1fr) 72px 37px 28px}#xSignal{max-width:300px}#xyControls{margin-top:8px}.row[hidden]{display:none}#filterControls{margin-top:8px}#filterControls summary{cursor:pointer;font-weight:600}
+#filterConditions{list-style:none;margin:6px 0;padding:0;max-height:200px;overflow:auto}
+#filterConditions li{display:flex;align-items:center;gap:6px;margin:4px 0}
+#filterConditions label{flex:1;overflow-wrap:anywhere}
+#filterForm{display:grid;gap:6px;margin-top:6px}
+#filterForm .row label{flex:1;min-width:0}
+#filterForm input[type=number]{display:block;width:100%}
 #calculationEditor{margin-top:12px}#calculationEditor summary{cursor:pointer;width:fit-content}
 #calculationForm{display:grid;gap:7px;margin-top:6px}
 #calculationForm input{margin-top:3px}#calculationFormula{font-family:monospace}
@@ -127,6 +133,20 @@ html,body{height:100%;overflow:hidden}body{height:100dvh;display:flex;flex-direc
 <div id="recordingListStatus" class="muted" role="status"></div>
 <div id="fileList" role="region" aria-label="Loaded recording files" tabindex="0"></div>
 </details>
+<details id="filterControls">
+<summary>Sample filters <span id="filterCount" class="muted">(0 active)</span></summary>
+<ul id="filterConditions" aria-label="Sample filter conditions"></ul>
+<form id="filterForm">
+<label>Signal <select id="filterSignal" class="wide" required></select></label>
+<label>Comparison <select id="filterOperator" class="wide"><option value="gt">&gt;</option><option value="ge">≥</option><option value="lt">&lt;</option><option value="le">≤</option><option value="between">Between</option></select></label>
+<div class="row">
+<label><span id="filterThresholdLabel">Threshold</span> <input id="filterThreshold" type="number" step="any" required></label>
+<label id="filterUpperLabel" hidden>Maximum <input id="filterUpper" type="number" step="any" disabled></label>
+</div>
+<button id="addFilter" type="submit">Add condition</button>
+<div id="filterStatus" class="muted" role="status"></div>
+</form>
+</details>
 <h2>Pinned points <span id="pinCount">0 / 10</span></h2><div class="muted">Click the chart to pin coordinates. Pins belong to the current files and signal axes.</div><div id="pinControls" class="row"><button id="liveCursor" disabled>Live cursor</button><button id="clearPins" disabled>Clear pins</button></div><div id="pinNotice" role="status"></div><div id="pinList"></div>
 <details id="annotations"><summary>Annotations and measurements</summary>
 <form id="annotationForm">
@@ -143,7 +163,7 @@ html,body{height:100%;overflow:hidden}body{height:100dvh;display:flex;flex-direc
 <select id="saved" class="wide" aria-label="Choose a saved view"><option value="">Choose a saved view…</option></select>
 <div class="row" style="margin-top:8px"><input id="viewname" aria-label="View name" placeholder="Name this view" maxlength="100"><button id="save">Save</button></div>
 <input id="viewGroup" class="wide" aria-label="View group" placeholder="Group (optional)" maxlength="60" style="margin-top:6px">
-<div class="row" style="margin-top:8px"><button id="export">Export view</button><button id="import">Import view</button><input id="importInput" type="file" accept=".json" hidden></div>
+<div class="row" style="margin-top:8px"><button id="export">Export view</button><button id="import">Import view</button><button id="deleteView" type="button" disabled>Delete view</button><input id="importInput" type="file" accept=".json" hidden></div>
 <h2 id="signalTitle">All signals</h2><div class="muted">Check variables for Y · click X for the horizontal variable.</div><input id="search" class="wide" type="search" placeholder="Find a signal…"><div id="signalList" class="signals"></div><h2>Selected Y signals</h2><div class="muted">Y-L and Y-R are the inner scales. Y-L2 and Y-R2 are the outer scales.</div><div id="selected"></div><button id="clear">Clear Y selection</button>
 <details id="calculationEditor">
 <summary>Calculated signals</summary>
@@ -204,22 +224,6 @@ html,body{height:100%;overflow:hidden}body{height:100dvh;display:flex;flex-direc
  <label>Curve fit <select id="fitDegree"><option value="0">Off</option><option value="1">Linear</option><option value="2">Quadratic</option><option value="3">Cubic</option></select></label>
  <span id="fitStatus" class="muted" role="status"></span>
 </div>
-<details id="filterControls">
-<summary>Sample filter</summary>
-<form id="filterForm" class="row">
-<div class="row"><label>Signal <select id="filterSignal" required><option value="">Choose a signal…</option></select></label>
-<label>Comparison <select id="filterOperator"><option value="gt">&gt;</option><option value="ge">≥</option><option value="lt">&lt;</option><option value="le">≤</option><option value="between">Between</option></select></label>
-<label>Threshold <input id="filterThreshold" type="number" step="any" required></label>
-<label id="filterUpperLabel" hidden>Maximum <input id="filterUpper" type="number" step="any" disabled></label>
-</div>
-<label><input id="filterAnd" type="checkbox"> Add an AND condition</label>
-<div id="filterSecond" class="row" hidden><label>Signal <select id="andFilterSignal" required><option value="">Choose a signal…</option></select></label>
-<label>Comparison <select id="andFilterOperator"><option value="gt">&gt;</option><option value="ge">≥</option><option value="lt">&lt;</option><option value="le">≤</option><option value="between">Between</option></select></label>
-<label>Threshold <input id="andFilterThreshold" type="number" step="any" required></label>
-<label id="andFilterUpperLabel" hidden>Maximum <input id="andFilterUpper" type="number" step="any" disabled></label>
-</div>
-<button type="submit">Apply filter</button><button id="clearFilter" type="button" disabled>Clear filter</button>
-</form></details>
 <details id="alignmentControls">
 <summary id="alignmentSummary">Heat alignment</summary>
 <form id="alignmentForm" class="row">
@@ -282,6 +286,16 @@ html,body{height:100%;overflow:hidden}body{height:100dvh;display:flex;flex-direc
 <tbody id="statisticsRows"></tbody>
 </table></div>
 </details>
+<details id="recordingChecks" class="card">
+<summary>Heat recording checks</summary>
+<form class="row" id="recordingChecksForm" style="margin:8px 0">
+ <label>Low current below <input type="number" id="phaseLow" min="0" step="any" value="3" required></label>
+ <label>High current at least <input type="number" id="phaseHigh" min="0" step="any" value="20" required></label>
+ <button type="submit">Run checks</button>
+</form>
+<div id="recordingChecksStatus" class="muted" role="status"></div>
+<ul id="recordingCheckEvents" style="max-height:220px;overflow:auto"></ul>
+</details>
 <details id="threeSignalPanel" class="card">
 <summary>Three-signal scatter</summary>
 <div class="row">
@@ -330,7 +344,7 @@ html,body{height:100%;overflow:hidden}body{height:100dvh;display:flex;flex-direc
 'use strict';
 // Session state stays separate from reusable views: a saved view never binds to a heat.
 const $=id=>document.getElementById(id), colors=['#c8102e','#2266bb','#18835c','#9c50ac','#c07413','#52616f'];
-let state={files:[],views:[],presets:[]}, selected=[], hidden=new Set(), current=null, generation=0, uploadBusy=false, activeName='', description='', xSignal='', sampleFilter=null;
+let state={files:[],views:[],presets:[]}, selected=[], hidden=new Set(), current=null, generation=0, uploadBusy=false, activeName='', description='', xSignal='', filterConditions=[];
 let editingCalculation=null, calculationRevision=0, alignment=null;
 let axisSettings={},axisXContext='',axisRevision=0;
 const yAxes=Object.entries(EafCursor.Y_AXES);
@@ -340,14 +354,14 @@ const earliestUtc=-62135596800000,latestUtc=253402300799999;
 const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;};
 const message=t=>$('message').textContent=t;
 async function api(route,body,raw=false){const r=await fetch(route,body===undefined?{}:{method:'POST',headers:raw?{}:{'Content-Type':'application/json'},body:raw?body:JSON.stringify(body)});const data=await r.json();if(!r.ok)throw Error(data.error||'Request failed');return data;}
-function settings(){
+function settings({includeDisabledFilters=false}={}){
  const signals=selected.filter(s=>!s.formula).map(s=>({...s}));
  const calculated_signals=selected.filter(s=>s.formula).map(s=>({...s}));
  return {name:$('viewname').value.trim()||activeName||'My view',group:$('viewGroup').value.trim(),signals,calculated_signals,
   mode:$('mode').value,x:$('x').value,x_signal:$('x').value==='signal'?xSignal:'',
   lines:$('lines').value,width:Number($('width').value),chart:$('chart').value,chart_layout:$('chartLayout').value,
   show_grid:$('showGrid').checked,legend:$('chartLegend').value,fit_degree:Number($('fitDegree').value),
-  sample_filter:sampleFilter,alignment,axes:axisSettings};
+  sample_filter:includeDisabledFilters?storedSampleFilter():activeSampleFilter(),alignment,axes:axisSettings};
 }
 function viewFiles(view){
  return state.files.filter(f=>view.mode==='overlay'?!hidden.has(f.id):f.id===current);
@@ -375,6 +389,7 @@ function renderSaved(selectedName){
   }
   picker.append(section);
  }
+ $('deleteView').disabled=picker.value==='';
 }
 function matchingRecordings(){
  const query=$('recordingSearch').value.trim().toLowerCase();
@@ -571,46 +586,61 @@ function fillSignalChoices(id, names, value){
  control.value=value;
 }
 const elapsedFilter = '\u0000elapsed';
-const filterPrefixes = ['filter', 'andFilter'];
+const maxFilterConditions=32;
 const comparisonLabels={lt:'<',le:'≤',gt:'>',ge:'≥'};
-function fillFilterSignals(prefix, names, value){
- const id=prefix+'Signal';
- fillSignalChoices(id, [...names,elapsedFilter],value);
- $(id).options[$(id).options.length-1].text='Minutes from file start';
+function sampleFilterConditions(rule){
+ if(!rule)return [];
+ if(rule.conditions)return rule.conditions.map(condition=>({...condition}));
+ const {and,...first}=rule;
+ return [first,and].filter(Boolean).map(condition=>({...condition,enabled:true}));
 }
-function filterSignalValue(rule){
- return rule?.source==='elapsed' ? elapsedFilter : rule?.signal??'';
+function storedSampleFilter(){
+ return filterConditions.length?{conditions:filterConditions.map(condition=>({...condition}))}:null;
+}
+function activeSampleFilter(){
+ const active=filterConditions.filter(condition=>condition.enabled).map(({enabled,...condition})=>condition);
+ // Keep the chart scope of previously saved annotations for one- and two-condition views.
+ if(active.length<=2)return active[1]?{...active[0],and:active[1]}:active[0]??null;
+ return {conditions:active.map(condition=>({...condition,enabled:true}))};
+}
+function filterSummary(rule){
+ return sampleFilterConditions(rule).filter(condition=>condition.enabled).map(filterDescription).join(' AND ');
 }
 function renderFilterSignals(names){
- filterPrefixes.forEach((prefix,index)=>{
-  fillFilterSignals(prefix,names,$(prefix+'Signal').value || filterSignalValue(index ? sampleFilter?.and : sampleFilter));
- });
+ const control=$('filterSignal');
+ fillSignalChoices('filterSignal',[...names,elapsedFilter],control.value);
+ control.options[control.options.length-1].text='Minutes from file start';
 }
-function updateFilterFields(){
- const second=$('filterAnd').checked;
- $('filterSecond').hidden=!second;
- filterPrefixes.forEach((prefix,index)=>{
-  const enabled=!index||second;
-  const between=$(prefix+'Operator').value==='between';
-  ['Signal','Operator','Threshold'].forEach(field=>$(prefix+field).disabled=!enabled);
-  $(prefix+'UpperLabel').hidden=!between;
-  $(prefix+'Upper').disabled=!enabled||!between;
-  $(prefix+'Upper').required=between;
- });
+function renderFilterConditions(){
+ const list=$('filterConditions');
+ $('filterCount').textContent='('+filterConditions.filter(condition=>condition.enabled).length+' active)';
+ $('addFilter').disabled=filterConditions.length>=maxFilterConditions;
+ list.replaceChildren(...filterConditions.map((condition,index)=>{
+  const row=el('li'),label=el('label'),toggle=el('input'),remove=el('button','×');
+  const description=filterDescription(condition);
+  toggle.type='checkbox';
+  toggle.checked=condition.enabled;
+  toggle.onchange=()=>{
+   condition.enabled=toggle.checked;
+   $('filterCount').textContent='('+filterConditions.filter(item=>item.enabled).length+' active)';
+   return plot();
+  };
+  remove.type='button';
+  remove.setAttribute('aria-label','Remove filter '+description);
+  remove.onclick=()=>{
+   filterConditions.splice(index,1);
+   renderFilterConditions();
+   (list.children[Math.min(index,list.children.length-1)]?.querySelector('button')??$('filterSignal')).focus();
+   return plot();
+  };
+  label.append(toggle,document.createTextNode(' '+description));
+  row.append(label,remove);
+  return row;
+ }));
 }
 function setSampleFilter(rule){
- sampleFilter=rule;
- $('filterAnd').checked=Boolean(rule?.and);
- filterPrefixes.forEach((prefix,index)=>{
-  const condition=index ? rule?.and : rule;
-  $(prefix+'Signal').value=filterSignalValue(condition);
-  $(prefix+'Operator').value=condition?.operator??'gt';
-  $(prefix+'Threshold').value=condition?.threshold??'';
-  $(prefix+'Upper').value=condition?.upper??'';
- });
- updateFilterFields();
- $('clearFilter').disabled=!rule;
- if(rule)$('filterControls').open=true;
+ filterConditions=sampleFilterConditions(rule);
+ renderFilterConditions();
 }
 function filterDescription(rule){
  const signal=rule.source==='elapsed'?'Minutes from file start':rule.signal;
@@ -635,7 +665,7 @@ function recordingCaption(files, rule, matches){
   const count=matches[file.id];
   return details+' · '+count.toLocaleString()+' filter '+(count===1?'match':'matches');
  });
- const condition=rule?'Filter: '+[rule,rule.and].filter(Boolean).map(filterDescription).join(' AND '):'';
+ const condition=rule?'Filter: '+filterSummary(rule):'';
  return [condition,...descriptions].filter(Boolean).join(' | ');
 }
 const statisticsFormat=new Intl.NumberFormat(undefined,{maximumSignificantDigits:7});
@@ -740,7 +770,7 @@ function renderHeatSummary(report,view){
   return field;
  }));
  const scope=[view.sample_filter
-  ?'Sample filter: '+[view.sample_filter,view.sample_filter.and].filter(Boolean).map(filterDescription).join(' AND ')+
+  ?'Sample filter: '+filterSummary(view.sample_filter)+
     (matches===null?'. Match count unavailable.':'. Matching rows: '+matches.toLocaleString()+'.')
   :'No sample filter.'];
  if(view.x==='signal')scope.push('X–Y requires finite values for '+view.x_signal+'.');
@@ -808,7 +838,7 @@ async function refreshHistory(view=settings()){
   $('historyWarnings').textContent=result.missing.join('\n');
   $('historyScroll').hidden=false;
   const scope=view.sample_filter
-   ?'Sample filter: '+[view.sample_filter,view.sample_filter.and].filter(Boolean).map(filterDescription).join(' AND ')+'.'
+   ?'Sample filter: '+filterSummary(view.sample_filter)+'.'
    :'No sample filter.';
   status.textContent=result.signal+' · '+scope+
    (view.x==='signal'?' Finite X required for '+view.x_signal+'.':view.x==='elapsed'&&view.alignment?' Event alignment applies.':'');
@@ -1071,10 +1101,26 @@ async function downloadChart(){
   updateImageExport();
  }
 }
+
+const legendMetrics=document.createElement('canvas').getContext('2d');
+legendMetrics.font='12px "Segoe UI"';
+function mainChartLegend(plot,traces,stacked){
+ const widest=traces.reduce((width,trace)=>Math.max(width,legendMetrics.measureText(trace.name).width),0);
+ // Leave room for both Y-axis margins and usable plot width before placing a legend on the right.
+ const available=Math.min(plot.clientWidth*.30,plot.clientWidth-420);
+ if(widest+50<=available)return {orientation:'v',xref:'container',x:1,xanchor:'right',y:1,yanchor:'top'};
+ return {orientation:'h',y:stacked?-.09:-.3,maxheight:.22};
+}
+async function resizeMainChart(){
+ const plot=$('plot');
+ const legend=mainChartLegend(plot,plot.data??[],$('graphCard').classList.contains('stacked'));
+ if(plot.layout.legend.orientation!==legend.orientation)await Plotly.relayout(plot,{legend,autosize:true});
+ else await Plotly.Plots.resize(plot);
+}
 const cursorController=EafCursor.mount($('plot'),()=>{
  // Plotly resize and react both mutate renderer state; never run them together.
  renderQueue=renderQueue.catch(()=>{}).then(async()=>{
-  if(!plotBusy&&$('plot')._fullLayout)await Plotly.Plots.resize($('plot'));
+  if(!plotBusy&&$('plot')._fullLayout)await resizeMainChart();
   const threeSignal=$('threeSignalPlot');
   if($('threeSignalPanel').open&&!threeSignal.hidden&&threeSignal._fullLayout)await Plotly.Plots.resize(threeSignal);
   const histogram=$('histogramChart');
@@ -1153,7 +1199,7 @@ function fittedTraces(fits,traces,degree,overlay){
    hovertemplate:(overlay?'%{meta.recording}<br>':'')+'X: %{x:.7g}<br>Fitted Y: %{y:.7g}<br>R²: '+score+' · '+fit.count+' pairs<extra>%{fullData.name}</extra>'};
  });
 }
-async function plot(){
+async function plot({utcRange}={}){
  const revision=++generation,view=settings(),includeStatistics=$('statisticsPanel').open;
  const viewportRevision=axisRevision;
  if(includeStatistics)renderStatistics([],'Updating statistics…');
@@ -1161,6 +1207,7 @@ async function plot(){
  updateImageExport();
  $('fitStatus').textContent='';
  const files=viewFiles(view);
+ void refreshRecordingChecks();
  void refreshThreeSignal(view,files);
  void refreshHistogram(view,files);
  void refreshCorrelation(view,files);
@@ -1226,9 +1273,10 @@ async function plot(){
     paper_bgcolor:'white',plot_bgcolor:'#fafbfc',margin:{t:12,b:70,l:85,r:85},
     font:{family:'Segoe UI',color:'#30343b'},hovermode:'closest',
     xaxis:{title:{text:xTitle},type:clock?'date':'linear',domain,showgrid:view.show_grid,
-     ...(stacked?{anchor:panels.at(-1)[1].ref}:{}),...axisLayout(view.axes.x,clock)},
+     ...(stacked?{anchor:panels.at(-1)[1].ref}:{}),...axisLayout(view.axes.x,clock),
+     ...(clock&&utcRange?{range:utcRange,autorange:false}:{})},
     ...yLayouts,
-    legend:{orientation:'h',y:stacked?-.09:-.3,maxheight:0.22},
+    legend:mainChartLegend($('plot'),[...traces,...fits],stacked),
     ...(view.legend==='auto'?{}:{showlegend:view.legend==='show'}),
     uirevision:JSON.stringify([context,view.axes,viewportRevision]),
    },{
@@ -1241,7 +1289,7 @@ async function plot(){
     :'No curves fit the selected pairs.';
    // The observer can fire while react is busy. Resize within the same queue
    // when changing the card height so the panels and cursor use the same pixels.
-   if(previousHeight!==$('plot').clientHeight)await Plotly.Plots.resize($('plot'));
+   if(previousHeight!==$('plot').clientHeight)await resizeMainChart();
    if(revision!==generation)return;
    if(stacked)$('chartHelp').textContent='Zoom or pan any panel to move the shared X axis. Click a panel to pin its Y coordinate. Tooltips show recorded samples.';
    else if(view.chart_layout==='stacked')$('chartHelp').textContent='Assign signals to different Y axes to show multiple panels. Existing pin and zoom controls are available.';
@@ -1443,6 +1491,64 @@ $('histogramPanel').ontoggle=()=>{
 };
 $('histogramSignal').onchange=()=>void refreshHistogram();
 $('histogramBins').onchange=()=>void refreshHistogram();
+let recordingChecksKey='',recordingChecksRevision=0;
+async function refreshRecordingChecks(force=false){
+ if(!$('recordingChecks').open)return;
+ const id=current;
+ const status=$('recordingChecksStatus'),list=$('recordingCheckEvents');
+ const low=$('phaseLow').valueAsNumber,high=$('phaseHigh').valueAsNumber;
+ const key=JSON.stringify([id,low,high]);
+ if(!force&&key===recordingChecksKey)return;
+ recordingChecksKey=key;
+ const revision=++recordingChecksRevision;
+ list.replaceChildren();
+ if(!id){status.textContent='Select a recording.';return;}
+ if(!Number.isFinite(low)||!Number.isFinite(high)||low<0||low>=high){
+  status.textContent='Enter nonnegative thresholds with low below high.';
+  return;
+ }
+ const file=state.files.find(item=>item.id===id);
+ status.textContent='Checking '+file.name+'…';
+ try{
+  const result=await api('recording-checks',{id,low,high});
+  if(revision!==recordingChecksRevision)return;
+  const readings='First-charge MWh: '+(result.first_charge_mwh===null?'Unavailable':formatStatistic(result.first_charge_mwh))+
+   ' · PX3 kWh/ton: '+(result.px3_kwh_per_ton===null?'Unavailable':formatStatistic(result.px3_kwh_per_ton));
+  const eventText=result.missing.length?'Single-phase check needs '+result.missing.join(', '):
+   result.event_count+' single-phase intervals'+(result.event_count>result.events.length?' · showing first '+result.events.length:'');
+  status.textContent=file.name+' · '+readings+' · '+eventText;
+  for(const interval of result.events){
+   const row=el('li'),button=el('button',interval.start+' · '+interval.samples+' samples · low phase '+interval.phases.join(', '));
+   button.type='button';
+   button.onclick=()=>{
+    if(current!==id)return;
+    $('mode').value='individual';
+    $('x').value='clock';
+    resetXAxisSettings();
+    updatePlotControls();
+    renderFiles();
+    const padding=Math.max(1000,(Date.parse(interval.end)-Date.parse(interval.start))*.1);
+    const utcRange=[Date.parse(interval.start)-padding,Date.parse(interval.end)+padding].map(plotlyUtc);
+    axisRevision++;
+    $('graphCard').scrollIntoView({block:'start'});
+    return plot({utcRange});
+   };
+   row.append(button);list.append(row);
+  }
+ }catch(error){
+  if(revision!==recordingChecksRevision)return;
+  recordingChecksKey='';
+  status.textContent=error.message;
+ }
+}
+$('recordingChecks').ontoggle=()=>{
+ if($('recordingChecks').open)void refreshRecordingChecks();
+ else{recordingChecksKey='';recordingChecksRevision++;}
+};
+$('recordingChecksForm').onsubmit=event=>{
+ event.preventDefault();
+ void refreshRecordingChecks(true);
+};
 $('threeSignalPanel').ontoggle=()=>{
  if($('threeSignalPanel').open){
   $('threeSignalPanel').scrollIntoView({block:'nearest'});
@@ -1453,32 +1559,39 @@ $('threeSignalPanel').ontoggle=()=>{
  }
 };
 for(const id of ['threeSignalX','threeSignalY','threeSignalThird','threeSignalMode'])$(id).onchange=()=>void refreshThreeSignal();
-function readFilterCondition(prefix){
- const signal=$(prefix+'Signal').value;
- const operator=$(prefix+'Operator').value;
- const threshold=$(prefix+'Threshold').valueAsNumber;
- if(!Number.isFinite(threshold))throw Error('Enter a finite sample filter threshold.');
+function readFilterCondition(){
+ const signal=$('filterSignal').value;
+ const operator=$('filterOperator').value;
+ const threshold=$('filterThreshold').valueAsNumber;
+ if(!signal)throw Error('Choose a recorded signal or elapsed minutes.');
+ if(!Number.isFinite(threshold))throw Error('Enter a finite threshold.');
  const condition=signal===elapsedFilter?{source:'elapsed',operator,threshold}:{signal,operator,threshold};
  if(operator==='between'){
-  const upper=$(prefix+'Upper').valueAsNumber;
+  const upper=$('filterUpper').valueAsNumber;
   if(!Number.isFinite(upper)||upper<threshold)throw Error('Enter a maximum at least as large as the minimum.');
   condition.upper=upper;
  }
  return condition;
 }
-$('filterAnd').onchange=updateFilterFields;
-filterPrefixes.forEach(prefix=>$(prefix+'Operator').onchange=updateFilterFields);
-updateFilterFields();
-$('filterForm').onsubmit=guard(event=>{
+$('filterOperator').onchange=()=>{
+ const between=$('filterOperator').value==='between';
+ $('filterUpperLabel').hidden=!between;
+ $('filterUpper').disabled=!between;
+ $('filterUpper').required=between;
+ $('filterThresholdLabel').textContent=between?'Minimum':'Threshold';
+};
+$('filterForm').onsubmit=event=>{
  event.preventDefault();
- const rule=readFilterCondition('filter');
- if($('filterAnd').checked)rule.and=readFilterCondition('andFilter');
- setSampleFilter(rule);
- return plot();
-});
-$('clearFilter').onclick=()=>{
- setSampleFilter(null);
- return plot();
+ if(filterConditions.length>=maxFilterConditions)return;
+ try{
+  filterConditions.push({...readFilterCondition(),enabled:true});
+ }catch(error){
+  $('filterStatus').textContent=error.message;
+  return;
+ }
+ $('filterStatus').textContent='';
+ renderFilterConditions();
+ void plot();
 };
 function cycle(step){
  const files=recordingsInNavigationOrder();
@@ -1490,10 +1603,28 @@ function cycle(step){
 }
 $('prev').onclick=()=>cycle(-1);
 $('next').onclick=()=>cycle(1);
-$('saved').onchange=()=>{if($('saved').value!=='')apply(state.views[Number($('saved').value)]);};
+$('saved').onchange=()=>{
+ const picker=$('saved');
+ $('deleteView').disabled=picker.value==='';
+ if(picker.value!=='')apply(state.views[Number(picker.value)]);
+};
+$('deleteView').onclick=guard(async()=>{
+ const picker=$('saved');
+ if(picker.value==='')return;
+ const view=state.views[Number(picker.value)];
+ if(!view||!confirm('Delete saved view “'+view.name+'”?'))return;
+ $('deleteView').disabled=true;
+ try{
+  await api('delete-view',{name:view.name});
+  await refresh();
+  message('Deleted saved view “'+view.name+'”.');
+ }finally{
+  $('deleteView').disabled=picker.value==='';
+ }
+});
 $('viewSearch').oninput=()=>renderSaved();
-$('save').onclick=guard(async()=>{const v=settings();if(!$('viewname').value.trim())throw Error('Give this view a name.');if(state.views.some(t=>t.name===v.name)&&!confirm('Replace saved view “'+v.name+'”?'))return;await api('save',v);await refresh();message('Saved “'+v.name+'”. It will be available next time you open the app.');});
-$('export').onclick=()=>{const blob=new Blob([JSON.stringify(settings(),null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=el('a');a.href=url;a.download='Dauch-EAF-view.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
+$('save').onclick=guard(async()=>{const v=settings({includeDisabledFilters:true});if(!$('viewname').value.trim())throw Error('Give this view a name.');if(state.views.some(t=>t.name===v.name)&&!confirm('Replace saved view “'+v.name+'”?'))return;await api('save',v);await refresh();message('Saved “'+v.name+'”. It will be available next time you open the app.');});
+$('export').onclick=()=>{const blob=new Blob([JSON.stringify(settings({includeDisabledFilters:true}),null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=el('a');a.href=url;a.download='Dauch-EAF-view.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
 $('import').onclick=()=>$('importInput').click();$('importInput').onchange=guard(async()=>{const f=$('importInput').files[0];if(!f)return;try{if(f.size>2*1024*1024)throw Error('View file is too large.');const v=JSON.parse(await f.text());if(state.views.some(t=>t.name===v.name)&&!confirm('Replace saved view “'+v.name+'”?'))return;const clean=await api('save',v);await refresh();apply(clean);}finally{$('importInput').value='';}});
 guard(async()=>{
  await refresh();

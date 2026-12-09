@@ -39,7 +39,7 @@ These groupings use the actual recorded tags. Factor meanings, engineering units
 
 Search **All signals**, check the desired tags, and set each selected Y signal to Y-L or Y-R. Use the color picker to distinguish signals. A view remembers signals, axis assignments, colors, comparison mode, X axis (time or a recorded signal), line shape, thickness, and plot style.
 
-Give the view a name and click **Save**. Choose it under **My saved views** next time. Export/Import view shares a JSON configuration with another PC. Saved views do not bind to particular recording files, zoom ranges, or pinned points.
+Give the view a name and click **Save**. Choose it under **My saved views** next time. To delete a saved view, select it in the dropdown, click **Delete view**, and confirm its name. Export/Import view shares a JSON configuration with another PC. Saved views do not bind to particular recording files, zoom ranges, or pinned points.
 
 Saved settings live in `%LOCALAPPDATA%\Dauch\EAF Graph Viewer\views.json`. Recordings must be reopened in each new launcher session.
 
@@ -84,13 +84,11 @@ Save or export the view to keep its formulas. Formula inputs, X and the filter s
 
 ## Filter recorded samples
 
-Choose **Between** to include both endpoints of a range. Enable **Add an AND condition** to keep only samples that satisfy both conditions. **Minutes from file start** can be used for either condition regardless of the chart’s X axis. Charts, statistics, and CSV exports use the same filter.
+Expand **Sample filters** in the left sidebar. Choose a recorded signal, a comparison and a threshold, then click **Add condition**. For example, select **Current1**, **>**, and **5** to show only samples above 5 in the signal’s recorded units. The filter signal can differ from the plotted variables. **Between** includes both bounds, and **Minutes from file start** can be used as the filter signal.
 
-Open **Sample filter**, choose a recorded signal, select a comparison and enter a numeric threshold in the signal's recorded units. Click **Apply filter**. For example, **MWTot > 10** keeps samples whose recorded MWTot exceeds 10, even if MWTot is absent from the plotted signals.
+Add up to 32 conditions. A sample must satisfy every checked condition. Uncheck a condition to pause it or use its × button to remove it. With every box unchecked, the graph shows the unfiltered samples. The collapsed header shows the active count. Saving or exporting the view keeps each condition and its checkbox state.
 
-The caption shows the active rule and the match count for each selected recording. A recording without the filter signal is skipped and identified. Missing filter values are excluded, and lines break across excluded rows and existing recording gaps. Time and X–Y charts keep their original sample positions. Use Scatter or Lines + points to see isolated matches. Applying or clearing the rule resets chart zoom and pins.
-
-Use **Clear filter** to see all samples again. Saving or exporting the view keeps the applied rule. Opening a standard view starts with its unfiltered settings.
+The chart caption shows matching sample counts. Missing filter values are excluded, and a recording without a signal used by an active condition is identified and skipped. The graph keeps original sample positions and breaks lines across excluded rows and recording gaps. Changing the active filters resets zoom and pins.
 
 ## Align recordings to an event
 
@@ -140,6 +138,12 @@ Open **Signal statistics** below the chart. The table shows one row per plotted 
 
 The table summarizes the current chart selection before zoom. Change the selected files, signals or sample filter to update the summary. A trace with no valid sample shows a count of zero and dashes for the other statistics.
 
+## Review heat recording checks
+
+Expand **Heat recording checks** to see the current recording’s first-charge MWh, PX3 kWh/ton, and single-phase intervals. The checks use the original recording samples. First-charge MWh is the maximum finite `ChrgMWH` recorded in charge 1, and PX3 kWh/ton is the maximum finite `OperKwhPerTon`. Missing source tags are reported as unavailable.
+
+An interval begins where at least one phase is below the low threshold and at least one phase reaches the high threshold. The defaults are 3 and 20 in recorded current units. Adjacent matches are grouped across gaps of up to five seconds. Select an interval to zoom the current recording’s chart to that UTC window.
+
 ## Compare three recorded signals
 
 Open **Three-signal scatter** below the chart and choose a different recorded signal for each of **X signal**, **Y signal**, and **Third signal**. **Color-coded X–Y** uses a shared color scale for the third signal across all included recordings. **3D scatter** uses it on Z. Drag to rotate the 3D chart. The legend identifies the recording, and hovering over a dot shows its values, original sample number, and UTC timestamp.
@@ -183,7 +187,7 @@ To find the item again, reopen the same recordings and return to the same signal
 
 ## Chart controls
 
-Use the mouse wheel over the chart to zoom, drag a region to zoom into it, and double-click to reset. The toolbar also offers pan, zoom, reset, and PNG export. Click legend entries to hide/show individual traces.
+Use the mouse wheel over the chart to zoom, drag a region to zoom into it, and double-click to reset. The toolbar also offers pan, zoom, reset, and PNG export. Click variable names in the legend to hide or show individual traces. The legend sits to the right when there is room and moves below the chart in narrower layouts or when labels need more width.
 
 **Scatter** shows sample points. **Lines + points** shows both. Thickness and line-shape controls are inactive for scatter-only plots. All recording lines are solid. Marker shapes distinguish files when points are shown and repeat after six files.
 

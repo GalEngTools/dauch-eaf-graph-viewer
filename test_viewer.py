@@ -259,6 +259,44 @@ class ViewerTests(unittest.TestCase):
                 with self.subTest(bad=bad), self.assertRaises(ValueError):
                     validate_view({**STANDARD_VIEWS[0], "sample_filter": bad})
 
+    def test_multiple_toggleable_filter_conditions(self):
+        conditions = [
+            {"signal": "Current1", "operator": "ge", "threshold": 0, "enabled": True},
+            {"source": "elapsed", "operator": "ge", "threshold": 1 / 60, "enabled": True},
+            {"signal": "Current2", "operator": "le", "threshold": 2, "enabled": True},
+            {"signal": "Missing", "operator": "gt", "threshold": 5, "enabled": False},
+        ]
+        with tempfile.TemporaryDirectory() as folder:
+            session = Session(folder)
+            recording = session.add("generated.rph", fixture())
+            view = {"name": "Filtered", "files": [recording["id"]],
+                    "signals": [{"name": "Current2"}], "sample_filter": {"conditions": conditions}}
+            plot = session.data(view)
+            self.assertEqual(plot["filter_matches"], {recording["id"]: 1})
+            self.assertEqual(plot["missing"], [])
+            self.assertEqual([row["sample"] for row in session.sample_preview(view)["rows"]], [2])
+            session.save(view)
+            self.assertEqual(Session(folder).views["Filtered"]["sample_filter"], {"conditions": conditions})
+            unfiltered = {"conditions": [{**row, "enabled": False} for row in conditions]}
+            self.assertEqual(session.data({**view, "sample_filter": unfiltered}),
+                             session.data({**view, "sample_filter": None}))
+            self.assertEqual(session.heat_summary({**view, "sample_filter": unfiltered})["filter_matches"],
+                             recording["rows"])
+        for invalid in ([], conditions * 9, [{**conditions[0], "enabled": 1}]):
+            with self.subTest(invalid=invalid), self.assertRaises(ValueError):
+                validate_view({**view, "sample_filter": {"conditions": invalid}})
+
+    def test_delete_saved_view_preserves_other_windows_saves(self):
+        with tempfile.TemporaryDirectory() as folder:
+            first = Session(folder)
+            first.save({"name": "Delete me", "signals": [{"name": "Current1"}]})
+            second = Session(folder)
+            second.save({"name": "Keep me", "signals": [{"name": "Current2"}]})
+            self.assertEqual(first.delete_view("Delete me"), {"ok": True})
+            self.assertEqual(list(Session(folder).views), ["Keep me"])
+            with self.assertRaisesRegex(ValueError, "no longer exists"):
+                first.delete_view("Delete me")
+
     def test_chart_appearance_roundtrips_without_changing_plot_data(self):
         legacy = {"name": "Comparison", "signals": [{"name": "Current1"}]}
         defaults = validate_view(legacy)
@@ -781,6 +819,23 @@ class ViewerTests(unittest.TestCase):
                     session.histogram({**view, "signals": [{"name": "Current1"}], "bins": invalid})
             with self.assertRaisesRegex(ValueError, "one signal"):
                 session.histogram({**view, "signals": [{"name": "Current1"}, {"name": "Current2"}]})
+
+    def test_recording_checks_find_phase_events_and_local_metrics(self):
+        names = ("Current1", "Current2", "Current3", "ChargeNumber", "ChrgMWH", "OperKwhPerTon")
+        rows = [(2, 30, 31, 1, 3, 100), (1, 25, 30, 1, 6, 105),
+                (21, 2, 30, 2, 4, 110), (0, 0, 0, 2, 8, 108)]
+        with tempfile.TemporaryDirectory() as folder:
+            session = Session(folder)
+            rec = session.add("generated.rph", sample_fixture(names, rows, [(1000, 0), (1001, 0), (1015, 0), (1016, 0)]))
+            result = session.recording_checks({"id": rec["id"]})
+            self.assertEqual(result["event_count"], 2)
+            self.assertEqual([(row["samples"], row["phases"]) for row in result["events"]],
+                             [(2, ["1"]), (1, ["2"])])
+            self.assertEqual(result["first_charge_mwh"], 6)
+            self.assertEqual(result["px3_kwh_per_ton"], 110)
+            self.assertEqual(session.recording_checks({"id": rec["id"], "high": 40})["event_count"], 0)
+            with self.assertRaises(ValueError):
+                session.recording_checks({"id": rec["id"], "low": 20, "high": 3})
 
     def test_three_signal_scatter_preserves_finite_filtered_triplets(self):
         with tempfile.TemporaryDirectory() as folder:
