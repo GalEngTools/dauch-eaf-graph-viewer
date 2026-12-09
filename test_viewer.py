@@ -1182,6 +1182,17 @@ class ViewerTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 session.recording_checks({"id": rec["id"], "low": 20, "high": 3})
 
+    def test_first_charge_energy_uses_alternate_tag_only_when_primary_is_missing(self):
+        with tempfile.TemporaryDirectory() as folder:
+            session = Session(folder)
+            recording = session.add("generated-charge.rph", sample_fixture(
+                ("ChargeNumber", "ChargeNumb", "ChrgMWH"),
+                [(float("nan"), 1, 6.5), (1, 2, 5), (0, 1, 99), (float("nan"), 2, 100)],
+                [(1000 + index, 0) for index in range(4)],
+            ))
+            checks = session.recording_checks({"id": recording["id"]})
+            self.assertEqual(checks["first_charge_mwh"], 6.5)
+
     def test_recording_checks_compare_full_precision_thresholds(self):
         with tempfile.TemporaryDirectory() as folder:
             session = Session(folder)
