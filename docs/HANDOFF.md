@@ -203,6 +203,8 @@ When version metadata is temporarily unreadable, the launcher still starts the l
 
 The Windows packager can extract third-party notices from a deeply nested worktree. See [packaging validation](VALIDATION.md#windows-packaging-long-paths--2026-12-09).
 
+Packaging refreshes the manual test extraction so files from an earlier ZIP cannot affect the next manual check. See [extraction validation](VALIDATION.md#windows-manual-test-extraction--2026-12-09).
+
 The release verifier starts the engine from a fresh extraction of the Windows ZIP under test. See [verification evidence](VALIDATION.md#windows-release-archive-verification--2026-12-09).
 
 The verifier requires Python assertions. Runs with optimization enabled stop before opening the release archives.

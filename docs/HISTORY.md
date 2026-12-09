@@ -318,6 +318,8 @@ The launcher can open the viewer and load recordings when it cannot read `VERSIO
 
 Release packaging now uses extended Windows paths for its file operations so it can preserve nested third-party notices when building from a long checkout path. See [validation](VALIDATION.md#windows-packaging-long-paths--2026-12-09).
 
+The packager replaces the manual test extraction with the current Windows ZIP contents on each run. See [validation](VALIDATION.md#windows-manual-test-extraction--2026-12-09).
+
 ## Heat aggregates by recording heat number — 2026-12-09
 
 Added a Heat aggregates workspace with one point per heat and independent Average, Min, Max, or Final selection per recorded variable.
