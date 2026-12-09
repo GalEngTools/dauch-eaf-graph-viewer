@@ -76,8 +76,6 @@ Historian independently checked repository privacy, source/tag identity, release
 
 Use [the Sergio walkthrough](USER_GUIDE.md#walkthrough-sergios-first-comparison), [architecture](ARCHITECTURE.md), [build and test guide](DEVELOPMENT.md) and [troubleshooting/recovery](OPERATIONS.md). The settings contract is in [saved-view reference](SAVED-VIEWS.md). Read [worker instructions](../AGENTS.md) before edits.
 
-If the local engine stops, the launcher disables session actions and tells the operator to reopen the app and reload recordings. See [launcher validation](VALIDATION.md#windows-launcher-engine-exit--2026-12-09).
-
 ## Open work and owners
 
 | Gap | Owner and next evidence |
@@ -146,6 +144,10 @@ Sergio can run [Build Windows release](DEVELOPMENT.md#build-windows-release-asse
 ## Windows launcher mixed-file loading — 2026-12-09
 
 The v1.6 acceptance check reproduced a batch failure in the published v1.4.9 Windows package. The launcher now attempts each selected file and reports rejected filenames together. A fresh local Windows package passed the mixed-file drop and subsequent-load checks. See [dated validation](VALIDATION.md#eaf-27-windows-launcher-mixed-file-loading--2026-12-09). See the later Windows rollback entry for the completed installer check. Clean Windows desktop and operator acceptance remain open.
+
+## Windows launcher engine exit — 2026-12-09
+
+If the local engine stops, the launcher disables session actions and tells the operator to reopen the app and reload recordings. See [launcher validation](VALIDATION.md#windows-launcher-engine-exit--2026-12-09).
 
 ## Windows updater checksum verification — 2026-12-09
 
