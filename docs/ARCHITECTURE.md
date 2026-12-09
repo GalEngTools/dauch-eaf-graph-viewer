@@ -36,6 +36,8 @@ All integer and float fields below are little-endian. This describes the layout 
 
 The reader checks exact total length, count limits, row widths, ASCII names, unique names, milliseconds below 1000, zero reserved/footer values, and strictly increasing timestamps. The stored seconds plus milliseconds are treated as UTC; the bias field is not applied to shift the recorded instant. Unknown header bytes and the bias field are not otherwise interpreted.
 
+The engine keeps timestamps as integer UTC milliseconds. For elapsed and event-aligned plots, it subtracts the origin in milliseconds before converting to minutes. Elapsed filter thresholds, sample metadata and report durations use the same recorded precision.
+
 Current implementation limits columns to 1–4096 and rows to 1–65535. Nonfinite signal samples become JSON nulls. No engineering-unit conversions, interpolation, smoothing, or sample reduction are performed. A null break is inserted at gaps greater than five seconds.
 
 ## Signal versus signal plots

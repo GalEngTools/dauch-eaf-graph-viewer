@@ -227,6 +227,55 @@ class ViewerTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 validate_view({**view, "sample_filter": {**rule, "upper": -1}})
 
+    def test_elapsed_filter_keeps_exact_minute_bounds(self):
+        with tempfile.TemporaryDirectory() as folder:
+            session = Session(folder)
+            stamps = [(1_800_000_000, 0), (1_800_000_060, 59),
+                      (1_800_000_060, 60), (1_800_000_060, 61)]
+            raw = sample_fixture(("Current1",), [(2,), (3,), (4,), (5,)], stamps)
+            recording = session.add("Elapsed filter.rph", raw)
+            key = recording["id"]
+            view = {"files": [key], "signals": [{"name": "Current1"}]}
+            rule = {"source": "elapsed", "operator": "between", "threshold": 1.001, "upper": 1.001}
+            filtered = {**view, "sample_filter": rule}
+            plot = session.data(filtered)
+            self.assertEqual(plot["filter_matches"], {key: 1})
+            self.assertEqual(plot["traces"][0]["x"], [None, None, None, 1.001, None])
+            self.assertEqual(plot["traces"][0]["y"], [None, None, None, 4, None])
+
+            for operator, expected in (("gt", [4]), ("ge", [3, 4]), ("lt", [1, 2]), ("le", [1, 2, 3])):
+                with self.subTest(operator=operator):
+                    query = {**view, "sample_filter": {**rule, "operator": operator}}
+                    self.assertEqual([row["sample"] for row in session.sample_preview(query)["rows"]], expected)
+
+            rows = session.sample_preview(filtered)["rows"]
+            self.assertEqual([(row["sample"], row["elapsed_minutes"]) for row in rows], [(3, 1.001)])
+            export = csv.DictReader(b"".join(session.sample_download(filtered)).decode().splitlines())
+            self.assertEqual([row["elapsed_minutes"] for row in export], ["1.001"])
+            summary = session.heat_summary(filtered)
+            self.assertEqual(summary["filter_matches"], 1)
+            self.assertEqual(summary["recording"]["duration_seconds"], 60.061)
+
+    def test_plot_alignment_and_hover_use_recorded_milliseconds(self):
+        with tempfile.TemporaryDirectory() as folder:
+            session = Session(folder)
+            base = 2_147_483_650
+            raw = sample_fixture(("Gate", "Response"), [(0, 10), (1, 11), (1, 12)],
+                                 [(base, 2), (base, 3), (base, 4)])
+            recording = session.add("Alignment.rph", raw)
+            view = {"files": [recording["id"]], "signals": [{"name": "Response"}]}
+            clock = session.data({**view, "x": "clock"})["traces"][0]
+            self.assertEqual(clock["x"], [2_147_483_650_002, 2_147_483_650_003, 2_147_483_650_004])
+            alignment = {"signal": "Gate", "direction": "rising", "threshold": 1}
+            aligned = session.data({**view, "alignment": alignment})["traces"][0]
+            self.assertEqual(aligned["x"], [-1 / 60_000, 0, 1 / 60_000])
+            expected_hover = [["2038-01-19T03:14:10.002+00:00", 0],
+                              ["2038-01-19T03:14:10.003+00:00", 1 / 60_000],
+                              ["2038-01-19T03:14:10.004+00:00", 2 / 60_000]]
+            self.assertEqual(aligned["customdata"], expected_hover)
+            xy = session.data({**view, "x": "signal", "x_signal": "Gate"})["traces"][0]
+            self.assertEqual(xy["customdata"], expected_hover)
+
     def test_align_recordings_on_first_adjacent_crossing(self):
         with tempfile.TemporaryDirectory() as folder:
             session = Session(folder)

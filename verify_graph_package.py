@@ -38,14 +38,14 @@ def launch(directory, executable=None):
 def verify_recording(executable, path):
     raw = path.read_bytes()
     recording = read_rph(raw)
-    gaps = np.flatnonzero(np.diff(recording.seconds) > 5) + 1
+    gaps = np.flatnonzero(recording.gap_after) + 1
     with tempfile.TemporaryDirectory() as directory:
         process, url = launch(directory, executable)
         try:
             route = "upload?" + urlencode({"name": path.name})
             info = call(url, route, raw, True)
             assert info["rph_layout"] == recording.layout
-            assert info["signals"] == recording.names and info["rows"] == len(recording.seconds)
+            assert info["signals"] == recording.names and info["rows"] == len(recording.milliseconds)
             assert info["gaps"] == recording.gaps
             query = {"files": [info["id"]], "chart": "scatter"}
 
@@ -53,7 +53,7 @@ def verify_recording(executable, path):
                 padded = np.insert(recording.values[:, index].astype(float), gaps, np.nan)
                 return [value if math.isfinite(value) else None for value in padded]
 
-            times = np.insert(recording.seconds * 1000, gaps, np.nan)
+            times = np.insert(recording.milliseconds.astype(float), gaps, np.nan)
             clock = call(url, "plot", {**query, "x": "clock", "signals": [{"name": recording.names[0]}]})
             assert not clock["missing"] and len(clock["traces"]) == 1
             assert clock["traces"][0]["x"] == [value if math.isfinite(value) else None for value in times]

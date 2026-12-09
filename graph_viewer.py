@@ -221,13 +221,13 @@ def alignment_origin(recording, column, rule):
         crossed = (previous > threshold) & (current <= threshold)
     crossed &= np.isfinite(previous) & np.isfinite(current) & ~recording.gap_after
     if crossed.any():
-        return recording.seconds[int(crossed.argmax()) + 1]
+        return recording.milliseconds[int(crossed.argmax()) + 1]
     return None
 
 
 def filter_mask(rule, recording, columns):
     if rule.get("source") == "elapsed":
-        values = (recording.seconds - recording.seconds[0]) / 60
+        values = recording.elapsed_minutes()
     else:
         values = recording.values[:, columns[rule["signal"]]].astype(float)
     threshold = rule["threshold"]
@@ -452,19 +452,19 @@ def recording_inputs(files, view, missing, filter_matches):
             # Keep the original row order, including repeated and decreasing X.
             base_x = recording.values[:, columns[tag]].astype(float)
         elif view["x"] == "elapsed":
-            origin = recording.seconds[0]
+            origin_ms = None
             if alignment := view["alignment"]:
                 tag = alignment["signal"]
                 if tag not in columns:
                     missing.append(f'{file["name"]}: alignment signal {tag} is unavailable')
                     continue
-                origin = alignment_origin(recording, columns[tag], alignment)
-                if origin is None:
+                origin_ms = alignment_origin(recording, columns[tag], alignment)
+                if origin_ms is None:
                     missing.append(f'{file["name"]}: no {alignment["direction"]} alignment crossing for {tag}')
                     continue
-            base_x = (recording.seconds - origin) / 60
+            base_x = recording.elapsed_minutes(origin_ms)
         else:
-            base_x = recording.seconds * 1000
+            base_x = recording.milliseconds.astype(float)
         if keep is not None:
             base_x = np.where(keep, base_x, np.nan)
         yield key, file, columns, base_x, keep
@@ -482,7 +482,7 @@ def selected_values(file, columns, signals, missing):
             if formula is None:
                 values = recording.values[:, columns[name]].astype(float)
             else:
-                values = evaluate_formula(formula, resolve_signal, len(recording.seconds))
+                values = evaluate_formula(formula, resolve_signal, len(recording.milliseconds))
         except KeyError as exc:
             detail = name if formula is None else f"calculated {name} needs {exc.args[0]}"
             missing.append(f'{file["name"]}: {detail}')
@@ -490,8 +490,13 @@ def selected_values(file, columns, signals, missing):
         yield signal, values
 
 
-def format_utc(seconds):
-    return datetime.fromtimestamp(seconds, timezone.utc).isoformat(timespec="milliseconds")
+def timestamp_utc(milliseconds):
+    seconds, remainder = divmod(int(milliseconds), 1000)
+    return datetime.fromtimestamp(seconds, timezone.utc).replace(microsecond=remainder * 1000)
+
+
+def format_utc(milliseconds):
+    return timestamp_utc(milliseconds).isoformat(timespec="milliseconds")
 
 
 def plot_values(values, valid):
@@ -533,7 +538,9 @@ def polynomial_fit(x, y, degree):
     return {"x": curve_x.tolist(), "y": curve_y.tolist(), "count": len(x), "r_squared": r_squared}
 
 
-def sample_rows(key, file, seconds, x_signal, include_x, base_x, series, eligible):
+def sample_rows(key, file, x_signal, include_x, base_x, series, eligible):
+    recording = file["recording"]
+    elapsed = recording.elapsed_minutes()
     previous = -1
     # Walk the mask in batches to avoid materializing millions of position pairs.
     batch = max(1, 65_536 // len(series))
@@ -541,11 +548,10 @@ def sample_rows(key, file, seconds, x_signal, include_x, base_x, series, eligibl
         for offset, column in zip(*np.nonzero(eligible[start:start + batch])):
             sample = start + int(offset)
             if sample != previous:
-                stamp = format_utc(seconds[sample])
-                elapsed = float((seconds[sample] - seconds[0]) / 60)
+                stamp = format_utc(recording.milliseconds[sample])
                 previous = sample
             signal, values = series[column]
-            yield (file["name"], key, sample + 1, stamp, elapsed,
+            yield (file["name"], key, sample + 1, stamp, float(elapsed[sample]),
                    x_signal, float(base_x[sample]) if include_x else None,
                    signal["name"], "calculated" if "formula" in signal else "recorded", float(values[sample]))
 
@@ -685,8 +691,8 @@ class Session:
         f = self.files[key]
         r = f["recording"]
         return {"id": key, "name": f["name"], "signals": r.names,
-                "rows": len(r.seconds), "minutes": (r.seconds[-1] - r.seconds[0]) / 60,
-                "start": datetime.fromtimestamp(r.seconds[0], timezone.utc).isoformat(),
+                "rows": len(r.milliseconds), "minutes": (r.milliseconds[-1] - r.milliseconds[0]) / 60_000,
+                "start": timestamp_utc(r.milliseconds[0]).isoformat(),
                 "gaps": r.gaps, "nonfinite": int(np.sum(~np.isfinite(r.values))), "rph_layout": r.layout}
 
     def save(self, view, *, replace=True):
@@ -794,7 +800,7 @@ class Session:
             if any(key not in self.files for key in ids):
                 raise ValueError("A recording was removed. Refresh the file list.")
             files = [(key, self.files[key]) for key in dict.fromkeys(ids)]
-        points = sum(len(file["recording"].seconds) for _, file in files) * len(signals)
+        points = sum(len(file["recording"].milliseconds) for _, file in files) * len(signals)
         if points > 5_000_000:
             raise ValueError("This comparison exceeds 5 million plotted samples. Select fewer signals or recordings; raw data has not been reduced.")
         return view, files, signals
@@ -809,9 +815,8 @@ class Session:
             # Select finite pairs from the original arrays in sample-then-signal order.
             eligible = np.column_stack([np.isfinite(values) for _, values in series])
             eligible &= np.isfinite(base_x)[:, None]
-            seconds = file["recording"].seconds
             yield int(np.count_nonzero(eligible)), sample_rows(
-                key, file, seconds, view["x_signal"], include_x, base_x, series, eligible)
+                key, file, view["x_signal"], include_x, base_x, series, eligible)
 
     def historical_report(self, request):
         view, files, signals = self.sample_query(request)
@@ -827,7 +832,7 @@ class Session:
 
         groups, periods_by_file, scoped_files = {}, {}, []
         for key, file in files:
-            day = datetime.fromtimestamp(file["recording"].seconds[0], timezone.utc).date()
+            day = timestamp_utc(file["recording"].milliseconds[0]).date()
             if (start and day < start) or (end and day > end):
                 continue
             period = day.isoformat() if grouping == "day" else day.isoformat()[:7]
@@ -862,10 +867,10 @@ class Session:
             raise ValueError("Choose one recording for the heat summary.")
         key, file = files[0]
         recording = file["recording"]
-        first, last = recording.seconds[0], recording.seconds[-1]
+        first, last = recording.milliseconds[0], recording.milliseconds[-1]
         metadata = {
             "name": file["name"], "start_utc": format_utc(first), "end_utc": format_utc(last),
-            "duration_seconds": float(last - first), "samples": len(recording.seconds), "gaps": recording.gaps,
+            "duration_seconds": (last - first) / 1000, "samples": len(recording.milliseconds), "gaps": recording.gaps,
         }
         missing, matches, statistics = [], {}, []
         eligible_samples = 0
@@ -936,8 +941,8 @@ class Session:
             event_count = len(starts)
             for start, end in zip(starts[:200], ends[:200], strict=True):
                 low_phases = [str(index + 1) for index in np.flatnonzero(lows[start:end+1].any(axis=0))]
-                events.append({"start": format_utc(recording.seconds[start]),
-                               "end": format_utc(recording.seconds[end]),
+                events.append({"start": format_utc(recording.milliseconds[start]),
+                               "end": format_utc(recording.milliseconds[end]),
                                "samples": int(end - start + 1), "phases": low_phases})
 
         def finite_max(tag, keep=None):
@@ -978,11 +983,11 @@ class Session:
             total += len(indices)
             if total > 25_000:
                 raise ValueError("Three-signal scatter supports up to 25,000 eligible points. Select fewer recordings or refine the sample filter.")
-            seconds = file["recording"].seconds
+            milliseconds = file["recording"].milliseconds
             series.append({"recording": file["name"], "style": file["style"],
                            "x": base_x[indices].tolist(), "y": y_values[indices].tolist(),
                            "third": third_values[indices].tolist(), "samples": (indices + 1).tolist(),
-                           "utc": [format_utc(seconds[i]) for i in indices]})
+                           "utc": [format_utc(milliseconds[i]) for i in indices]})
         return {"series": series, "missing": missing, "total": total}
 
     def histogram(self, request):
@@ -1038,9 +1043,12 @@ class Session:
             x = plot_values(padded_x, plotted_x_valid)
             sample_info = None
             if view["x"] == "signal" or aligned:
-                sample_times = r.seconds if keep is None else np.where(keep, r.seconds, np.nan)
-                stamps = np.insert(sample_times, gaps, np.nan)
-                sample_info = [[format_utc(t), float((t-r.seconds[0])/60)] if np.isfinite(t) else None for t in stamps]
+                indices = np.arange(len(r.milliseconds))
+                if keep is not None:
+                    indices = np.where(keep, indices, -1)
+                elapsed = r.elapsed_minutes()
+                sample_info = [[format_utc(r.milliseconds[i]), float(elapsed[i])] if i >= 0 else None
+                               for i in np.insert(indices, gaps, -1)]
 
             for s, values in selected_values(f, columns, signals, missing):
                 name = s["name"]

@@ -13,9 +13,18 @@ import numpy as np
 class Recording:
     names: list[str]
     values: np.ndarray
-    seconds: np.ndarray
+    milliseconds: np.ndarray
     gap_after: np.ndarray
     layout: str
+
+    @property
+    def seconds(self) -> np.ndarray:
+        return self.milliseconds / 1000
+
+    def elapsed_minutes(self, origin_ms=None) -> np.ndarray:
+        if origin_ms is None:
+            origin_ms = self.milliseconds[0]
+        return (self.milliseconds - origin_ms) / 60_000
 
     @property
     def gaps(self) -> int:
@@ -73,6 +82,5 @@ def read_rph(raw: bytes) -> Recording:
     intervals = np.diff(milliseconds)
     if np.any(intervals <= 0):
         raise ValueError("RPH timestamps are duplicated or out of order.")
-    seconds = stamps["s"].astype(float) + stamps["ms"] / 1000
-    return Recording(names, values, seconds, intervals > 5000,
+    return Recording(names, values, milliseconds, intervals > 5000,
                      "visualkb" if visualkb else "legacy")
