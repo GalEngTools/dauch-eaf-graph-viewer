@@ -1,5 +1,11 @@
 # Validation and bug hunt — 2026-11-13
 
+## v1.6 exports and recovery — 2026-12-09
+
+- Against the extracted Windows engine with the same source tree as merged PR #50, Edge loaded the heat summary and historical trend reports. Browser-generated PDFs included the expected recording or UTC period and filter scope. This check used the browser PDF renderer on the report preview content.
+- Exporting and reimporting a saved-view JSON in Edge restored the selected signal, active filter and matching plot sample. The packaged recovery verifier rejected an invalid recording and restored views, annotations and the configured folder from a backup.
+- The current viewer has no Sample data, sample CSV download or Heatmap comparison controls. PR #48 removed both panels. See [backlog](BACKLOG.md) for the current status of EAF-06 and EAF-20.
+
 ## Heat interval navigation — 2026-12-09
 
 - Edge reproduced a misleading jump with a generated recording. The first interval zoomed to the reported time, but a current filter left only a sample from a later event in the plot data.

@@ -1,6 +1,6 @@
 # Feature backlog
 
-The AMI Reporter comparison and follow-up discussion proposed EAF-01 through EAF-27. Their IDs, priorities and feature names follow that discussion. EAF-28 through EAF-32 track finalization. **Open** means the proposed capability has no verified implementation. **Partial** means part of the capability is available and the listed follow-up remains open. **Implemented in source** identifies capabilities on the main branch. See the [changelog](../CHANGELOG.md) for the version that includes each capability.
+The AMI Reporter comparison and follow-up discussion proposed EAF-01 through EAF-27. Their IDs, priorities and feature names follow that discussion. EAF-28 through EAF-32 track finalization. **Open** means the proposed capability has no verified implementation. **Partial** means part of the capability is available and the listed follow-up remains open. **Engine only** means the processing code is available on main while the viewer has no controls for it. **Implemented in source** identifies user-facing capabilities on the main branch. See the [changelog](../CHANGELOG.md) for shipped versions.
 
 The discussion reported saving a backlog to GitHub with acceptance criteria and effort estimates. No backlog file or matching GitHub issues were present in the audited repository. The shared discussion lists the items, but omits the original criteria and estimates. The remaining work below is based on the observed gaps.
 
@@ -15,7 +15,7 @@ The [shared comparison discussion](https://chatgpt.com/share/6b1819d0-bdb0-83ea-
 | Workflow in the comparison | EAF coverage |
 | --- | --- |
 | RPH recordings, time trends, X–Y scatter and reusable views | Present in the viewer. EAF-21 and EAF-25 track file-format follow-up. |
-| Filtering, formulas, summary statistics, manual scales, four Y axes, and sample tables with CSV export | EAF-01 through EAF-06. |
+| Filtering, formulas, summary statistics, manual scales, four Y axes, and sample tables with CSV export | EAF-01 through EAF-05 are available in the viewer. EAF-06 is engine only. |
 | Select recordings by date from a configured network folder | EAF-12. The viewer remembers a configured folder and checks it on request using inclusive local modification dates. The original AMI Reporter date basis is unverified. |
 | Polynomial curves, histograms, and 3D or color-coded plots | EAF-16 through EAF-18. |
 | Daily and monthly reports | EAF-23, within the reporting work tracked by EAF-22 through EAF-24. |
@@ -29,7 +29,7 @@ The [shared comparison discussion](https://chatgpt.com/share/6b1819d0-bdb0-83ea-
 | EAF-03 | Signal statistics | Implemented in source | Compare sample count, minimum, maximum, mean, population standard deviation and final valid value per recording and plotted signal. |
 | EAF-04 | Manual axis configuration | Implemented in source | Set exact bounds and tick spacing for X, Y left and Y right. Saved views retain the settings. |
 | EAF-05 | Up to four Y axes | Implemented in source | Assign recorded or calculated signals to two inner and two outer scales, with saved bounds and cursor coordinates. |
-| EAF-06 | Data tables and CSV export | Implemented in source | Preview the first 100 eligible sample pairs and download the complete CSV for the current recording, signal and filter selection. |
+| EAF-06 | Data tables and CSV export | Engine only | PR #48 removed the Sample data panel and its CSV download control. The engine still provides the sample preview and CSV output. |
 | EAF-07 | Custom signal labels and units | Implemented in source | Edit a display label and unit for a recorded or calculated Y signal. Views retain the text and graph values stay on their original scale. |
 
 ## P2 Heat comparison and usability
@@ -53,7 +53,7 @@ The [shared comparison discussion](https://chatgpt.com/share/6b1819d0-bdb0-83ea-
 | EAF-17 | Histograms | Implemented in source | Compare one Y signal's eligible sample counts across recordings with shared bins. |
 | EAF-18 | 3D and color-coded scatter plots | Implemented in source | Plot three recorded signals as color-coded X–Y or rotating 3D scatter. The panel uses finite, filtered same-sample triplets per recording. |
 | EAF-19 | Correlation matrix | Implemented in source | Compare up to 12 recorded or calculated Y signals within one recording. Cells show Pearson r and the number of finite pairs after the active sample filter. |
-| EAF-20 | Heatmap comparisons | Implemented in source | Compare eligible means and sample counts for one Y signal across recordings using shared elapsed-time bins and a shared color scale. |
+| EAF-20 | Heatmap comparisons | Engine only | PR #48 removed the Heatmap comparison panel. The engine still computes eligible means and sample counts in shared elapsed-time bins. |
 
 ## P4 Reporting and maintenance
 
@@ -72,7 +72,7 @@ The [shared comparison discussion](https://chatgpt.com/share/6b1819d0-bdb0-83ea-
 | ID | Feature | Status | Current behavior and remaining work |
 | --- | --- | --- | --- |
 | EAF-28 | IIS intranet hosting | Deferred to finalization | Prototype the viewer on the existing closed IIS site after the desktop backlog and Windows acceptance checks are complete. Use existing site access restrictions without an app login. Verify that simultaneous browser sessions keep uploads and saved views separate. Check representative RPH uploads, cleanup, and rollback before deployment. |
-| EAF-29 | Final bug hunt | Planned | Exercise the release candidate through recording load, comparison, filters, saved views, annotations, and exports. Record reproducible issues and verify fixes in a fresh Windows package. |
+| EAF-29 | Final bug hunt | In progress | The Windows package passed heat interval navigation, saved-view JSON transfer, report PDF render and recording recovery checks. See [dated validation](VALIDATION.md#v16-exports-and-recovery--2026-12-09). |
 | EAF-30 | Full Dauch theming | Planned | Carry the Dauch visual identity through the Windows launcher, browser viewer, and image exports. Check chart readability and keyboard focus after applying the theme. |
 | EAF-31 | Daybreak security scan | Optional | Decide whether to run a Daybreak scan on the release candidate. If selected, review the findings and track confirmed fixes. |
 | EAF-32 | App tabbing and organization | Planned | Group recording, chart, analysis, and reporting workflows into clearly named tabs or sections. Keep recording and signal selections when switching views. Verify keyboard tab order, visible focus, and navigation on a small window. |
