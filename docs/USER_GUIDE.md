@@ -4,6 +4,8 @@
 
 Extract the Windows ZIP completely. Open the launcher and add one or several `.rph` files. The browser address begins with `127.0.0.1`, which is this computer. Keep the launcher open; closing it stops its viewer service.
 
+If the Windows launcher cannot open a file, it names that file in a warning and continues through the batch. Close the warning to continue. Successful recordings are available in the viewer and **Add RPH files** becomes available again.
+
 Choose **One file at a time** to use Previous/Next or the recording dropdown. Choose **Overlay files** to draw included recordings together. The file checkboxes control inclusion in overlays; the X removes a recording from the session. Duplicate contents load only once, even under another filename.
 
 Use **Find loaded recordings** to narrow the sidebar by filename. In **Overlay files** mode, **Include shown** and **Exclude shown** change overlay inclusion for the matching recordings. Clear the search to see the full list. Searching leaves the chart and Previous/Next order intact.

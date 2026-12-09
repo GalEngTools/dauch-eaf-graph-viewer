@@ -71,7 +71,7 @@ $recordingPaths = Get-ChildItem -LiteralPath $env:EAF_RPH_DIR -Filter '*.rph' | 
 & "$appFolder\DropCheck.exe" "$appFolder\Dauch EAF Graph Viewer.exe" "$PWD\outputs\drop-test-settings" @recordingPaths
 ```
 
-Use distinct recording contents. The harness compares loaded file count with the number passed. It injects WinForms drag events and runs the real launcher/engine; it is not a physical mouse-drag test. It opens browser tabs through the normal launcher behavior. The harness must not ship in release assets.
+Use distinct recording contents. The harness compares the loaded file count and filenames with the paths passed. For the mixed-file regression, add `--mixed` after the settings path and pass four distinct fixture paths in this order: valid legacy RPH, corrupt RPH, valid VisualKB RPH, and a separate valid RPH for the next drop. The harness reads and closes the Windows warning, verifies both valid files from the batch appear, checks that the picker re-enables, and drops the fourth file. It injects WinForms drag events and runs the real launcher/engine; it is not a physical mouse-drag test. It opens browser tabs through the normal launcher behavior. The harness must not ship in release assets.
 
 ## Browser acceptance checks
 

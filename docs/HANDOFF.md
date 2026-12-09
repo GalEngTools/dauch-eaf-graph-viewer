@@ -124,3 +124,7 @@ The versioned Windows launcher can check the latest stable GitHub release and in
 When the GitHub API returns 404 for a private release, the launcher opens the GalEngTools release page for a signed-in download. See [the Windows update instructions](USER_GUIDE.md#update-the-windows-app).
 
 Sergio can run [Build Windows release](DEVELOPMENT.md#build-windows-release-assets-in-github-actions) from main to prepare versioned assets for review. The run summary records the exact source commit. Release publication remains a separate maintainer step.
+
+## Windows launcher mixed-file loading — 2026-12-09
+
+The v1.6 acceptance check reproduced a batch failure in the published v1.4.9 Windows package. The launcher now attempts each selected file and reports rejected filenames together. A fresh local Windows package passed the mixed-file drop and subsequent-load checks. See [dated validation](VALIDATION.md#eaf-27-windows-launcher-mixed-file-loading--2026-12-09). Clean Windows and browser coverage, installer rollback, and operator acceptance remain open.

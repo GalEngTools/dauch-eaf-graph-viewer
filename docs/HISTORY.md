@@ -147,3 +147,7 @@ EAF-26 adds a manual GitHub Actions build for versioned Windows and source ZIPs.
 ## Packaged settings recovery check — 2026-12-08
 
 EAF-27 adds an isolated check that exercises the packaged engine through corrupt recording rejection, settings preservation and restoration from copied backups.
+
+## Windows launcher mixed-file loading — 2026-12-09
+
+EAF-27 acceptance found that a rejected file stopped the launcher from loading later files in the batch. The launcher now reports rejected filenames together and makes successfully loaded recordings available in the viewer.
