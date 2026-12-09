@@ -146,6 +146,7 @@ All routes are relative to the random session URL. They are implementation detai
 | POST | `sample-preview` | JSON settings and recording IDs. Returns a bounded preview, eligible row count and missing-tag notices. |
 | POST | `histogram` | JSON settings for one selected Y signal, recording IDs, and optional bin count. Returns shared edges, per-recording counts and missing-tag notices. |
 | POST | `three-signal-scatter` | Three distinct recorded tags, recording IDs and an optional sample filter. Returns per-recording finite triplets, original sample numbers and UTC timestamps, and missing-tag notices. |
+| POST | `recording-checks` | One recording ID and current thresholds. Returns local first-charge energy, PX3 kWh/ton, and up to 200 single-phase intervals. |
 | POST | `correlation` | JSON sample selection for one recording and 2 to 12 selected Y signals. Returns labels, the Pearson coefficient and pair count for each cell, and missing-tag notices. |
 | POST | `heat-summary` | JSON sample selection for one recording. Returns original recording metadata, filter and eligibility counts, selected-signal statistics, and missing-input notices. |
 | POST | `historical-report` | JSON sample selection for one Y signal, plus daily or monthly grouping and optional inclusive UTC date bounds. Returns period statistics and recording/sample counts. |

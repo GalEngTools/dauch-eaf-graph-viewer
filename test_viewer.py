@@ -820,6 +820,23 @@ class ViewerTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "one signal"):
                 session.histogram({**view, "signals": [{"name": "Current1"}, {"name": "Current2"}]})
 
+    def test_recording_checks_find_phase_events_and_local_metrics(self):
+        names = ("Current1", "Current2", "Current3", "ChargeNumber", "ChrgMWH", "OperKwhPerTon")
+        rows = [(2, 30, 31, 1, 3, 100), (1, 25, 30, 1, 6, 105),
+                (21, 2, 30, 2, 4, 110), (0, 0, 0, 2, 8, 108)]
+        with tempfile.TemporaryDirectory() as folder:
+            session = Session(folder)
+            rec = session.add("generated.rph", sample_fixture(names, rows, (1000, 1001, 1015, 1016)))
+            result = session.recording_checks({"id": rec["id"]})
+            self.assertEqual(result["event_count"], 2)
+            self.assertEqual([(row["samples"], row["phases"]) for row in result["events"]],
+                             [(2, ["1"]), (1, ["2"])])
+            self.assertEqual(result["first_charge_mwh"], 6)
+            self.assertEqual(result["px3_kwh_per_ton"], 110)
+            self.assertEqual(session.recording_checks({"id": rec["id"], "high": 40})["event_count"], 0)
+            with self.assertRaises(ValueError):
+                session.recording_checks({"id": rec["id"], "low": 20, "high": 3})
+
     def test_three_signal_scatter_preserves_finite_filtered_triplets(self):
         with tempfile.TemporaryDirectory() as folder:
             session = Session(folder)

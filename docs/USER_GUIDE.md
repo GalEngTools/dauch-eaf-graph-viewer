@@ -138,6 +138,12 @@ Open **Signal statistics** below the chart. The table shows one row per plotted 
 
 The table summarizes the current chart selection before zoom. Change the selected files, signals or sample filter to update the summary. A trace with no valid sample shows a count of zero and dashes for the other statistics.
 
+## Review heat recording checks
+
+Expand **Heat recording checks** to see the current recording’s first-charge MWh, PX3 kWh/ton, and single-phase intervals. The checks use the original recording samples. First-charge MWh is the maximum finite `ChrgMWH` recorded in charge 1, and PX3 kWh/ton is the maximum finite `OperKwhPerTon`. Missing source tags are reported as unavailable.
+
+An interval begins where at least one phase is below the low threshold and at least one phase reaches the high threshold. The defaults are 3 and 20 in recorded current units. Adjacent matches are grouped across gaps of up to five seconds. Select an interval to zoom the current recording’s chart to that UTC window.
+
 ## Compare three recorded signals
 
 Open **Three-signal scatter** below the chart and choose a different recorded signal for each of **X signal**, **Y signal**, and **Third signal**. **Color-coded X–Y** uses a shared color scale for the third signal across all included recordings. **3D scatter** uses it on Z. Drag to rotate the 3D chart. The legend identifies the recording, and hovering over a dot shows its values, original sample number, and UTC timestamp.

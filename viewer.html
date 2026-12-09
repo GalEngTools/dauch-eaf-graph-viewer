@@ -286,6 +286,16 @@ html,body{height:100%;overflow:hidden}body{height:100dvh;display:flex;flex-direc
 <tbody id="statisticsRows"></tbody>
 </table></div>
 </details>
+<details id="recordingChecks" class="card">
+<summary>Heat recording checks</summary>
+<form class="row" id="recordingChecksForm" style="margin:8px 0">
+ <label>Low current below <input type="number" id="phaseLow" min="0" step="any" value="3" required></label>
+ <label>High current at least <input type="number" id="phaseHigh" min="0" step="any" value="20" required></label>
+ <button type="submit">Run checks</button>
+</form>
+<div id="recordingChecksStatus" class="muted" role="status"></div>
+<ul id="recordingCheckEvents" style="max-height:220px;overflow:auto"></ul>
+</details>
 <details id="threeSignalPanel" class="card">
 <summary>Three-signal scatter</summary>
 <div class="row">
@@ -1173,7 +1183,7 @@ function fittedTraces(fits,traces,degree,overlay){
    hovertemplate:(overlay?'%{meta.recording}<br>':'')+'X: %{x:.7g}<br>Fitted Y: %{y:.7g}<br>R²: '+score+' · '+fit.count+' pairs<extra>%{fullData.name}</extra>'};
  });
 }
-async function plot(){
+async function plot({utcRange}={}){
  const revision=++generation,view=settings(),includeStatistics=$('statisticsPanel').open;
  const viewportRevision=axisRevision;
  if(includeStatistics)renderStatistics([],'Updating statistics…');
@@ -1181,6 +1191,7 @@ async function plot(){
  updateImageExport();
  $('fitStatus').textContent='';
  const files=viewFiles(view);
+ void refreshRecordingChecks();
  void refreshThreeSignal(view,files);
  void refreshHistogram(view,files);
  void refreshCorrelation(view,files);
@@ -1246,7 +1257,8 @@ async function plot(){
     paper_bgcolor:'white',plot_bgcolor:'#fafbfc',margin:{t:12,b:70,l:85,r:85},
     font:{family:'Segoe UI',color:'#30343b'},hovermode:'closest',
     xaxis:{title:{text:xTitle},type:clock?'date':'linear',domain,showgrid:view.show_grid,
-     ...(stacked?{anchor:panels.at(-1)[1].ref}:{}),...axisLayout(view.axes.x,clock)},
+     ...(stacked?{anchor:panels.at(-1)[1].ref}:{}),...axisLayout(view.axes.x,clock),
+     ...(clock&&utcRange?{range:utcRange,autorange:false}:{})},
     ...yLayouts,
     legend:{orientation:'v',xref:'container',x:1,xanchor:'right',y:1,yanchor:'top'},
     ...(view.legend==='auto'?{}:{showlegend:view.legend==='show'}),
@@ -1463,6 +1475,64 @@ $('histogramPanel').ontoggle=()=>{
 };
 $('histogramSignal').onchange=()=>void refreshHistogram();
 $('histogramBins').onchange=()=>void refreshHistogram();
+let recordingChecksKey='',recordingChecksRevision=0;
+async function refreshRecordingChecks(force=false){
+ if(!$('recordingChecks').open)return;
+ const id=current;
+ const status=$('recordingChecksStatus'),list=$('recordingCheckEvents');
+ const low=$('phaseLow').valueAsNumber,high=$('phaseHigh').valueAsNumber;
+ const key=JSON.stringify([id,low,high]);
+ if(!force&&key===recordingChecksKey)return;
+ recordingChecksKey=key;
+ const revision=++recordingChecksRevision;
+ list.replaceChildren();
+ if(!id){status.textContent='Select a recording.';return;}
+ if(!Number.isFinite(low)||!Number.isFinite(high)||low<0||low>=high){
+  status.textContent='Enter nonnegative thresholds with low below high.';
+  return;
+ }
+ const file=state.files.find(item=>item.id===id);
+ status.textContent='Checking '+file.name+'…';
+ try{
+  const result=await api('recording-checks',{id,low,high});
+  if(revision!==recordingChecksRevision)return;
+  const readings='First-charge MWh: '+(result.first_charge_mwh===null?'Unavailable':formatStatistic(result.first_charge_mwh))+
+   ' · PX3 kWh/ton: '+(result.px3_kwh_per_ton===null?'Unavailable':formatStatistic(result.px3_kwh_per_ton));
+  const eventText=result.missing.length?'Single-phase check needs '+result.missing.join(', '):
+   result.event_count+' single-phase intervals'+(result.event_count>result.events.length?' · showing first '+result.events.length:'');
+  status.textContent=file.name+' · '+readings+' · '+eventText;
+  for(const interval of result.events){
+   const row=el('li'),button=el('button',interval.start+' · '+interval.samples+' samples · low phase '+interval.phases.join(', '));
+   button.type='button';
+   button.onclick=()=>{
+    if(current!==id)return;
+    $('mode').value='individual';
+    $('x').value='clock';
+    resetXAxisSettings();
+    updatePlotControls();
+    renderFiles();
+    const padding=Math.max(1000,(Date.parse(interval.end)-Date.parse(interval.start))*.1);
+    const utcRange=[Date.parse(interval.start)-padding,Date.parse(interval.end)+padding].map(plotlyUtc);
+    axisRevision++;
+    $('graphCard').scrollIntoView({block:'start'});
+    return plot({utcRange});
+   };
+   row.append(button);list.append(row);
+  }
+ }catch(error){
+  if(revision!==recordingChecksRevision)return;
+  recordingChecksKey='';
+  status.textContent=error.message;
+ }
+}
+$('recordingChecks').ontoggle=()=>{
+ if($('recordingChecks').open)void refreshRecordingChecks();
+ else{recordingChecksKey='';recordingChecksRevision++;}
+};
+$('recordingChecksForm').onsubmit=event=>{
+ event.preventDefault();
+ void refreshRecordingChecks(true);
+};
 $('threeSignalPanel').ontoggle=()=>{
  if($('threeSignalPanel').open){
   $('threeSignalPanel').scrollIntoView({block:'nearest'});

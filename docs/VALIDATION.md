@@ -1,5 +1,9 @@
 # Validation and bug hunt — 2026-11-13
 
+## Heat recording checks — 2026-12-09
+
+- The generated-recording regression covers the notebook’s low/high current rule, gap boundaries, first-charge energy, PX3 kWh/ton, and invalid thresholds.
+
 ## Right-side variable legend — 2026-12-09
 
 - A Chromium fixture using the bundled Plotly library and generated traces verified that the vertical legend stayed within 680 px and 1,000 px charts and cleared the right-axis titles in the two- and four-axis configurations.

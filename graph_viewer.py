@@ -892,6 +892,47 @@ class Session:
         query = self.sample_query(request)
         return csv_chunks(row for _, group in self.sample_groups(query, []) for row in group)
 
+    def recording_checks(self, request):
+        _, files, _ = self.sample_query({"files": [request["id"]]})
+        _, file = files[0]
+        recording = file["recording"]
+        columns = {name: index for index, name in enumerate(recording.names)}
+        phases = ("Current1", "Current2", "Current3")
+        low, high = request.get("low", 3.0), request.get("high", 20.0)
+        if not all(is_finite_number(value) for value in (low, high)) or not 0 <= low < high:
+            raise ValueError("Enter nonnegative current thresholds with low below high.")
+        phase_missing = [name for name in phases if name not in columns]
+        events, event_count = [], 0
+        if not phase_missing:
+            currents = recording.values[:, [columns[name] for name in phases]]
+            lows = np.isfinite(currents) & (currents < low)
+            highs = np.isfinite(currents) & (currents >= high)
+            flagged = lows.any(axis=1) & highs.any(axis=1)
+            previous = np.r_[False, flagged[:-1] & (np.diff(recording.seconds) <= 5)]
+            following = np.r_[flagged[1:] & (np.diff(recording.seconds) <= 5), False]
+            starts = np.flatnonzero(flagged & ~previous)
+            ends = np.flatnonzero(flagged & ~following)
+            event_count = len(starts)
+            for start, end in zip(starts[:200], ends[:200], strict=True):
+                low_phases = [str(index + 1) for index in np.flatnonzero(lows[start:end+1].any(axis=0))]
+                events.append({"start": format_utc(recording.seconds[start]),
+                               "end": format_utc(recording.seconds[end]),
+                               "samples": int(end - start + 1), "phases": low_phases})
+
+        def finite_max(tag, keep=None):
+            if tag not in columns:
+                return None
+            values = recording.values[:, columns[tag]]
+            eligible = np.isfinite(values)
+            if keep is not None:
+                eligible &= keep
+            return float(values[eligible].max()) if eligible.any() else None
+
+        charge = columns.get("ChargeNumber", columns.get("ChargeNumb"))
+        first_charge = finite_max("ChrgMWH", recording.values[:, charge] == 1) if charge is not None else None
+        return {"first_charge_mwh": first_charge, "px3_kwh_per_ton": finite_max("OperKwhPerTon"),
+                "events": events, "event_count": event_count, "missing": phase_missing}
+
     def three_signal_scatter(self, request):
         if not isinstance(request, dict):
             raise ValueError("Scatter settings must be an object.")
@@ -1169,6 +1210,8 @@ def make_server(session, port=0):
                 data = json.loads(raw)
                 if route == "plot":
                     self.send(session.data(data))
+                elif route == "recording-checks":
+                    self.send(session.recording_checks(data))
                 elif route == "three-signal-scatter":
                     self.send(session.three_signal_scatter(data))
                 elif route == "sample-preview":

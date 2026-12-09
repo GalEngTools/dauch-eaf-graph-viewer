@@ -179,3 +179,7 @@ The existing independent axis bounds are now easier to find under **Set Y and X 
 The sample filter moved to a collapsible sidebar panel with independent condition checkboxes. Saved views retain the full list. A confirmed Delete view action removes the chosen view from local settings.
 
 The main graph places its variable legend to the right of the plot.
+
+## Heat recording checks — 2026-12-09
+
+Added local checks for first-charge MWh, PX3 kWh/ton, and single-phase intervals with UTC chart navigation.
