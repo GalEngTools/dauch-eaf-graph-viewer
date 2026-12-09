@@ -97,6 +97,8 @@
 
 ## EAF-17 histograms — 2026-12-08
 
+- On December 9, Edge reproduced five identical axis labels for a calculated signal with a large baseline and five distinct values. The corrected histogram showed distinct labels for all five displayed boundaries and still counted all five samples.
+
 - Thirty-nine Python tests and the Node cursor suite passed. Two private-recording tests skipped. Generated recordings confirmed shared bin boundaries, inclusion of the upper edge of the final bin, agreement with eligible sample counts from the chart, and handling of constant, empty and very large calculated signals.
 - Edge against a fresh Windows extraction verified grouped counts and exact hover ranges on two generated recordings. Checks covered changing signal and bin choices, filtering, X–Y and UTC eligibility, individual mode, a constant signal, clearing the selection, and preservation of the primary chart traces.
 
