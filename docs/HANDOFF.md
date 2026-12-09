@@ -8,6 +8,8 @@ The main graph shows variable names on its Y axes and in a legend that moves bel
 
 The left sidebar groups toggleable sample conditions under **Sample filters**. Saved views retain checkbox states, and **Delete view** removes a named selection after confirmation.
 
+Selecting a heat-check interval pauses active sample filters and plots the three phase currents if no Y signals are selected. Saved views retain their stored settings. See [validation](VALIDATION.md#heat-interval-navigation--2026-12-09).
+
 ## Current publication and licensing
 
 As of November 13, 2026, GitHub reports this repository public, matching the owner's publication instruction. The owner subsequently authorized MIT for original project code. See [LICENSING](../LICENSING.md); the older private-publication checks below are historical, not the current visibility. v1.1.0 includes project/Python/distribution notices and the tested X–Y runtime; earlier release assets remain unchanged.

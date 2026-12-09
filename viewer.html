@@ -622,6 +622,7 @@ function renderFilterConditions(){
   toggle.checked=condition.enabled;
   toggle.onchange=()=>{
    condition.enabled=toggle.checked;
+   $('filterStatus').textContent='';
    $('filterCount').textContent='('+filterConditions.filter(item=>item.enabled).length+' active)';
    return plot();
   };
@@ -629,6 +630,7 @@ function renderFilterConditions(){
   remove.setAttribute('aria-label','Remove filter '+description);
   remove.onclick=()=>{
    filterConditions.splice(index,1);
+   $('filterStatus').textContent='';
    renderFilterConditions();
    (list.children[Math.min(index,list.children.length-1)]?.querySelector('button')??$('filterSignal')).focus();
    return plot();
@@ -640,6 +642,7 @@ function renderFilterConditions(){
 }
 function setSampleFilter(rule){
  filterConditions=sampleFilterConditions(rule);
+ $('filterStatus').textContent='';
  renderFilterConditions();
 }
 function filterDescription(rule){
@@ -1522,6 +1525,16 @@ async function refreshRecordingChecks(force=false){
    button.type='button';
    button.onclick=()=>{
     if(current!==id)return;
+    if(activeSampleFilter()){
+     for(const condition of filterConditions)condition.enabled=false;
+     renderFilterConditions();
+     $('filterControls').open=true;
+     $('filterStatus').textContent='Filters paused for the heat interval. Recheck conditions to resume filtering.';
+    }
+    if(!selected.length){
+     selected=['Current1','Current2','Current3'].map((name,index)=>({name,axis:'left',color:colors[index]}));
+     renderSignals();
+    }
     $('mode').value='individual';
     $('x').value='clock';
     resetXAxisSettings();

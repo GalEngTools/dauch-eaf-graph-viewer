@@ -142,7 +142,7 @@ The table summarizes the current chart selection before zoom. Change the selecte
 
 Expand **Heat recording checks** to see the current recording’s first-charge MWh, PX3 kWh/ton, and single-phase intervals. The checks use the original recording samples. First-charge MWh is the maximum finite `ChrgMWH` recorded in charge 1, and PX3 kWh/ton is the maximum finite `OperKwhPerTon`. Missing source tags are reported as unavailable.
 
-An interval begins where at least one phase is below the low threshold and at least one phase reaches the high threshold. The defaults are 3 and 20 in recorded current units. Adjacent matches are grouped across gaps of up to five seconds. Select an interval to zoom the current recording’s chart to that UTC window.
+An interval begins where at least one phase is below the low threshold and at least one phase reaches the high threshold. The defaults are 3 and 20 in recorded current units. Adjacent matches are grouped across gaps of up to five seconds. Select an interval to zoom the current recording’s chart to that UTC window. The viewer pauses any active sample filters so the event samples can appear. Recheck the conditions in **Sample filters** to resume filtering. If no Y signals are selected, the chart plots `Current1`, `Current2`, and `Current3`.
 
 ## Compare three recorded signals
 
