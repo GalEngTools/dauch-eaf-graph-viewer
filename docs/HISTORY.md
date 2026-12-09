@@ -290,4 +290,6 @@ Added a Heat aggregates workspace with one point per heat and independent Averag
 
 Heat aggregates uses a valid alternate heat tag where a row lacks a valid primary value.
 
+Filename fallback uses the complete trailing number so out-of-range values cannot alias a shorter heat number.
+
 Final aggregation flags conflicting values at the latest recorded timestamp so file order cannot select the result.
