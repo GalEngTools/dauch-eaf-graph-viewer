@@ -322,6 +322,8 @@ The source archive and release manifest bind this dated source/documentation sna
 
 ## EAF-20 recording comparison heatmaps — 2026-12-08
 
+- On December 9, the previous Windows engine returned zero for a bin containing `1e16`, `1` and `-1e16`. The corrected engine returned one third, kept the blank bin empty, and preserved all counts. The source regression and extracted Windows engine API check both passed.
+
 The source suite passed 42 tests, with two private-fixture skips. The Node cursor suite passed. Source checks verified shared bin edges, exact boundary assignment, alignment, active filters, missing signals, empty cells and finite means for large calculated values. Edge against the freshly extracted Windows package verified both comparison modes, bin changes, eligible sample counts and unchanged main traces using generated recordings.
 
 ## VisualKB header compatibility (2026-12-08)

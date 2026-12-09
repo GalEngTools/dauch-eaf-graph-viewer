@@ -372,18 +372,22 @@ def signal_display_text(signal, *, calculated):
     return label
 
 
+def sample_mean(samples):
+    try:
+        return fsum(samples) / len(samples)
+    except OverflowError:
+        scale = float(np.max(np.abs(samples)))
+        normalized_mean = fsum(samples / scale) / len(samples)
+        return float(np.clip(normalized_mean, -1.0, 1.0)) * scale
+
+
 def summarize_samples(samples):
     """Summarize a trace's finite samples in recording order."""
     if not len(samples):
         return {"count": 0, "min": None, "max": None, "mean": None, "stddev": None, "final": None}
     low, high = float(samples.min()), float(samples.max())
     span = high - low
-    try:
-        mean = fsum(samples) / len(samples)
-    except OverflowError:
-        scale = max(abs(low), abs(high))
-        normalized_mean = fsum(samples / scale) / len(samples)
-        mean = float(np.clip(normalized_mean, -1.0, 1.0)) * scale
+    mean = sample_mean(samples)
     if span == 0:
         stddev = 0.0
     elif np.isfinite(span):
@@ -1126,12 +1130,9 @@ class Session:
             indices = np.searchsorted(edges[1:-1], time, side="right")
             size = len(edges) - 1
             counts = np.bincount(indices, minlength=size)
-            scale = np.zeros(size)
-            np.maximum.at(scale, indices, np.abs(values))
-            scale[scale == 0] = 1
-            sums = np.bincount(indices, weights=values / scale[indices], minlength=size)
-            means = [float(np.clip(sums[i] / count, -1, 1) * scale[i]) if count else None
-                     for i, count in enumerate(counts)]
+            # Recording timestamps are ordered, so each bin occupies a contiguous slice.
+            means = [sample_mean(values[end - count:end]) if count else None
+                     for count, end in zip(counts, counts.cumsum(), strict=True)]
             result["rows"].append({"id": key, "recording": file["name"], "counts": counts.tolist(), "means": means})
         return result
 
