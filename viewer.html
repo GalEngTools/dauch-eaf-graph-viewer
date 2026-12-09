@@ -1185,7 +1185,7 @@ async function resizeMainChart(){
  if(plot.layout.legend.orientation!==legend.orientation)await Plotly.relayout(plot,{legend,autosize:true});
  else await Plotly.Plots.resize(plot);
 }
-const cursorController=EafCursor.mount($('plot'),()=>{
+function resizeVisibleCharts(){
  // Plotly resize and react both mutate renderer state; never run them together.
  renderQueue=renderQueue.catch(()=>{}).then(async()=>{
   if(!$('heatAggregates').hidden){
@@ -1201,7 +1201,11 @@ const cursorController=EafCursor.mount($('plot'),()=>{
   const history=$('historyChart');
   if($('historyPanel').open&&!history.hidden&&history._fullLayout)await Plotly.Plots.resize(history);
  }).catch(()=>{});
-},api);
+}
+const cursorController=EafCursor.mount($('plot'),resizeVisibleCharts,api);
+new ResizeObserver(([entry])=>{
+ if(entry.contentRect.width&&entry.contentRect.height)resizeVisibleCharts();
+}).observe($('aggregateChart'));
 // Plotly accepts markup in chart text. Treat display labels and units as text.
 function plotlyText(value){
  return value.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');

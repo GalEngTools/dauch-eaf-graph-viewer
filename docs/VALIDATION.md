@@ -84,6 +84,12 @@
 
 - A Chromium layout check at 1280 × 720 used the viewer markup with application scripts disabled. The main plot measured 396 CSS pixels with the report cards collapsed and with Historical trend report expanded. A four-panel stacked layout retained 582 pixels. The main column scrolled to keep the report cards reachable.
 
+## Heat aggregates chart resize — 2026-12-09
+
+- With the Heat aggregates tab active in Edge, reducing the viewport narrowed its chart container from 905 × 527 to 665 × 403 CSS pixels. The old canvas stayed at 905 × 527 and was clipped.
+- With generated recordings, Edge against source and the freshly extracted Windows package verified that the canvas matched the narrower and wider containers, retained the plotted heat numbers and current zoom, and that the recording chart still resized after switching back.
+- The Node cursor suite and Windows archive and engine checks passed. Of 63 Python tests, 61 passed and the two optional private-recording tests skipped.
+
 ## EAF-26 Windows release build — 2026-12-08
 
 - Ran the reusable release build locally on Windows with test version `0.0.0`. Forty-seven Python tests and the Node cursor suite passed. Two optional private-fixture tests skipped.

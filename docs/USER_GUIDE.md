@@ -126,7 +126,7 @@ Choose **Heat aggregates** above the graph, then pick a recorded variable and se
 
 The tab uses all finite samples from checked recordings. It groups rows by a recorded `HeatNo` or `HeatNumber0LSW` tag and uses trailing filename digits for files without either tag. Repeated heat numbers form one group. Average weights each finite sample equally. Final uses the latest finite sample by recorded time. If a tag or valid heat number is missing, the chart reports which recording or rows were affected.
 
-Choose **Recording graph** to switch back to sample-level plotting. The aggregate variable choices and methods stay available during the current session.
+Choose **Recording graph** to switch back to sample-level plotting. The aggregate variable choices and methods stay available during the current session. Resizing the window fits the aggregate chart to the available space and keeps its current zoom.
 
 ## Compare daily or monthly history
 
