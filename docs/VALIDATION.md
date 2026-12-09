@@ -1,5 +1,11 @@
 # Validation and bug hunt — 2026-11-13
 
+## Main graph labels and recording navigation — 2026-12-09
+
+- Check that single and shared Y axes and the legend show variable names, while overlay hover identifies the recording.
+- Load same-prefix numbered files in reverse order. Check that Previous and Next move toward lower and higher numbers respectively, the dropdown follows that order, and the Sample data panel is absent.
+- Check that Heat summary and Signal statistics numeric headings and cells are both right-aligned and that text columns are left-aligned.
+
 ## Main chart height — 2026-12-09
 
 - A Chromium layout check at 1280 × 720 used the viewer markup with application scripts disabled. The main plot measured 396 CSS pixels with the report cards collapsed and with Historical trend report expanded. A four-panel stacked layout retained 582 pixels. The main column scrolled to keep the report cards reachable.

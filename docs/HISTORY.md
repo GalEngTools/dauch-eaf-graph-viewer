@@ -163,3 +163,7 @@ The updater uses the Windows .NET SHA-256 implementation to verify the release Z
 ## Windows rollback verified — 2026-12-09
 
 The Windows acceptance run verified the v1.5.0 to v1.5.1 restart, rollback to v1.5.0, and recovery when the staged replacement was unavailable. Both versions reopened the existing saved views.
+
+## Main graph labels and recording navigation — 2026-12-09
+
+The chart labels its Y axes and traces by variable, and one-file navigation follows numeric filename order. The Sample data panel was removed from the viewer. Heat summary and Signal statistics numeric column headings now align with their values. See [validation](VALIDATION.md#main-graph-labels-and-recording-navigation--2026-12-09).

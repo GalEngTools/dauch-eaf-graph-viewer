@@ -4,6 +4,8 @@ Reviewed November 13, 2026 (America/Chicago). This is the concise continuation s
 
 The main chart now keeps at least 360 CSS pixels of plotting space. The main column scrolls to make room for reports and controls. See the [layout check](VALIDATION.md#main-chart-height--2026-12-09).
 
+The main graph shows variable names on its Y axes and in the legend. Previous and Next use numeric filename order. The viewer omits the Sample data panel. See [validation](VALIDATION.md#main-graph-labels-and-recording-navigation--2026-12-09).
+
 ## Current publication and licensing
 
 As of November 13, 2026, GitHub reports this repository public, matching the owner's publication instruction. The owner subsequently authorized MIT for original project code. See [LICENSING](../LICENSING.md); the older private-publication checks below are historical, not the current visibility. v1.1.0 includes project/Python/distribution notices and the tested X–Y runtime; earlier release assets remain unchanged.

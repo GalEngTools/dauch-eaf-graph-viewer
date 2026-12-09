@@ -389,7 +389,8 @@ class ViewerTests(unittest.TestCase):
             })
             expected_labels = ["Phase <B> & C [kA]", "Phase <B> & C (calculated) [%]"]
             for trace, before, label in zip(customized["traces"], original["traces"], expected_labels, strict=True):
-                self.assertEqual(trace, {**before, "name": f"generated.rph · {label}"})
+                self.assertEqual(trace, {**before, "name": f"generated.rph · {label}",
+                                         "meta": {"signal": label, "recording": "generated.rph"}})
             for row, before, label in zip(customized["statistics"], original["statistics"], expected_labels, strict=True):
                 self.assertEqual(row, {**before, "signal": label})
             self.assertNotEqual(customized["traces"][0]["uid"], customized["traces"][1]["uid"])

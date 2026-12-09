@@ -6,7 +6,7 @@ Extract the Windows ZIP completely. Open the launcher and add one or several `.r
 
 If the Windows launcher cannot open a file, it names that file in a warning and continues through the batch. Close the warning to continue. Successful recordings are available in the viewer and **Add RPH files** becomes available again.
 
-Choose **One file at a time** to use Previous/Next or the recording dropdown. Choose **Overlay files** to draw included recordings together. The file checkboxes control inclusion in overlays; the X removes a recording from the session. Duplicate contents load only once, even under another filename.
+Choose **One file at a time** to use Previous/Next or the recording dropdown. **Next** moves toward higher heat numbers for files with the same prefix, and **Previous** moves toward lower ones. The dropdown uses numeric filename order. Choose **Overlay files** to draw included recordings together. The file checkboxes control inclusion in overlays; the X removes a recording from the session. Duplicate contents load only once, even under another filename.
 
 Use **Find loaded recordings** to narrow the sidebar by filename. In **Overlay files** mode, **Include shown** and **Exclude shown** change overlay inclusion for the matching recordings. Clear the search to see the full list. Searching leaves the chart and Previous/Next order intact.
 
@@ -63,7 +63,7 @@ Crosshairs and pins show the chosen X variable's value, plus the visible Y coord
 
 In **Recorded signal (X–Y)** mode, choose a recorded X signal and at least one Y signal. Choose **Linear**, **Quadratic**, or **Cubic** under **Curve fit**. A dashed curve shows each successful fit over that recording and Y signal’s observed X range. Hover over it for the fitted Y value, R², and the number of pairs used.
 
-The fit uses only finite X–Y pairs that pass the active sample filter. Repeated X values count as separate recorded samples. If there are too few distinct X values, the chart lists the skipped fit. R² is undefined when Y is constant. The sample table, CSV, and signal statistics still use the recorded or calculated samples. Save the view to retain the fit setting, or choose **Off** to show the data alone.
+The fit uses only finite X–Y pairs that pass the active sample filter. Repeated X values count as separate recorded samples. If there are too few distinct X values, the chart lists the skipped fit. R² is undefined when Y is constant. Signal statistics still use the recorded or calculated samples. Save the view to retain the fit setting, or choose **Off** to show the data alone.
 
 ## Customize a Y signal's label and unit
 
@@ -72,7 +72,7 @@ The fit uses only finite X–Y pairs that pass the active sample filter. Repeate
 3. Enter a **Display label**, a **Unit**, or both. Click **Apply label and unit**. To restore the original name or remove a unit, clear its field and apply again.
 4. Name and **Save** the view to reuse the settings, or use **Export view** to transfer them.
 
-The chart legend, hover details, and **Signal statistics** use the display label and unit. A Y axis with one signal shows them in its title. Use the recorded tag when choosing X, building formulas, or setting a sample filter. Enter a unit that matches the scale of the plotted values. The viewer uses that unit as display text and keeps the values on their original scale.
+The chart legend, hover details, and **Signal statistics** use the display label and unit. Y-axis titles list their assigned variables. The main legend shows variable names and overlay tooltips identify the recording. Use the recorded tag when choosing X, building formulas, or setting a sample filter. Enter a unit that matches the scale of the plotted values. The viewer uses that unit as display text and keeps the values on their original scale.
 
 ## Plot a calculated signal
 
@@ -96,7 +96,7 @@ Use **Clear filter** to see all samples again. Saving or exporting the view keep
 
 Choose the elapsed-time X axis, then open **Heat alignment**. Select a recorded signal, choose a rising or falling crossing, and enter the event threshold. Click **Align to event**. For each recording, zero marks the first sample at or beyond the threshold after a valid sample on the other side. Missing values and gaps over five seconds don't count as crossings.
 
-Recordings without the event are listed in the graph message. The sample preview and CSV retain each sample's original UTC and elapsed time. The aligned minutes appear in the preview’s aligned-time column and in the CSV’s `x_value` column. Elapsed-time sample filters still use minutes from file start.
+Recordings without the event are listed in the graph message. Hover over a trace to see its original UTC timestamp and aligned time. Elapsed-time sample filters still use minutes from file start.
 
 Click **Use file start** to clear the rule. Save the view to reuse the event rule. UTC and X–Y plots use their original X coordinates.
 
@@ -151,12 +151,6 @@ Each dot uses three finite readings from the same sample. The panel follows the 
 Open **Histogram** below the chart. Choose one of the selected Y signals and a number of **Bins**. The viewer groups eligible samples into value ranges and draws a bar for each recording in the current comparison. All recordings use the same bin boundaries. The legend shows the total eligible count for each recording, and hovering over a bar shows its exact range and count.
 
 The histogram follows the sample filter and uses finite X/Y pairs in X–Y mode, calculated signals included. It covers the complete selection before chart zoom. Each bin includes its lower boundary and excludes its upper boundary, except the last bin, which includes both. A signal with only one value uses a single bin. The histogram controls are session-only.
-
-## View and download sample data
-
-Open **Sample data** below the chart to preview the first 100 eligible rows. The selection follows **Overlay files** or **One file at a time**, the selected X/Y signals and the active sample filter. It covers the full selection before chart zoom or manual axis bounds. Each row represents one Y signal at one original sample, with the recorded UTC timestamp, elapsed minutes and the paired X value in X–Y mode.
-
-Choose **Download CSV** for the complete selection. The CSV includes a recording ID, one-based sample number, and whether the Y value was recorded or calculated. Rows are grouped by recording, then by original sample order. Sample numbers can have gaps when a sample is filtered out or an X/Y value is unavailable. Plot line breaks have no CSV rows. Names that can be read as spreadsheet formulas receive a leading apostrophe in the CSV. Recorded numeric values keep their original precision as stored by the viewer.
 
 ## Compare signals in the correlation matrix
 
@@ -227,7 +221,7 @@ If zoom hides a pinned point, its table readings remain unchanged and the readou
 
 ### 4. Compare another heat
 
-Add a second recording, then choose **Overlay files**. Both checked files share the plot. With **Minutes from file start**, zero means each file's first recorded sample; it does not guarantee that process stages line up. Use the legend to identify each recording. Uncheck a file to temporarily exclude it from the overlay.
+Add a second recording, then choose **Overlay files**. Both checked files share the plot. With **Minutes from file start**, zero means each file's first recorded sample; it does not guarantee that process stages line up. Hover over a trace to identify its recording. Uncheck a file to temporarily exclude it from the overlay.
 
 Switch back to **One file at a time** and use **Next**/**Previous** to inspect the same selected signals on each heat. Pins clear when the plotted recording set changes. If actual clock timing matters, choose **Recorded time (UTC)** instead of elapsed minutes.
 
