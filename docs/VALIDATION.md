@@ -105,6 +105,12 @@
 - With generated recordings, Edge against source and the freshly extracted Windows package verified that the canvas matched the narrower and wider containers, retained the plotted heat numbers and current zoom, and that the recording chart still resized after switching back.
 - The Node cursor suite and Windows archive and engine checks passed. Of 63 Python tests, 61 passed and the two optional private-recording tests skipped.
 
+## Active chart tab — 2026-12-09
+
+- In Edge against the previous source, clicking the already-selected Heat aggregates tab requested the same generated data again and reset a zoomed heat range to the full extent.
+- Edge against updated source and the freshly extracted Windows package confirmed that reselecting either chart tab sends no duplicate request and preserves the aggregate zoom. Switching between the two tabs still loads their respective plots.
+- The Node cursor suite and Windows archive and engine checks passed. Of 68 Python tests, 66 passed and the two optional private-recording tests skipped.
+
 ## EAF-26 Windows release build — 2026-12-08
 
 - Ran the reusable release build locally on Windows with test version `0.0.0`. Forty-seven Python tests and the Node cursor suite passed. Two optional private-fixture tests skipped.

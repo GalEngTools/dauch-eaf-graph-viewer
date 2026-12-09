@@ -192,7 +192,7 @@ main[data-workspace=aggregates]>:not(#viewerTabs):not(#heatAggregates){display:n
 <div id="signalDisplayStatus" class="muted" role="status"></div>
 </form>
 </details>
-</aside><main>
+</aside><main data-workspace="recording">
 <nav id="viewerTabs" class="row" aria-label="Viewer tabs">
  <button id="recordingTab" type="button" aria-pressed="true">Recording graph</button>
  <button id="aggregateTab" type="button" aria-pressed="false">Heat aggregates</button>
@@ -1320,6 +1320,7 @@ let aggregateRevision=0,aggregateKey='';
 function showWorkspace(name){
  const aggregates=name==='aggregates';
  const main=$('heatAggregates').parentElement;
+ if(main.dataset.workspace===name)return;
  main.dataset.workspace=name;
  $('aggregateTab').setAttribute('aria-pressed',String(aggregates));
  $('recordingTab').setAttribute('aria-pressed',String(!aggregates));
