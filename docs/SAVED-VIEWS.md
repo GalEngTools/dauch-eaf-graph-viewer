@@ -30,7 +30,7 @@ Calculated signal names are trimmed and can be up to 100 characters. Formulas ca
 
 v1.1.0 ignores sample filters and plots all samples. Saving any view in v1.1.0 can remove filter rules from the shared settings file. Back up the settings first and use a separate settings folder when testing rollback.
 
-The view name is unique across groups. Saving the same name with a different group moves that view. Older builds may drop the group when saving.
+The trimmed view name is unique across groups. The viewer asks before Save or Import replaces an existing name, including a view saved in another window. Confirming a save with the same name and a different group moves that view. Older builds may drop the group when saving.
 
 Each signal object requires a string `name` of 1–255 characters. Optional `axis` is `left`, `right`, `left2` or `right2` (default left). Older builds reject views using an outer scale. Back up the settings before rolling back. Optional `color` is a seven-character hexadecimal color such as `#c8102e` (that value is the default). Unknown fields are not retained by validation.
 

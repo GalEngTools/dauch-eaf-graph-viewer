@@ -353,7 +353,12 @@ const axisFields=['min','max','tick'];
 const earliestUtc=-62135596800000,latestUtc=253402300799999;
 const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;};
 const message=t=>$('message').textContent=t;
-async function api(route,body,raw=false){const r=await fetch(route,body===undefined?{}:{method:'POST',headers:raw?{}:{'Content-Type':'application/json'},body:raw?body:JSON.stringify(body)});const data=await r.json();if(!r.ok)throw Error(data.error||'Request failed');return data;}
+async function api(route,body,raw=false){
+ const r=await fetch(route,body===undefined?{}:{method:'POST',headers:raw?{}:{'Content-Type':'application/json'},body:raw?body:JSON.stringify(body)});
+ const data=await r.json();
+ if(!r.ok)throw Object.assign(new Error(data.error||'Request failed'),{status:r.status,data});
+ return data;
+}
 function settings({includeDisabledFilters=false}={}){
  const signals=selected.filter(s=>!s.formula).map(s=>({...s}));
  const calculated_signals=selected.filter(s=>s.formula).map(s=>({...s}));
@@ -1636,9 +1641,37 @@ $('deleteView').onclick=guard(async()=>{
  }
 });
 $('viewSearch').oninput=()=>renderSaved();
-$('save').onclick=guard(async()=>{const v=settings({includeDisabledFilters:true});if(!$('viewname').value.trim())throw Error('Give this view a name.');if(state.views.some(t=>t.name===v.name)&&!confirm('Replace saved view “'+v.name+'”?'))return;await api('save',v);await refresh();message('Saved “'+v.name+'”. It will be available next time you open the app.');});
+async function saveView(view){
+ try{
+  return await api('save?replace=false',view);
+ }catch(error){
+  if(error.status!==409)throw error;
+  if(!confirm('Replace saved view “'+error.data.name+'”?'))return null;
+  return api('save',view);
+ }
+}
+$('save').onclick=guard(async()=>{
+ if(!$('viewname').value.trim())throw Error('Give this view a name.');
+ const saved=await saveView(settings({includeDisabledFilters:true}));
+ if(!saved)return;
+ await refresh();
+ message('Saved “'+saved.name+'”. It will be available next time you open the app.');
+});
 $('export').onclick=()=>{const blob=new Blob([JSON.stringify(settings({includeDisabledFilters:true}),null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=el('a');a.href=url;a.download='Dauch-EAF-view.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
-$('import').onclick=()=>$('importInput').click();$('importInput').onchange=guard(async()=>{const f=$('importInput').files[0];if(!f)return;try{if(f.size>2*1024*1024)throw Error('View file is too large.');const v=JSON.parse(await f.text());if(state.views.some(t=>t.name===v.name)&&!confirm('Replace saved view “'+v.name+'”?'))return;const clean=await api('save',v);await refresh();apply(clean);}finally{$('importInput').value='';}});
+$('import').onclick=()=>$('importInput').click();
+$('importInput').onchange=guard(async()=>{
+ const file=$('importInput').files[0];
+ if(!file)return;
+ try{
+  if(file.size>2*1024*1024)throw Error('View file is too large.');
+  const saved=await saveView(JSON.parse(await file.text()));
+  if(!saved)return;
+  await refresh();
+  apply(saved);
+ }finally{
+  $('importInput').value='';
+ }
+});
 guard(async()=>{
  await refresh();
  savedFolder=state.recording_folder||'';

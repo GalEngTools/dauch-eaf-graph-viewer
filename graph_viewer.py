@@ -573,6 +573,12 @@ def csv_chunks(rows):
         yield buffer.getvalue().encode("utf-8")
 
 
+class ViewAlreadyExists(ValueError):
+    def __init__(self, name):
+        super().__init__(f"A saved view named {name!r} already exists.")
+        self.view_name = name
+
+
 class Session:
     def __init__(self, views):
         self.path = Path(views)
@@ -683,13 +689,15 @@ class Session:
                 "start": datetime.fromtimestamp(r.seconds[0], timezone.utc).isoformat(),
                 "gaps": r.gaps, "nonfinite": int(np.sum(~np.isfinite(r.values))), "rph_layout": r.layout}
 
-    def save(self, view):
+    def save(self, view, *, replace=True):
         view = validate_view(view)
         with self.lock, views_lock(self.path):
             if self.warning:
                 raise ValueError(self.warning)
             # Re-read under the shared lock so another window's saves survive.
             updated = self.read_views()
+            if not replace and view["name"] in updated:
+                raise ViewAlreadyExists(view["name"])
             updated[view["name"]] = view
             replace_settings(self.path / "views.json", list(updated.values()))
             self.views = updated
@@ -1238,7 +1246,8 @@ def make_server(session, port=0):
                 elif route == "historical-report":
                     self.send(session.historical_report(data))
                 elif route == "save":
-                    self.send(session.save(data))
+                    replace = parse_qs(url.query).get("replace") != ["false"]
+                    self.send(session.save(data, replace=replace))
                 elif route == "delete-view":
                     self.send(session.delete_view(data["name"]))
                 elif route == "save-recording-folder":
@@ -1259,6 +1268,8 @@ def make_server(session, port=0):
                     self.send({"ok": True})
                 else:
                     self.send({"error": "Not found"}, 404)
+            except ViewAlreadyExists as exc:
+                self.send({"error": str(exc), "name": exc.view_name}, 409)
             except (ValueError, KeyError, TypeError, OSError, RecursionError) as exc:
                 self.send({"error": str(exc)}, 400)
 

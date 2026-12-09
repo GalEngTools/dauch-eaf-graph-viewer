@@ -419,6 +419,42 @@ class ViewerTests(unittest.TestCase):
                              [[1.25, None, None, None, 8.0], [2.0, None, 5.0, None, None]])
             self.assertEqual([t["count"] for t in data["statistics"]], [2, 2])
 
+    def test_guarded_view_save_checks_current_normalized_name(self):
+        with tempfile.TemporaryDirectory() as folder:
+            session = Session(folder)
+            server, url = make_server(session)
+            thread = threading.Thread(target=server.serve_forever, daemon=True)
+            thread.start()
+
+            def save(route, view):
+                with urlopen(Request(url + route, data=json.dumps(view).encode(),
+                                     headers={"Content-Type": "application/json"})) as response:
+                    return json.load(response)
+
+            original = {"name": "Heat review", "signals": [{"name": "Current1"}]}
+            replacement = {"name": " Heat review ", "signals": [{"name": "Current2"}]}
+            settings = Path(folder) / "views.json"
+            try:
+                Session(folder).save(original)
+                self.assertNotIn("Heat review", session.views)
+                before = settings.read_bytes()
+                with self.assertRaises(HTTPError) as conflict:
+                    save("save?replace=false", replacement)
+                with conflict.exception as response:
+                    self.assertEqual(response.code, 409)
+                    self.assertEqual(json.load(response)["name"], "Heat review")
+                self.assertEqual(settings.read_bytes(), before)
+
+                fresh = save("save?replace=false", {"name": "Other heat", "signals": []})
+                self.assertEqual(fresh["name"], "Other heat")
+                confirmed = save("save", replacement)
+                self.assertEqual(confirmed["signals"][0]["name"], "Current2")
+                self.assertEqual(Session(folder).views, {"Heat review": confirmed, "Other heat": fresh})
+            finally:
+                server.shutdown()
+                server.server_close()
+                thread.join()
+
     def test_saved_view_groups_roundtrip_and_preserve_name_identity(self):
         legacy = {"name": "Comparison", "signals": [{"name": "Current1"}]}
         self.assertEqual(validate_view(legacy).get("group"), "")
