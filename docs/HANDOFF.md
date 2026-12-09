@@ -109,7 +109,7 @@ The standard view buttons and the saved-view picker now keep separate selections
 
 Saved annotations and measurements preserve distinct cursor coordinates in the local settings folder. When showing a saved measurement, identical endpoints share a temporary pin. See [validation](VALIDATION.md#v16-annotation-pin-capacity--2026-12-09). Pins in PNG exports and process-event heat alignment remain follow-up items.
 
-Cursor readouts, pins and saved measurements now display very small nonzero values in scientific notation. See [validation](VALIDATION.md#v16-cursor-precision--2026-12-09).
+Cursor readouts, pins and saved measurements now display very small nonzero values in scientific notation. See [validation](VALIDATION.md#v16-cursor-precision--2026-12-09). The chart toolbar leaves the pin list intact. See [validation](VALIDATION.md#chart-toolbar-pin-handling--2026-12-09).
 
 ## Continue safely
 
