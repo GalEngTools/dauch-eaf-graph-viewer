@@ -131,6 +131,8 @@ Saved chart annotations use a separate `annotations.json` file. Each item stores
 
 `views.json` is a list of validated view objects. Saves re-read it under an operating-system file lock and replace it atomically. Invalid existing settings are preserved and block saving until repaired or moved aside. Reading session state reloads the saved view file, allowing another window's completed saves to be discovered on refresh.
 
+The browser first requests a guarded save for both **Save** and **Import view**. The engine checks the trimmed name against the current settings under the same lock as the write. If that name already exists, the browser asks for confirmation before retrying with replacement enabled.
+
 Uploads are limited to 128 MiB per file and 512 MiB total input bytes per session. A plot request is limited to five million samples across selected files/signals. This is a plotted-point limit, not a guarantee that every chart below it renders quickly. The guard is conservative when some requested signals are missing. The engine computes the padded X validity mask once per recording and reuses it when converting Y arrays to JSON. Gap slots and invalid pairs stay blank in their original positions.
 
 ## Local routes
@@ -151,7 +153,7 @@ All routes are relative to the random session URL. They are implementation detai
 | POST | `heat-summary` | JSON sample selection for one recording. Returns original recording metadata, filter and eligibility counts, selected-signal statistics, and missing-input notices. |
 | POST | `historical-report` | JSON sample selection for one Y signal, plus daily or monthly grouping and optional inclusive UTC date bounds. Returns period statistics and recording/sample counts. |
 | POST | `samples.csv` | Form field `selection` containing JSON settings and recording IDs. Returns a streamed CSV attachment. |
-| POST | `save` | Validated named view JSON. |
+| POST | `save`, `save?replace=false` | Validated named view JSON. The guarded form returns 409 with the existing name and leaves the file untouched when a view with that name exists. |
 | POST | `delete-view` | Saved view name. Removes that entry from the current settings file under the shared settings lock. |
 | POST | `annotations`, `save-annotation`, `remove-annotation` | List, add or remove a chart-scoped saved point or measurement. |
 | POST | `heatmap` | JSON selection of recordings and one Y signal, plus optional filter, alignment and bin count. Returns shared elapsed-time edges, per-recording mean arrays and sample counts. |

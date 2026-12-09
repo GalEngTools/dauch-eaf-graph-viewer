@@ -119,6 +119,12 @@
 - Thirty-four Python tests and the Node cursor suite passed. Two private-recording tests skipped. Source checks covered legacy defaults, group validation, saving and reopening a group, and moving an existing view by name.
 - Edge against the extracted Windows package verified case-insensitive search, alphabetical choices, no matching views, export/import, moving a view between groups and reopening it. The existing one-chart smoke checks also passed.
 
+## v1.6 saved-view replacement — 2026-12-09
+
+- Edge against the previous source reproduced a silent overwrite by importing a generated view named ` Heat review ` over `Heat review`. The guarded HTTP regression checks a settings file updated by a separate session, the 409 response with the trimmed name, byte-for-byte preservation, creating a new name, and replacing an existing name explicitly.
+- Edge against source and the freshly extracted Windows engine confirmed that import and a save from a page with an older view list both prompt before replacement. Declining preserved the existing settings, confirming saved the replacement, and saving a new name required no prompt.
+- The Windows build passed the Node cursor and archive/engine checks. Of 56 Python tests, 54 passed and the two optional private-recording tests skipped. The packaged settings recovery check also passed.
+
 ## EAF-09 event alignment — 2026-12-08
 
 - Thirty-one Python tests and the Node cursor suite passed. Two private-recording tests skipped. Generated recordings covered first rising and falling crossings, missing tags, invalid crossings through gaps and nonfinite samples, filtering, exports and saved-rule reload.

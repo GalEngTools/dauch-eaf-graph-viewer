@@ -43,6 +43,8 @@ Give the view a name and click **Save**. Choose it under **My saved views** next
 
 Saved settings live in `%LOCALAPPDATA%\Dauch\EAF Graph Viewer\views.json`. Recordings must be reopened in each new launcher session.
 
+**Save** and **Import view** ask before replacing an existing name, including a view saved in another window. Leading and trailing spaces in a view name are ignored. Cancel to keep the existing view.
+
 Use the optional **Group** field to organize views. Enter the same group name for views you want together, or leave the field empty to list the view under **Ungrouped**. Search by view or group name under **My saved views**. To move a view, select it, change or clear its group, and save under the same name. Export and import carry the group to the other PC.
 
 ## Plot one variable against another (X–Y)

@@ -76,6 +76,8 @@ Historian independently checked repository privacy, source/tag identity, release
 
 Use [the Sergio walkthrough](USER_GUIDE.md#walkthrough-sergios-first-comparison), [architecture](ARCHITECTURE.md), [build and test guide](DEVELOPMENT.md) and [troubleshooting/recovery](OPERATIONS.md). The settings contract is in [saved-view reference](SAVED-VIEWS.md). Read [worker instructions](../AGENTS.md) before edits.
 
+**Save** and **Import view** now ask before replacing an existing saved name, even with an older view list open or an imported name padded with spaces. See [validation](VALIDATION.md#v16-saved-view-replacement--2026-12-09).
+
 ## Open work and owners
 
 | Gap | Owner and next evidence |
