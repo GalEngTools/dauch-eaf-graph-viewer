@@ -237,3 +237,7 @@ The launcher now disables browser opening, file selection, and drops when its lo
 ## Windows packaging long paths — 2026-12-09
 
 Release packaging now uses extended Windows paths for its file operations so it can preserve nested third-party notices when building from a long checkout path. See [validation](VALIDATION.md#windows-packaging-long-paths--2026-12-09).
+
+## Windows release archive verification — 2026-12-09
+
+The release verifier now extracts the Windows archive under test into a temporary directory and runs its engine there. See [validation](VALIDATION.md#windows-release-archive-verification--2026-12-09).

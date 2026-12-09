@@ -1460,4 +1460,40 @@ class ViewerTests(unittest.TestCase):
                 with self.assertRaises(ValueError):s.data(bad)
 
 
+class ReleaseVerifierTests(unittest.TestCase):
+    def test_verifier_checks_engine_from_the_zip_even_with_an_older_extraction(self):
+        from unittest.mock import patch
+        from zipfile import ZipFile
+        import verify_windows_release
+
+        app = "Dauch EAF Graph Viewer"
+        engine = f"{app}/engine/EAFGraphEngine.exe"
+        with tempfile.TemporaryDirectory() as work:
+            root = Path(work)
+            stale = root / "outputs" / "graph-extracted-release" / engine
+            stale.parent.mkdir(parents=True)
+            stale.write_bytes(b"engine from older extraction")
+            with ZipFile(root / "Dauch_EAF_Graph_Viewer_Windows.zip", "w") as archive:
+                archive.writestr(engine, b"engine from the current ZIP")
+                archive.writestr(f"{app}/engine/_internal/test-asset.txt", b"bundled asset")
+                archive.writestr(f"{app}/VERSION.txt", "0.0.0\n")
+                for name in (f"{app}.exe", "LICENSE", "CHANGELOG.md"):
+                    archive.writestr(f"{app}/{name}", "generated fixture")
+            with ZipFile(root / "Dauch_EAF_Graph_Viewer_Source.zip", "w") as archive:
+                for name in ("LICENSE", "CHANGELOG.md", "build_windows_release.ps1", "verify_windows_release.py"):
+                    archive.writestr(name, "generated fixture")
+
+            checked = []
+
+            def check_engine(path, scratch):
+                asset = path.parent / "_internal" / "test-asset.txt"
+                checked.append((path.read_bytes(), asset.read_bytes()))
+
+            with patch.object(verify_windows_release, "__file__", str(root / "verify_windows_release.py")), \
+                 patch("sys.argv", ["verify_windows_release.py", "0.0.0"]), \
+                 patch.object(verify_windows_release, "verify_engine", side_effect=check_engine):
+                verify_windows_release.main()
+            self.assertEqual(checked, [(b"engine from the current ZIP", b"bundled asset")])
+
+
 if __name__=='__main__':unittest.main()

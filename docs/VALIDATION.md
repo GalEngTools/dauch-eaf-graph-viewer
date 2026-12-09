@@ -1,5 +1,10 @@
 # Validation and bug hunt — 2026-11-13
 
+## Windows release archive verification — 2026-12-09
+
+- A disposable Windows ZIP with a deliberately invalid engine file had valid ZIP checksums. The earlier verifier reported a pass because a working engine was already in the checkout extraction. The updated verifier rejected the invalid engine from the ZIP.
+- The source regression confirms that both the engine file and a bundled asset come from the archive under test. The full release build ran the fresh engine with generated legacy and VisualKB recordings.
+
 ## Windows packaging long paths — 2026-12-09
 
 - The previous release build compiled the app in a nested worktree, then failed with WinError 206 while extracting a PyInstaller third-party notice. The updated packager completed in the same worktree, and the normal release checks started the extracted engine and plotted generated recordings.

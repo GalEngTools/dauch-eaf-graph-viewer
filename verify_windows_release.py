@@ -18,7 +18,7 @@ SOURCE = "Dauch_EAF_Graph_Viewer_Source.zip"
 APP = "Dauch EAF Graph Viewer"
 
 
-def verify_archives(root, version):
+def verify_archives(root, version, windows_destination):
     windows_required = {
         f"{APP}/{APP}.exe", f"{APP}/engine/EAFGraphEngine.exe",
         f"{APP}/VERSION.txt", f"{APP}/LICENSE", f"{APP}/CHANGELOG.md",
@@ -39,6 +39,7 @@ def verify_archives(root, version):
             if filename == WINDOWS:
                 actual = archive.read(f"{APP}/VERSION.txt").decode("ascii").strip()
                 assert actual == version, f"Expected Windows version {version}, found {actual}"
+                archive.extractall(windows_destination)
 
 
 def verify_engine(engine, scratch):
@@ -93,10 +94,11 @@ def main():
     parser.add_argument("version", help="Expected X.Y.Z Windows package version")
     version = parser.parse_args().version
     root = Path(__file__).resolve().parent
-    verify_archives(root, version)
-    engine = root / "outputs" / "graph-extracted-release" / APP / "engine" / "EAFGraphEngine.exe"
     with tempfile.TemporaryDirectory(prefix="eaf-release-check-") as work:
-        verify_engine(engine, Path(work))
+        scratch = Path(work)
+        extracted = scratch / "package"
+        verify_archives(root, version, extracted)
+        verify_engine(extracted / APP / "engine" / "EAFGraphEngine.exe", scratch)
     print("PASS: archive integrity, version, private data exclusions, generated legacy/VisualKB, X-Y regression and bundled assets.")
 
 
