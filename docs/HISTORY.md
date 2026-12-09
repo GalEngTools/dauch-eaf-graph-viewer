@@ -256,6 +256,8 @@ Following a reported heat interval now pauses active filters and fills an empty 
 
 Heat-interval zoom now persists through chart appearance changes.
 
+Heat interval navigation adds phase currents when the selected variables have no finite points in the interval.
+
 ## Heat recording checks — 2026-12-09
 
 Phase checks preserve the entered precision when comparing decimal current thresholds against recorded samples.

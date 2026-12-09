@@ -20,6 +20,8 @@ Choosing a new X signal clears the saved-view selection and disables **Delete vi
 
 Selecting a heat-check interval pauses active sample filters and plots the three phase currents if no Y signals are selected. Saved views retain their stored settings. See [validation](VALIDATION.md#heat-interval-navigation--2026-12-09).
 
+An interval also adds the phase currents when the selected Y signals contain no finite values within that window.
+
 Appearance changes retain the heat interval’s UTC zoom. Selecting a different recording resets the chart to that recording’s extent.
 
 Heat recording checks use the entered precision for both current thresholds. See [validation](VALIDATION.md#heat-recording-checks--2026-12-09).

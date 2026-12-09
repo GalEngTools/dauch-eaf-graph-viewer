@@ -1450,6 +1450,9 @@ async function plot({utcRange}={}){
  message('Updating graph…');
  try{
   const result=await api('plot',{...view,files:files.map(f=>f.id),include_statistics:includeStatistics});if(revision!==generation)return;
+  if(utcRange&&!result.traces.some(trace=>trace.x.some((time,index)=>
+   Number.isFinite(time)&&time>=utcRange[0]&&time<=utcRange[1]&&Number.isFinite(trace.y[index])
+  ))&&addHeatCurrents())return plot({utcRange});
   const clock=view.x==='clock';
   const overlay=view.mode==='overlay';
   const traces=result.traces.map(({meta,...trace})=>({
@@ -1514,7 +1517,7 @@ async function plot({utcRange}={}){
    if(revision!==generation)return;
    // Treat a heat-interval jump like an interactive zoom so style changes keep its range.
    if(clock&&utcRange){
-    await Plotly.relayout($('plot'),{'xaxis.range':utcRange});
+    await Plotly.relayout($('plot'),{'xaxis.range':utcRange.map(plotlyUtc)});
     if(revision!==generation)return;
    }
    if(stacked)$('chartHelp').textContent='Zoom or pan any panel to move the shared X axis. Click a panel to pin its Y coordinate. Tooltips show recorded samples.';
@@ -1722,6 +1725,15 @@ $('histogramPanel').ontoggle=()=>{
 $('histogramSignal').onchange=()=>void refreshHistogram();
 $('histogramBins').onchange=()=>void refreshHistogram();
 let recordingChecksKey='',recordingChecksRevision=0;
+function addHeatCurrents(){
+ const missing=['Current1','Current2','Current3'].filter(name=>
+  !selected.some(signal=>!signal.formula&&signal.name===name));
+ if(!missing.length)return false;
+ const count=selected.length;
+ selected.push(...missing.map((name,index)=>({name,axis:'left',color:colors[(count+index)%colors.length]})));
+ renderSignals();
+ return true;
+}
 async function refreshRecordingChecks(force=false){
  if(!$('recordingChecks').open)return;
  const id=current;
@@ -1758,17 +1770,14 @@ async function refreshRecordingChecks(force=false){
      $('filterControls').open=true;
      $('filterStatus').textContent='Filters paused for the heat interval. Recheck conditions to resume filtering.';
     }
-    if(!selected.length){
-     selected=['Current1','Current2','Current3'].map((name,index)=>({name,axis:'left',color:colors[index]}));
-     renderSignals();
-    }
+    if(!selected.length)addHeatCurrents();
     $('mode').value='individual';
     $('x').value='clock';
     resetXAxisSettings();
     updatePlotControls();
     renderFiles();
     const padding=Math.max(1000,(Date.parse(interval.end)-Date.parse(interval.start))*.1);
-    const utcRange=[Date.parse(interval.start)-padding,Date.parse(interval.end)+padding].map(plotlyUtc);
+    const utcRange=[Date.parse(interval.start)-padding,Date.parse(interval.end)+padding];
     axisRevision++;
     $('graphCard').scrollIntoView({block:'start'});
     return plot({utcRange});
