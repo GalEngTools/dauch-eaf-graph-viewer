@@ -188,6 +188,10 @@ EAF-27 acceptance found that a rejected file stopped the launcher from loading l
 
 The chart could collapse as analysis and report cards accumulated below it. The main column now scrolls and the plot has a viewport-scaled minimum. The stacked layout retains its panel sizing. See the [layout check](VALIDATION.md#main-chart-height--2026-12-09).
 
+## Heat aggregates chart resize — 2026-12-09
+
+The Heat aggregates chart now follows the window width and height while its tab is active and keeps its current zoom. See [validation](VALIDATION.md#heat-aggregates-chart-resize--2026-12-09).
+
 ## Windows updater checksum compatibility — 2026-12-09
 
 The updater uses the Windows .NET SHA-256 implementation to verify the release ZIP. This keeps checksum verification available when the launcher’s PowerShell process cannot resolve Get-FileHash.
