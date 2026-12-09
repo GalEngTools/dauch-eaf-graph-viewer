@@ -149,7 +149,8 @@ public class GraphViewer : Form {
                     try {
                         UploadRecording(file);
                     } catch (Exception ex) {
-                        errors.Add(Path.GetFileName(file) + ": " + ex.Message);
+                        int separator = Math.Max(file.LastIndexOf('\\'), file.LastIndexOf('/'));
+                        errors.Add(file.Substring(separator + 1) + ": " + ex.Message);
                     }
                 }
                 return errors;

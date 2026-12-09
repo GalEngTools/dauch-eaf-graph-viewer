@@ -6,7 +6,7 @@ using System.Net;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Text;
-using System.Text.RegularExpressions;
+using System.Web.Script.Serialization;
 using System.Windows.Forms;
 
 class DropCheck {
@@ -34,9 +34,13 @@ class DropCheck {
     static void CheckFiles(string url, string[] expected) {
         using (var client = new WebClient {Proxy = null}) {
             string state = client.DownloadString(url + "state");
-            int count = Regex.Matches(state, "\"rows\"\\s*:").Count;
-            var missing = expected.Select(Path.GetFileName)
-                .Where(name => !Regex.IsMatch(state, "\"name\"\\s*:\\s*\"" + Regex.Escape(name) + "\""));
+            var data = new JavaScriptSerializer().DeserializeObject(state);
+            var root = (System.Collections.Generic.Dictionary<string, object>)data;
+            var records = (object[])root["files"];
+            var names = records.Cast<System.Collections.Generic.Dictionary<string, object>>()
+                .Select(record => (string)record["name"]).ToArray();
+            int count = records.Length;
+            var missing = expected.Select(Path.GetFileName).Except(names);
             if (count != expected.Length || missing.Any())
                 throw new Exception("Expected " + expected.Length + " recordings, loaded " + count +
                     ". Missing: " + string.Join(", ", missing));
@@ -44,22 +48,23 @@ class DropCheck {
     }
 
     [STAThread] static int Main(string[] args) {
-        bool mixed = args.Length > 2 && args[2] == "--mixed";
-        var paths = args.Skip(mixed ? 3 : 2).Select(Path.GetFullPath).ToArray();
+        bool startup = args.Length > 2 && args[2] == "--startup-mixed";
+        bool mixed = startup || (args.Length > 2 && args[2] == "--mixed");
+        var paths = args.Skip(mixed ? 3 : 2).ToArray();
         if ((mixed && paths.Length != 4) || paths.Length == 0) {
-            Console.WriteLine("Usage: DropCheck launcher settings [--mixed] paths");
+            Console.WriteLine("Usage: DropCheck launcher settings [--mixed | --startup-mixed] paths");
             Console.WriteLine("For --mixed pass valid, corrupt, valid, and a separate valid retry file.");
             return 2;
         }
 
         Environment.SetEnvironmentVariable("LOCALAPPDATA", Path.GetFullPath(args[1]));
         var type = Assembly.LoadFrom(Path.GetFullPath(args[0])).GetType("GraphViewer");
-        var form = (Form)Activator.CreateInstance(type, new object[]{new string[0]});
+        var form = (Form)Activator.CreateInstance(type, new object[]{startup ? paths.Take(3).ToArray() : new string[0]});
         var flags = BindingFlags.NonPublic | BindingFlags.Instance;
         var picker = (Button)type.GetField("choose", flags).GetValue(form);
         var timer = new Timer {Interval = 250};
         bool passed = false;
-        int ticks = 0, phase = 0;
+        int ticks = 0, phase = startup ? 1 : 0;
         string warning = "";
         timer.Tick += (s, e) => {
             try {
@@ -92,7 +97,8 @@ class DropCheck {
                     return;
                 }
                 if (mixed && phase == 1) {
-                    if (!warning.Contains(Path.GetFileName(paths[1])))
+                    var failedName = startup ? paths[1] : Path.GetFileName(paths[1]);
+                    if (!warning.Contains(failedName))
                         throw new Exception("Warning did not identify the corrupt recording");
                     CheckFiles(url, new[]{paths[0], paths[2]});
                     phase = 2;
