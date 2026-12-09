@@ -69,7 +69,7 @@ Use [the Sergio walkthrough](USER_GUIDE.md#walkthrough-sergios-first-comparison)
 | Sergio's end-user acceptance | Erik/Sergio: confirm real workflow and report exact release, symptoms and expected behavior. |
 | Clean-machine installation and broader Windows/browser support | Implementation owner: test a defined target and record exact environment. Current evidence covers the documented build machine. |
 | Code signing | Erik and implementation owner: decide distribution needs; signing is not established. |
-| Restore/rollback acceptance | Implementation owner: use the [packaged settings recovery check](OPERATIONS.md#eaf-27-acceptance-checks). The engine restored views, annotations and the saved folder from backup. Native batch loading, clean-machine compatibility, installer rollback and operator acceptance still need evidence. |
+| Repeat settings recovery and rollback | Implementation owner: use the [acceptance checklist](OPERATIONS.md#eaf-27-acceptance-checks). Packaged settings recovery, native batch loading and installer rollback passed on the Windows development PC. |
 | Additional RPH formats, units/scaling | Implementation owner with site/vendor evidence: validate formats and meanings before broadening claims. |
 | Future release packaging | Implementation owner: preserve notices, review the explicit root documentation list and exclude private fixtures; bind tests/hashes to the new revision. |
 
@@ -129,8 +129,12 @@ Sergio can run [Build Windows release](DEVELOPMENT.md#build-windows-release-asse
 
 ## Windows launcher mixed-file loading — 2026-12-09
 
-The v1.6 acceptance check reproduced a batch failure in the published v1.4.9 Windows package. The launcher now attempts each selected file and reports rejected filenames together. A fresh local Windows package passed the mixed-file drop and subsequent-load checks. See [dated validation](VALIDATION.md#eaf-27-windows-launcher-mixed-file-loading--2026-12-09). Clean Windows and browser coverage, installer rollback, and operator acceptance remain open.
+The v1.6 acceptance check reproduced a batch failure in the published v1.4.9 Windows package. The launcher now attempts each selected file and reports rejected filenames together. A fresh local Windows package passed the mixed-file drop and subsequent-load checks. See [dated validation](VALIDATION.md#eaf-27-windows-launcher-mixed-file-loading--2026-12-09). See the later Windows rollback entry for the completed installer check. Clean Windows desktop and operator acceptance remain open.
 
 ## Windows updater checksum verification — 2026-12-09
 
 The v1.5.0 updater reached the v1.5.1 ZIP but failed when its Windows PowerShell process could not resolve Get-FileHash. The replacement helper verifies the same release checksum with Windows .NET. If an older published helper shows this error, use the Windows ZIP from GitHub Releases to bootstrap a fixed updater.
+
+## Windows rollback acceptance — 2026-12-09
+
+The corrected update helper installed v1.5.1 over v1.5.0 and restarted automatically. A separate Windows rollback test started v1.5.0, reopened views saved by both versions, and preserved settings. The merged apply worker also restored v1.5.0 when the staged replacement was unavailable. See [validation](VALIDATION.md#eaf-26-and-eaf-27-windows-rollback--2026-12-09). Clean Windows desktop and operator acceptance remain open.
