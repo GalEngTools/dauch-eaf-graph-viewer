@@ -445,6 +445,24 @@ function renderSaved(selectedName=$('saved').value){
  }
  $('deleteView').disabled=picker.value==='';
 }
+let recordingLabels=new Map();
+function updateRecordingLabels(files){
+ const groups=new Map();
+ for(const file of files){
+  const name=file.name.toLowerCase();
+  if(!groups.has(name))groups.set(name,[]);
+  groups.get(name).push(file);
+ }
+ recordingLabels=new Map();
+ for(const group of groups.values()){
+  if(group.length<2)continue;
+  for(const [index,file] of group.entries()){
+   const start=file.start.replace('T',' ').replace('+00:00',' UTC');
+   recordingLabels.set(file.id,`${file.name} · ${start} · ${index+1}`);
+  }
+ }
+}
+function recordingLabel(file){return recordingLabels.get(file.id)??file.name;}
 function matchingRecordings(){
  const query=$('recordingSearch').value.trim().toLowerCase();
  return state.files.filter(f=>f.name.toLowerCase().includes(query));
@@ -468,22 +486,23 @@ function renderRecordingList(){
  list.replaceChildren();
  for(const f of matches){
   const row=el('div',undefined,'file'),check=el('input');
+  const name=recordingLabel(f);
   check.type='checkbox';
   check.id='recording-'+f.id;
   check.checked=!hidden.has(f.id);
-  check.setAttribute('aria-label','Include '+f.name+' in overlay');
+  check.setAttribute('aria-label','Include '+name+' in overlay');
   check.title='Include in overlay';
   check.onchange=()=>{
    if(check.checked)hidden.delete(f.id);else hidden.add(f.id);
    updateOverlayControls(matchingRecordings());
    plot();
   };
-  const label=el('label',f.name);
+  const label=el('label',name);
   label.htmlFor=check.id;
   const layout={legacy:'Legacy RPH',visualkb:'VisualKB RPH'}[f.rph_layout]??'RPH';
   label.title=`${layout} · ${f.rows.toLocaleString()} samples · ${f.minutes.toFixed(1)} min · ${f.signals.length} signals`;
   const remove=el('button','×');
-  remove.setAttribute('aria-label','Remove '+f.name+' from session');
+  remove.setAttribute('aria-label','Remove '+name+' from session');
   remove.title='Remove recording';
   remove.onclick=guard(async()=>{await api('remove',{id:f.id});hidden.delete(f.id);await refresh();await plot();});
   row.append(check,label,remove);
@@ -507,9 +526,10 @@ function recordingsInNavigationOrder(){
 }
 function renderFiles(){
  const files=recordingsInNavigationOrder();
+ updateRecordingLabels(files);
  const picker=$('activeFile');
  picker.replaceChildren();
- for(const f of files)picker.add(new Option(f.name,f.id));
+ for(const f of files)picker.add(new Option(recordingLabel(f),f.id));
  picker.value=current||'';
  const overlay=$('mode').value==='overlay';
  picker.disabled=overlay;
@@ -717,7 +737,7 @@ function setAlignment(rule){
 }
 function recordingCaption(files, rule, matches){
  const descriptions=files.map(file=>{
-  const details=file.name+': '+file.rows.toLocaleString()+' samples · '+file.minutes.toFixed(1)+' min · '+file.gaps+' recording gaps'+(file.nonfinite?' · '+file.nonfinite+' missing values':'');
+  const details=recordingLabel(file)+': '+file.rows.toLocaleString()+' samples · '+file.minutes.toFixed(1)+' min · '+file.gaps+' recording gaps'+(file.nonfinite?' · '+file.nonfinite+' missing values':'');
   if(!rule||!matches)return details;
   if(!Object.hasOwn(matches,file.id))return details+' · filter signal unavailable';
   const count=matches[file.id];
@@ -1435,7 +1455,7 @@ async function plot({utcRange}={}){
   const traces=result.traces.map(({meta,...trace})=>({
    ...trace,type:trace.mode==='lines'?'scatter':'scattergl',name:plotlyText(meta.signal),
    x:clock?trace.x.map(value=>value===null?null:plotlyUtc(value)):trace.x,
-   meta:{recording:plotlyText(meta.recording)},
+   meta:{recording:plotlyText(recordingLabels.get(meta.recording_id)??meta.recording)},
    hovertemplate:(overlay?'%{meta.recording}<br>':'')+trace.hovertemplate,
   }));
   const render=renderQueue.catch(()=>{}).then(async()=>{

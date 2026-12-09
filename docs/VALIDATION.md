@@ -212,6 +212,8 @@
 
 ## EAF-11 recording management — 2026-12-08
 
+- On December 9, Edge reproduced identical picker, include, and remove labels for three generated files with the same filename. The corrected package gave each file a distinct label, used the same labels in chart hover details, and removed only the selected copy. Two files in the test had the same UTC start.
+
 - Thirty Python tests and the Node cursor suite passed. Two private-recording tests skipped.
 - Edge checks against the source viewer and extracted Windows package used three generated recordings. Filename search left the current chart and individual cycling intact. In overlay mode the browser verified case-insensitive matching, empty results, bulk inclusion and exclusion scoped to the matches, cleared searches, and restoration of an overlay after excluding every recording.
 

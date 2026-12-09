@@ -10,6 +10,8 @@ Choose **One file at a time** to use Previous/Next or the recording dropdown. **
 
 Expand **Loaded recordings** in the sidebar to see the file list and its controls. The header shows the total loaded count, and the list scrolls inside the expanded section. Use **Find loaded recordings** to narrow the list by filename. In **Overlay files** mode, **Include shown** and **Exclude shown** change overlay inclusion for the matching recordings. Clear the search to see the full list. Searching leaves the chart and Previous/Next order intact.
 
+When multiple loaded recordings share a filename, the recording picker, loaded list, and main overlay hover details identify each one by its UTC start and a number.
+
 **Minutes from file start** aligns each file's first sample at zero. This is not automatic alignment to power-on, a process event, or an equivalent heat stage. **Recorded time (UTC)** compares absolute timestamps. Gaps longer than five seconds remain blank rather than being connected.
 
 Hover over a loaded recording's filename to see whether the viewer recognized a legacy or VisualKB RPH header. If a recording opens in the original software but the viewer rejects it, keep the original file for compatibility investigation.

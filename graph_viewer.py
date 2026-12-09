@@ -1186,7 +1186,7 @@ class Session:
                     else:
                         fits.append({"trace_uid": trace_id, **fit})
                 trace = {"type": "scatter", "uid": trace_id, "mode": {"lines": "lines", "scatter": "markers", "both": "lines+markers"}[view["chart"]], "name": f'{f["name"]} · {label}',
-                    "meta": {"signal": label, "recording": f["name"]},
+                    "meta": {"signal": label, "recording": f["name"], "recording_id": key},
                     "x": x, "y": plot_values(y, plotted_x_valid & np.isfinite(y)),
                     "yaxis": Y_AXIS_IDS[s["axis"]], "connectgaps": False,
                     "line": {"color": s["color"], "width": view["width"], "shape": view["lines"], "dash": "solid"},
