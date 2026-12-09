@@ -136,6 +136,8 @@
 
 ## EAF-22 heat summary — 2026-12-08
 
+- On December 9, Edge reproduced an ambiguous Heat summary recording label after a second generated recording with the same filename and UTC start was loaded. The corrected summary refreshed the label, showed both copies in the picker, and printed the selected copy's label and statistics to PDF.
+
 - Forty-six Python tests and the Node cursor suite passed. Two optional private-recording tests skipped. Generated inputs verified original UTC bounds, duration and gap counts, active filtering, X–Y eligibility, exact agreement with the chart's recorded and calculated statistics, missing filter inputs, and invalid recording selections.
 - Edge against a fresh Windows extraction confirmed the one-file report switches correctly in overlay and individual modes, renders literal display text, shows per-signal statistics and filter counts, and retains original recording metadata when no samples match. Switching the report recording left the main chart traces unchanged.
 

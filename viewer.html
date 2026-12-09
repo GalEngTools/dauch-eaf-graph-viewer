@@ -835,10 +835,10 @@ function printReport(title,parts){
  preview.focus();
  preview.print();
 }
-function renderHeatSummary(report,view){
+function renderHeatSummary(report,view,recordingName){
  const {recording,filter_matches:matches,eligible_samples:eligible,statistics,missing}=report;
  const details=[
-  ['Recording',recording.name],['First sample (UTC)',recording.start_utc],['Last sample (UTC)',recording.end_utc],
+  ['Recording',recordingName],['First sample (UTC)',recording.start_utc],['Last sample (UTC)',recording.end_utc],
   ['Recorded duration',recording.duration_seconds.toLocaleString(undefined,{maximumFractionDigits:3})+' s'],
   ['Original samples',recording.samples.toLocaleString()],['Recording gaps',recording.gaps.toLocaleString()],
  ];
@@ -955,7 +955,7 @@ let heatSummaryKey='',heatSummaryRevision=0;
 async function refreshHeatSummary(view=settings(),files=viewFiles(view)){
  if(!$('heatSummaryPanel').open)return;
  const picker=$('heatSummaryRecording'),status=$('heatSummaryStatus'),previous=picker.value;
- picker.replaceChildren(...files.map(file=>new Option(file.name,file.id)));
+ picker.replaceChildren(...files.map(file=>new Option(recordingLabel(file),file.id)));
  if(files.some(file=>file.id===previous))picker.value=previous;
  picker.disabled=files.length<2;
  if(!picker.value){
@@ -966,9 +966,10 @@ async function refreshHeatSummary(view=settings(),files=viewFiles(view)){
   status.textContent='Choose a recording to view its heat summary.';
   return;
  }
+ const recordingName=picker.selectedOptions[0].text;
  const selection={files:[picker.value],signals:view.signals,calculated_signals:view.calculated_signals,
   x:view.x,x_signal:view.x_signal,sample_filter:view.sample_filter,alignment:view.alignment};
- const key=JSON.stringify(selection);
+ const key=JSON.stringify([selection,recordingName]);
  if(key===heatSummaryKey)return;
  heatSummaryKey=key;
  const revision=++heatSummaryRevision;
@@ -977,7 +978,7 @@ async function refreshHeatSummary(view=settings(),files=viewFiles(view)){
  status.textContent='Preparing heat summary…';
  try{
   const report=await api('heat-summary',selection);
-  if(revision===heatSummaryRevision)renderHeatSummary(report,view);
+  if(revision===heatSummaryRevision)renderHeatSummary(report,view,recordingName);
  }catch(error){
   if(revision!==heatSummaryRevision)return;
   heatSummaryKey='';
