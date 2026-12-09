@@ -64,7 +64,7 @@ The check uses generated recordings and a temporary settings folder. It loads a 
 
 | Remaining check | Evidence to record |
 | --- | --- |
-| Native launcher mixed-file batch | Drop valid, corrupt, and valid generated files together. Confirm both good recordings become available, the failed filename is reported, and the file picker stays usable. The engine check sends uploads individually. |
+| Native launcher mixed-file batch | Passed on the Windows development machine using the packaged launcher and generated files. Both good recordings loaded and the warning named the corrupt file. The picker re-enabled and a later drop loaded. See [dated validation](VALIDATION.md#eaf-27-windows-launcher-mixed-file-loading--2026-12-09). |
 | Clean Windows and browser coverage | Start with a clean Windows profile on the team's supported Windows build. Extract the ZIP and exercise load, compare, save, reopen and export in Edge and any other browser the team supports. Record the actual OS/browser versions and each result. |
 | Installer rollback | Use two versioned packages and isolated settings on a disposable test system. Check failed verification or a blocked installation leaves the prior version runnable, and confirm a successful update and a rollback preserve the corresponding settings. |
 | Operator acceptance | Have Erik and Sergio repeat the recording and report workflow with an approved site recording. Record the app version, expected and actual results, and any reproducible failure. |

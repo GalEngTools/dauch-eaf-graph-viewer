@@ -267,3 +267,11 @@ The regression verifies inclusive bounds, elapsed minutes, AND conditions, per-f
 The recovery check passed with a freshly built and extracted Windows ZIP. It used generated RPH files, a temporary engine session and an isolated settings directory. The engine kept a valid recording and its plot after rejecting a truncated upload, accepted a later valid upload, preserved unreadable view, annotation and folder settings byte for byte, and reopened those settings after restoration from a copied backup. Forty-seven Python tests and the Node cursor suite passed. Two optional private-recording tests skipped.
 
 This run exercised the packaged engine on the development host. The [acceptance plan](OPERATIONS.md#eaf-27-acceptance-checks) tracks native mixed-file batches, clean Windows and browser coverage, installer rollback and operator sign-off.
+
+## EAF-27 Windows launcher mixed-file loading — 2026-12-09
+
+- Published v1.4.9 Windows ZIP, freshly extracted: a single WinForms drop of a generated legacy RPH, a truncated RPH, and a generated VisualKB RPH showed a warning naming the truncated file. Only the first good file loaded.
+- Fresh local Windows package on Windows 11 x64 build 26300: both good recordings loaded, the Windows warning named the failed file, the picker re-enabled, and a valid follow-up drop loaded. A separate six-valid-file drop passed. The harness dispatched WinForms drag events and read the actual warning dialog. Physical drag and picker-dialog operation remain for operator acceptance.
+- Fresh packaged engine passed generated legacy and VisualKB parsing and plot checks and the settings recovery check. Edge 158.0.4370.61 rendered both layouts in one overlay and retained both after rejecting an unrecognized recording. The Python suite had 48 passes and two optional private-recording skips. The Node cursor suite passed.
+
+- PR review added a packaged startup-path regression. A malformed filename between two valid RPH arguments was named in the warning. Both valid recordings loaded, including a file with a non-ASCII filename, and a later drop succeeded.

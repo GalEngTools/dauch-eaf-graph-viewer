@@ -4,7 +4,7 @@ using System;
 using System.Diagnostics;
 using System.Drawing;
 using System.IO;
-using System.Linq;
+using System.Collections.Generic;
 using System.Net;
 using System.Text;
 using System.Threading.Tasks;
@@ -109,23 +109,67 @@ public class GraphViewer : Form {
         if (restart) Close();
     }
     async void OpenViewer(){try{await Task.Run(()=>Process.Start(new ProcessStartInfo(url){UseShellExecute=true}));}catch(Exception e){MessageBox.Show(this,e.Message,"Open viewer");}}
-    async void LoadFiles(string[] files){
-        if(busy||url==null)return;
-        if(files.Length==0||files.Any(f=>!File.Exists(f)||!f.EndsWith(".rph",StringComparison.OrdinalIgnoreCase))){MessageBox.Show(this,"Choose existing RPH files.");return;}
-        busy=true;choose.Enabled=false;status.Text="Loading "+files.Length+" recording(s)...";
-        try{
-            await Task.Run(()=>{foreach(var file in files){
-                var info=new FileInfo(file);if(info.Length>128L*1024*1024)throw new Exception(info.Name+" exceeds 128 MB.");
-                var request=(HttpWebRequest)WebRequest.Create(url+"upload?name="+Uri.EscapeDataString(info.Name));
-                request.Method="POST";request.ContentType="application/octet-stream";request.ContentLength=info.Length;request.Timeout=120000;
-                request.Proxy=null;request.ReadWriteTimeout=120000;
-                using(var stream=request.GetRequestStream())using(var source=File.OpenRead(file))source.CopyTo(stream);
-                try{using(var response=request.GetResponse()){} }
-                catch(WebException ex){if(ex.Response==null)throw;using(var response=ex.Response)using(var reader=new StreamReader(response.GetResponseStream()))throw new Exception(info.Name+": "+reader.ReadToEnd());}
-            }});
-            status.Text="Recordings loaded. Use Overlay files to compare, or Previous / Next to cycle.";OpenViewer();
-        }catch(Exception ex){status.Text="Some recordings could not load. Valid files already added remain available.";MessageBox.Show(this,ex.Message,"Unable to load recording");}
-        finally{busy=false;choose.Enabled=true;}
+    void UploadRecording(string file) {
+        if (!file.EndsWith(".rph", StringComparison.OrdinalIgnoreCase))
+            throw new IOException("Choose an RPH recording.");
+
+        var info = new FileInfo(file);
+        if (!info.Exists) throw new IOException("The file could not be found.");
+        if (info.Length > 128L * 1024 * 1024) throw new IOException("The file exceeds 128 MB.");
+
+        var request = (HttpWebRequest)WebRequest.Create(url + "upload?name=" + Uri.EscapeDataString(info.Name));
+        request.Method = "POST";
+        request.ContentType = "application/octet-stream";
+        request.ContentLength = info.Length;
+        request.Timeout = 120000;
+        request.Proxy = null;
+        request.ReadWriteTimeout = 120000;
+        using (var source = File.OpenRead(file))
+        using (var stream = request.GetRequestStream()) source.CopyTo(stream);
+
+        try {
+            using (var response = request.GetResponse()) { }
+        } catch (WebException ex) {
+            if (ex.Response == null) throw;
+            using (var response = ex.Response)
+            using (var reader = new StreamReader(response.GetResponseStream()))
+                throw new IOException(reader.ReadToEnd(), ex);
+        }
+    }
+
+    async void LoadFiles(string[] files) {
+        if (busy || url == null || files.Length == 0) return;
+        busy = true;
+        choose.Enabled = false;
+        status.Text = "Loading " + files.Length + " recording(s)...";
+        try {
+            var failures = await Task.Run(() => {
+                var errors = new List<string>();
+                foreach (var file in files) {
+                    try {
+                        UploadRecording(file);
+                    } catch (Exception ex) {
+                        int separator = Math.Max(file.LastIndexOf('\\'), file.LastIndexOf('/'));
+                        errors.Add(file.Substring(separator + 1) + ": " + ex.Message);
+                    }
+                }
+                return errors;
+            });
+
+            bool loaded = failures.Count < files.Length;
+            if (failures.Count == 0) {
+                status.Text = "Recordings loaded. Use Overlay files to compare, or Previous / Next to cycle.";
+            } else {
+                status.Text = loaded
+                    ? "Some recordings could not load. Valid recordings are available in the viewer."
+                    : "No recordings from this batch could load.";
+                MessageBox.Show(this, string.Join(Environment.NewLine, failures), "Unable to load recording");
+            }
+            if (loaded) OpenViewer();
+        } finally {
+            busy = false;
+            choose.Enabled = true;
+        }
     }
     [STAThread]public static void Main(string[] args){Application.EnableVisualStyles();Application.SetCompatibleTextRenderingDefault(false);Application.Run(new GraphViewer(args));}
 }

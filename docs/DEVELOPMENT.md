@@ -66,12 +66,12 @@ For the launcher drop integration, compile `test_graph_drop.cs` **beside the ext
 
 ```powershell
 $appFolder = Join-Path $PWD 'outputs\graph-extracted-release\Dauch EAF Graph Viewer'
-& "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:exe "/out:$appFolder\DropCheck.exe" /reference:System.Windows.Forms.dll /reference:System.Drawing.dll test_graph_drop.cs
+& "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:exe "/out:$appFolder\DropCheck.exe" /reference:System.Windows.Forms.dll /reference:System.Drawing.dll /reference:System.Web.Extensions.dll test_graph_drop.cs
 $recordingPaths = Get-ChildItem -LiteralPath $env:EAF_RPH_DIR -Filter '*.rph' | Select-Object -First 6 -ExpandProperty FullName
 & "$appFolder\DropCheck.exe" "$appFolder\Dauch EAF Graph Viewer.exe" "$PWD\outputs\drop-test-settings" @recordingPaths
 ```
 
-Use distinct recording contents. The harness compares loaded file count with the number passed. It injects WinForms drag events and runs the real launcher/engine; it is not a physical mouse-drag test. It opens browser tabs through the normal launcher behavior. The harness must not ship in release assets.
+Use distinct recording contents. The harness compares the loaded file count and filenames with the paths passed. For the mixed-file regression, add `--mixed` after the settings path and pass four distinct fixture paths in this order: valid legacy RPH, corrupt RPH, valid VisualKB RPH, and a separate valid RPH for the next drop. The harness reads and closes the Windows warning, verifies both valid files from the batch appear, checks that the picker re-enables, and drops the fourth file. Use `--startup-mixed` with a malformed filename as the second argument to exercise the startup batch. It injects WinForms drag events and runs the real launcher/engine; it is not a physical mouse-drag test. It opens browser tabs through the normal launcher behavior. The harness must not ship in release assets.
 
 ## Browser acceptance checks
 

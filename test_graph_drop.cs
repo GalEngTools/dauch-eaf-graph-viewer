@@ -1,38 +1,126 @@
-// Automated WinForms drop integration against the actual packaged launcher assembly.
-// This dispatches Windows Forms drop events; it is not a physical mouse-drag test.
+// Runs the actual packaged WinForms launcher with injected drag events.
 using System;
 using System.IO;
+using System.Linq;
 using System.Net;
 using System.Reflection;
+using System.Runtime.InteropServices;
+using System.Text;
+using System.Web.Script.Serialization;
 using System.Windows.Forms;
+
 class DropCheck {
+    delegate bool WindowCallback(IntPtr window, IntPtr parameter);
+    [DllImport("kernel32.dll")] static extern uint GetCurrentThreadId();
+    [DllImport("user32.dll")] static extern bool EnumThreadWindows(uint thread, WindowCallback callback, IntPtr parameter);
+    [DllImport("user32.dll")] static extern bool EnumChildWindows(IntPtr window, WindowCallback callback, IntPtr parameter);
+    [DllImport("user32.dll", CharSet=CharSet.Unicode)] static extern int GetWindowText(IntPtr window, StringBuilder text, int length);
+    [DllImport("user32.dll")] static extern bool PostMessage(IntPtr window, uint message, IntPtr wParam, IntPtr lParam);
+
+    static string WindowText(IntPtr window) {
+        var text = new StringBuilder(4096);
+        GetWindowText(window, text, text.Capacity);
+        return text.ToString();
+    }
+
+    static void Drop(Form form, BindingFlags flags, params string[] paths) {
+        var data = new DataObject(DataFormats.FileDrop, paths);
+        var args = new DragEventArgs(data, 0, 0, 0, DragDropEffects.Copy, DragDropEffects.None);
+        typeof(Control).GetMethod("OnDragEnter", flags).Invoke(form, new object[]{args});
+        if (args.Effect != DragDropEffects.Copy) throw new Exception("Drop rejected");
+        typeof(Control).GetMethod("OnDragDrop", flags).Invoke(form, new object[]{args});
+    }
+
+    static void CheckFiles(string url, string[] expected) {
+        using (var client = new WebClient {Proxy = null}) {
+            string state = client.DownloadString(url + "state");
+            var data = new JavaScriptSerializer().DeserializeObject(state);
+            var root = (System.Collections.Generic.Dictionary<string, object>)data;
+            var records = (object[])root["files"];
+            var names = records.Cast<System.Collections.Generic.Dictionary<string, object>>()
+                .Select(record => (string)record["name"]).ToArray();
+            int count = records.Length;
+            var missing = expected.Select(Path.GetFileName).Except(names);
+            if (count != expected.Length || missing.Any())
+                throw new Exception("Expected " + expected.Length + " recordings, loaded " + count +
+                    ". Missing: " + string.Join(", ", missing));
+        }
+    }
+
     [STAThread] static int Main(string[] args) {
-        Environment.SetEnvironmentVariable("LOCALAPPDATA",Path.GetFullPath(args[1]));
-        var assembly=Assembly.LoadFrom(Path.GetFullPath(args[0]));
-        var type=assembly.GetType("GraphViewer");
-        var form=(Form)Activator.CreateInstance(type,new object[]{new string[0]});
-        var flags=BindingFlags.NonPublic|BindingFlags.Instance;
-        var timer=new Timer {Interval=250};bool dropped=false,passed=false;int ticks=0;
-        timer.Tick+=(s,e)=>{
-            if(++ticks>160){timer.Stop();Console.WriteLine("FAIL: launcher/drop timed out");Environment.Exit(1);}
-            var url=(string)type.GetField("url",flags).GetValue(form);
-            var busy=(bool)type.GetField("busy",flags).GetValue(form);
-            if(url==null||busy)return;
-            if(!dropped){
-                var paths=new string[args.Length-2];Array.Copy(args,2,paths,0,paths.Length);
-                var data=new DataObject(DataFormats.FileDrop,paths);
-                var ev=new DragEventArgs(data,0,0,0,DragDropEffects.Copy,DragDropEffects.None);
-                typeof(Control).GetMethod("OnDragEnter",flags).Invoke(form,new object[]{ev});
-                if(ev.Effect!=DragDropEffects.Copy)throw new Exception("Drop rejected");
-                typeof(Control).GetMethod("OnDragDrop",flags).Invoke(form,new object[]{ev});dropped=true;return;
+        bool startup = args.Length > 2 && args[2] == "--startup-mixed";
+        bool mixed = startup || (args.Length > 2 && args[2] == "--mixed");
+        var paths = args.Skip(mixed ? 3 : 2).ToArray();
+        if ((mixed && paths.Length != 4) || paths.Length == 0) {
+            Console.WriteLine("Usage: DropCheck launcher settings [--mixed | --startup-mixed] paths");
+            Console.WriteLine("For --mixed pass valid, corrupt, valid, and a separate valid retry file.");
+            return 2;
+        }
+
+        Environment.SetEnvironmentVariable("LOCALAPPDATA", Path.GetFullPath(args[1]));
+        var type = Assembly.LoadFrom(Path.GetFullPath(args[0])).GetType("GraphViewer");
+        var form = (Form)Activator.CreateInstance(type, new object[]{startup ? paths.Take(3).ToArray() : new string[0]});
+        var flags = BindingFlags.NonPublic | BindingFlags.Instance;
+        var picker = (Button)type.GetField("choose", flags).GetValue(form);
+        var timer = new Timer {Interval = 250};
+        bool passed = false;
+        int ticks = 0, phase = startup ? 1 : 0;
+        string warning = "";
+        timer.Tick += (s, e) => {
+            try {
+                if (++ticks > 160) {
+                    Console.WriteLine("FAIL: launcher/drop timed out");
+                    var engine = (System.Diagnostics.Process)type.GetField("engine", flags).GetValue(form);
+                    if (engine != null && !engine.HasExited) engine.Kill();
+                    Environment.Exit(1);
+                }
+
+                if (mixed) {
+                    EnumThreadWindows(GetCurrentThreadId(), (window, parameter) => {
+                        if (WindowText(window) != "Unable to load recording") return true;
+                        EnumChildWindows(window, (child, ignored) => {
+                            warning += WindowText(child) + "\n";
+                            return true;
+                        }, IntPtr.Zero);
+                        PostMessage(window, 0x0010, IntPtr.Zero, IntPtr.Zero); // WM_CLOSE
+                        return false;
+                    }, IntPtr.Zero);
+                }
+
+                var url = (string)type.GetField("url", flags).GetValue(form);
+                var busy = (bool)type.GetField("busy", flags).GetValue(form);
+                if (url == null || busy) return;
+                if (!picker.Enabled) throw new Exception("File picker stayed disabled");
+                if (phase == 0) {
+                    phase = 1;
+                    Drop(form, flags, mixed ? paths.Take(3).ToArray() : paths);
+                    return;
+                }
+                if (mixed && phase == 1) {
+                    var failedName = startup ? paths[1] : Path.GetFileName(paths[1]);
+                    if (!warning.Contains(failedName))
+                        throw new Exception("Warning did not identify the corrupt recording");
+                    CheckFiles(url, new[]{paths[0], paths[2]});
+                    phase = 2;
+                    Drop(form, flags, paths[3]);
+                    return;
+                }
+
+                CheckFiles(url, mixed ? new[]{paths[0], paths[2], paths[3]} : paths);
+                passed = true;
+                timer.Stop();
+                form.Close();
+            } catch (Exception ex) {
+                Console.WriteLine("FAIL: " + ex.Message);
+                timer.Stop();
+                form.Close();
             }
-            using(var client=new WebClient()){
-                string state=client.DownloadString(url+"state");
-                if(System.Text.RegularExpressions.Regex.Matches(state,"\"rows\"\\s*:").Count!=args.Length-2)throw new Exception("Not all dropped recordings were loaded");
-            }
-            if(!((Button)type.GetField("choose",flags).GetValue(form)).Enabled)throw new Exception("File picker stayed disabled");
-            passed=true;timer.Stop();form.Close();
         };
-        timer.Start();Application.Run(form);Console.WriteLine(passed?"PASS: packaged launcher starts engine, accepts six-file drop, uploads files, and re-enables selection.":"FAIL");return passed?0:1;
+        timer.Start();
+        Application.Run(form);
+        if (passed)
+            Console.WriteLine(mixed ? "PASS: both valid recordings loaded, warning identified the corrupt file, picker re-enabled and a later drop loaded."
+                                    : "PASS: all dropped recordings loaded and the picker re-enabled.");
+        return passed ? 0 : 1;
     }
 }
