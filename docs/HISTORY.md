@@ -224,6 +224,8 @@ The bug hunt verified report PDF rendering, saved-view JSON transfer and package
 
 Following a reported heat interval now pauses active filters and fills an empty chart with the three phase currents. See [validation](VALIDATION.md#heat-interval-navigation--2026-12-09).
 
+Heat-interval zoom now persists through chart appearance changes.
+
 ## Heat recording checks — 2026-12-09
 
 Phase checks preserve the entered precision when comparing decimal current thresholds against recorded samples.

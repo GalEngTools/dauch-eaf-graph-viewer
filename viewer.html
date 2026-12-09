@@ -1286,8 +1286,7 @@ async function plot({utcRange}={}){
     paper_bgcolor:'white',plot_bgcolor:'#fafbfc',margin:{t:12,b:70,l:85,r:85},
     font:{family:'Segoe UI',color:'#30343b'},hovermode:'closest',
     xaxis:{title:{text:xTitle},type:clock?'date':'linear',domain,showgrid:view.show_grid,
-     ...(stacked?{anchor:panels.at(-1)[1].ref}:{}),...axisLayout(view.axes.x,clock),
-     ...(clock&&utcRange?{range:utcRange,autorange:false}:{})},
+     ...(stacked?{anchor:panels.at(-1)[1].ref}:{}),...axisLayout(view.axes.x,clock)},
     ...yLayouts,
     legend:mainChartLegend($('plot'),[...traces,...fits],stacked),
     ...(view.legend==='auto'?{}:{showlegend:view.legend==='show'}),
@@ -1304,6 +1303,11 @@ async function plot({utcRange}={}){
    // when changing the card height so the panels and cursor use the same pixels.
    if(previousHeight!==$('plot').clientHeight)await resizeMainChart();
    if(revision!==generation)return;
+   // Treat a heat-interval jump like an interactive zoom so style changes keep its range.
+   if(clock&&utcRange){
+    await Plotly.relayout($('plot'),{'xaxis.range':utcRange});
+    if(revision!==generation)return;
+   }
    if(stacked)$('chartHelp').textContent='Zoom or pan any panel to move the shared X axis. Click a panel to pin its Y coordinate. Tooltips show recorded samples.';
    else if(view.chart_layout==='stacked')$('chartHelp').textContent='Assign signals to different Y axes to show multiple panels. Existing pin and zoom controls are available.';
    plotBusy=false;$('plot').style.visibility='visible';cursorController.ready(context,{kind:aligned?'aligned':view.x,label:view.x_signal});
