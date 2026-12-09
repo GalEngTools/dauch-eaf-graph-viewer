@@ -38,6 +38,8 @@ The X–Y tests cover sample/file pairing, duplicate and decreasing X, gaps, mis
 
 The build produces `release\graph-final\Dauch EAF Graph Viewer\`, containing the launcher and `engine` folder. The packager writes the Windows ZIP and source ZIP, checks ZIP integrity, and extracts the Windows ZIP into `outputs\graph-extracted-release\` for release testing. Build in a clean checkout for a release so old files cannot linger in output folders.
 
+The Windows packager uses extended-length paths for local staging and extraction. Third-party notices keep their directory structure in the ZIP even when an extracted path in a nested checkout exceeds 260 characters.
+
 The published v1.0.0 Windows ZIP contains the exact application bytes tested in the browser and fresh-extraction checks. Its source ZIP also includes this documentation. The repository adds portable fixture discovery and documentation after the runtime build; no runtime code changed afterward.
 
 Starting with v1.4.0, both ZIPs include the complete changelog. Check that the Windows README opens the bundled `CHANGELOG.md` and that both copies match the release checkout.

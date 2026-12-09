@@ -1,10 +1,18 @@
 """Package only the application, then extract a fresh copy for release tests."""
+import os
 from pathlib import Path
 import shutil
 import zipfile
 from collect_license_notices import collect
 
 root = Path(__file__).resolve().parent
+# Distribution notices can exceed MAX_PATH in a nested worktree. Keep the
+# extended path on disk only, since ZIP member names are relative to this root.
+if os.name == 'nt' and not root.drive.startswith('\\\\?\\'):
+    if root.drive.startswith('\\\\'):
+        root = Path('\\\\?\\UNC\\' + str(root)[2:])
+    else:
+        root = Path('\\\\?\\' + str(root))
 app = root / 'release' / 'graph-final' / 'Dauch EAF Graph Viewer'
 bundle = root / 'Dauch_EAF_Graph_Viewer_Windows.zip'
 if not (app / 'Dauch EAF Graph Viewer.exe').is_file() or not (app / 'engine' / 'EAFGraphEngine.exe').is_file():
