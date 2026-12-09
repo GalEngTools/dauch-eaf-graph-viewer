@@ -43,7 +43,6 @@ Python and an internet connection are not required for the packaged program. The
 | Inspect a smaller interval | Mouse wheel to zoom, drag a region, double-click to reset. |
 | Keep readings visible | Click the chart to pin up to ten numbered coordinate readings. |
 | Save an image | Use the camera button in the chart toolbar. |
-| View or export sample data | Open **Sample data** below the chart, then choose **Download CSV** for all eligible rows. See the [sample data guide](PROGRAM-GUIDE.md#view-and-download-sample-data). |
 
 ## The five standard views
 
