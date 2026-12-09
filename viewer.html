@@ -1509,6 +1509,7 @@ async function plot({utcRange}={}){
     uirevision:JSON.stringify([context,view.axes,viewportRevision]),
    },{
     responsive:false,scrollZoom:true,displaylogo:false,doubleClick:manualBounds?'reset':'reset+autosize',
+    doubleClickDelay:EafCursor.DOUBLE_CLICK_DELAY,
     modeBarButtonsToRemove:['sendChartToCloud'],toImageButtonOptions:{filename:'Dauch_EAF_graph',format:'png',scale:2},
    });
    if(revision!==generation)return;

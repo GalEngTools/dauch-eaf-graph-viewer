@@ -1,6 +1,6 @@
 // Regression checks for captured values and click/drag/double-click arbitration.
 const assert=require('node:assert/strict');
-const {PinStore,ClickTracker,axisValue,axisFraction,number,time,xLabel,annotationSummary}=require('./cursor_tools.js');
+const {DOUBLE_CLICK_DELAY,PinStore,ClickTracker,axisValue,axisFraction,number,time,xLabel,annotationSummary}=require('./cursor_tools.js');
 assert.equal(number(0), '0');
 assert.equal(number(1234.5678), '1,234.568');
 assert.equal(number(1e-6), '0.000001');
@@ -65,6 +65,7 @@ assert.equal(restored.restore([secondEndpoint,firstEndpoint]), true);
 assert.equal(restored.pins.length, 10);
 assert.equal(restored.active, 10);
 
+assert.equal(new ClickTracker(()=>{}).delay,DOUBLE_CLICK_DELAY);
 let pending=new Map(),next=0,added=[];
 const click=new ClickTracker((p,c)=>added.push([p,c]),360,fn=>{pending.set(++next,fn);return next;},id=>pending.delete(id));
 const event=(x,y,detail=1,button=0)=>({clientX:x,clientY:y,detail,button});

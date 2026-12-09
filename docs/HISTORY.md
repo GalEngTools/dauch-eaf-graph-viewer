@@ -170,6 +170,10 @@ UTC chart cursor coordinates now use the fractional milliseconds of the zoomed a
 
 Toolbar actions now leave the temporary pin list intact even where a button overlaps the plotting area. See [validation](VALIDATION.md#chart-toolbar-pin-handling--2026-12-09).
 
+## Chart double-click pin handling — 2026-12-09
+
+A single click now waits for the same 500 ms window the chart uses to recognize a double-click reset. See [validation](VALIDATION.md#chart-double-click-pin-handling--2026-12-09).
+
 ## Recording management in source — 2026-12-08
 
 EAF-11 adds filename search in the loaded recording list and bulk inclusion or exclusion of matching files in overlay mode.
