@@ -1040,6 +1040,22 @@ class ViewerTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 session.heat_aggregates({**req, "variables": [{"name": "AvgSF", "method": "sum"}]})
 
+    def test_heat_aggregate_filename_fallback_uses_whole_number(self):
+        with tempfile.TemporaryDirectory() as folder:
+            session = Session(folder)
+            oversized = session.add("capture-100000000042.rph", sample_fixture(
+                ("Power",), [(100,)], [(1000, 0)]))
+            upper_limit = session.add("capture-2147483647.rph", sample_fixture(
+                ("Power",), [(200,)], [(1001, 0)]))
+            padded = session.add("capture-00042.rph", sample_fixture(
+                ("Power",), [(300,)], [(1002, 0)]))
+            result = session.heat_aggregates({"files": [oversized["id"], upper_limit["id"], padded["id"]],
+                                              "variables": [{"name": "Power"}]})
+            self.assertEqual(result["heats"], [42, 2147483647])
+            self.assertEqual(result["series"][0]["values"], [300, 200])
+            self.assertEqual(result["series"][0]["counts"], [1, 1])
+            self.assertEqual(result["missing"], ["capture-100000000042.rph: heat number unavailable."])
+
     def test_heat_aggregate_final_reports_conflicting_latest_samples(self):
         with tempfile.TemporaryDirectory() as folder:
             session = Session(folder)

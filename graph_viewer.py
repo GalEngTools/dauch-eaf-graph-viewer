@@ -860,11 +860,13 @@ class Session:
             alternate = columns.get("HeatNumber0LSW")
             heat_column = primary if primary is not None else alternate
             if heat_column is None:
-                match = re.search(r"([0-9]{1,10})$", Path(file["name"]).stem)
-                if not match or not 1 <= int(match[1]) <= 2_147_483_647:
+                match = re.search(r"([0-9]+)$", Path(file["name"]).stem)
+                digits = match[1].lstrip("0") if match else ""
+                number = int(digits) if 1 <= len(digits) <= 10 else 0
+                if not 1 <= number <= 2_147_483_647:
                     missing.append(f'{file["name"]}: heat number unavailable.')
                     continue
-                groups = [(int(match[1]), slice(None))]
+                groups = [(number, slice(None))]
             else:
                 values = recording.values[:, heat_column]
                 valid = valid_heat_numbers(values)
