@@ -509,16 +509,22 @@ def polynomial_fit(x, y, degree):
     low, high = x.min(), x.max()
     if low == high:
         raise ValueError("not enough distinct X values")
-    # Keep large calculated Y values in range during least squares and R².
-    scale = max(abs(y.min()), abs(y.max())) or 1.0
-    scaled = y / scale
+    y_low, y_high = float(y.min()), float(y.max())
+    span = y_high - y_low
+    scale = max(abs(y_low), abs(y_high)) or 1.0
+    offset = 0.0
+    if span <= scale / 2:
+        # Fit the variation around a large baseline before restoring the original units.
+        offset = y_low
+        scale = span or 1.0
+    scaled = (y - offset) / scale
     model, (_, rank, _, _) = np.polynomial.Polynomial.fit(x, scaled, degree, domain=[low, high], full=True)
     if rank <= degree:
         raise ValueError("not enough numerically distinct X values")
     steps = 2 if degree == 1 else min(96, max(16, len(x)))
     curve_x = np.linspace(low, high, steps)
     with np.errstate(over="ignore", invalid="ignore"):
-        curve_y = model(curve_x) * scale
+        curve_y = model(curve_x) * scale + offset
     if not np.isfinite(curve_y).all():
         raise ValueError("the curve exceeds the numeric range")
     total = np.sum((scaled - scaled.mean()) ** 2)

@@ -1,5 +1,11 @@
 # Validation and bug hunt — 2026-11-13
 
+## v1.6 curve-fit precision — 2026-12-09
+
+- A generated linear calculation with a baseline of `1e12` and a step of `1/8192` exposed a fit error. The previous linear fit returned an R² of −1 even though all five samples fell on the same line.
+- The regression verifies linear, quadratic, and cubic fits for positive and negative baselines, including fit endpoints and R². It also verifies that a flat extreme-value trace produces a constant curve with undefined R².
+- Edge against the freshly extracted Windows engine showed R² = 1 and the correct curve endpoints for all three fits. Filtered fits, repeated X values, saved fit settings, UTC switching, and the prior standard deviation regression also passed. Of 55 Python tests, 53 passed and the two optional private-recording tests skipped. The Node cursor and archive/engine checks passed.
+
 ## v1.6 standard deviation precision — 2026-12-09
 
 - The previous Windows package displayed `9.064933e-5` in Signal statistics and Heat summary for a generated three-sample calculated signal with a baseline of `1e12` and a spread of `1/8192`. Its population standard deviation is √2 divided by `3 × 8192`, displayed as `5.754450e-5`.

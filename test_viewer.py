@@ -354,6 +354,33 @@ class ViewerTests(unittest.TestCase):
                 with self.subTest(degree=invalid), self.assertRaises(ValueError):
                     validate_view({**view, "fit_degree": invalid})
 
+    def test_polynomial_fit_preserves_small_changes_on_large_calculated_values(self):
+        with tempfile.TemporaryDirectory() as folder:
+            session = Session(folder)
+            recording = session.add("close-fit.rph", sample_fixture(
+                ("Drive",), [(0,), (1,), (2,), (3,), (4,)],
+                [(1000 + index, 0) for index in range(5)],
+            ))
+            view = {
+                "files": [recording["id"]], "signals": [], "x": "signal", "x_signal": "Drive",
+                "calculated_signals": [
+                    {"name": "Large offset", "formula": "1000000000000 + Drive / 8192"},
+                    {"name": "Negative offset", "formula": "-1000000000000 - Drive / 8192"},
+                    {"name": "Constant", "formula": "1e308"},
+                ],
+            }
+            for degree in (1, 2, 3):
+                with self.subTest(degree=degree):
+                    result = session.data({**view, "fit_degree": degree})
+                    self.assertEqual(result["fit_warnings"], [])
+                    for fit, sign in zip(result["fits"][:2], (1, -1), strict=True):
+                        self.assertAlmostEqual(fit["r_squared"], 1.0, places=12)
+                        self.assertEqual(fit["y"][0], sign * 1e12)
+                        self.assertEqual(fit["y"][-1], sign * (1e12 + 4 / 8192))
+                    constant = result["fits"][2]
+                    self.assertIsNone(constant["r_squared"])
+                    self.assertTrue(all(value == 1e308 for value in constant["y"]))
+
     def test_overlay_omits_nonfinite_pairs_without_shifting_samples(self):
         names = ("X tag", "Y tag", "Other Y")
         raw = sample_fixture(names, [

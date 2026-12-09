@@ -10,6 +10,8 @@ The left sidebar groups toggleable sample conditions under **Sample filters**. S
 
 Signal statistics and Heat summary now retain small changes on large calculated baselines when computing population standard deviation. See [validation](VALIDATION.md#v16-standard-deviation-precision--2026-12-09).
 
+X–Y curve fits also retain small variations on large calculated baselines when computing the curve and R². See [validation](VALIDATION.md#v16-curve-fit-precision--2026-12-09).
+
 Choosing a new X signal clears the saved-view selection and disables **Delete view** until a saved view is selected. See [validation](VALIDATION.md#v16-recording-navigation-and-saved-view-controls--2026-12-09).
 
 Selecting a heat-check interval pauses active sample filters and plots the three phase currents if no Y signals are selected. Saved views retain their stored settings. See [validation](VALIDATION.md#heat-interval-navigation--2026-12-09).
