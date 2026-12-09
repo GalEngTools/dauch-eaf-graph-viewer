@@ -12,6 +12,7 @@
  };
  const axes=Object.entries(Y_AXES);
  const pinLimit=10;
+ const DOUBLE_CLICK_DELAY=500;
  function numeric(axis,value){
   if(axis.type!=='date')return Number(value);
   if(typeof value==='number')return value;
@@ -70,7 +71,7 @@
  }
  // A delayed single click lets Plotly keep its double-click reset gesture.
  class ClickTracker{
-  constructor(add,delay=360,timer=(fn,ms)=>setTimeout(fn,ms),cancel=id=>clearTimeout(id)){this.add=add;this.delay=delay;this.timer=timer;this.cancelTimer=cancel;this.start=null;this.pending=null;this.pendingValue=null;}
+  constructor(add,delay=DOUBLE_CLICK_DELAY,timer=(fn,ms)=>setTimeout(fn,ms),cancel=id=>clearTimeout(id)){this.add=add;this.delay=delay;this.timer=timer;this.cancelTimer=cancel;this.start=null;this.pending=null;this.pendingValue=null;}
   cancel(){if(this.pending!==null)this.cancelTimer(this.pending);this.pending=null;this.pendingValue=null;this.start=null;}
   commit(){const value=this.pendingValue;if(this.pending!==null)this.cancelTimer(this.pending);this.pending=null;this.pendingValue=null;if(value)this.add(value.point,value.context);}
   down(event,point,context){if(event.button!==0)return;
@@ -268,5 +269,5 @@
    fail(){enabled=false;listedContext=null;annotationRevision++;$('annotationList').replaceChildren();annotationStatus('Saved items appear when the chart is ready.');store.clear();renderTable();hide();$('pinMarkers').replaceChildren();}
   };
  }
- return {Y_AXES,PinStore,ClickTracker,axisValue,axisFraction,number,time,xLabel,annotationSummary,mount};
+ return {Y_AXES,DOUBLE_CLICK_DELAY,PinStore,ClickTracker,axisValue,axisFraction,number,time,xLabel,annotationSummary,mount};
 });

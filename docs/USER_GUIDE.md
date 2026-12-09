@@ -199,7 +199,7 @@ Pins keep their numeric coordinates while zooming or changing line thickness, co
 
 The cursor, pins and saved measurements use scientific notation for very small nonzero values. On UTC charts, pin positions and measurement differences also work when you zoom in to less than one millisecond.
 
-A click is briefly delayed so double-click reset still works. A drag selects a zoom region rather than adding a pin.
+After a single click, the pin appears when the half-second double-click window closes. A drag selects a zoom region rather than adding a pin.
 
 ## Save annotations and measurements
 

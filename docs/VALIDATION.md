@@ -247,6 +247,12 @@
 - Edge against source and the freshly extracted Windows package verified that **Pan**, **Zoom**, and the toolbar PNG shortcut keep the pin list intact. A click in the plotting area still adds a pin, the PNG downloaded successfully, and **Pan** stayed separate from pin clicks on the WebGL scatter chart.
 - The Node cursor suite and Windows archive and engine checks passed. Of 66 Python tests, 64 passed and the two optional private-recording tests skipped.
 
+## Chart double-click pin handling — 2026-12-09
+
+- With a generated recording open in Edge, two clicks at the same location about 410 ms apart reset the chart and also left one unwanted pin.
+- Edge against updated source and the freshly extracted Windows package verified that the same gesture returns to the full range with zero pins and that a subsequent single click adds one pin. Separate packaged checks passed for stacked-chart pin retention and PNG and JPEG downloads.
+- The Node cursor suite and Windows archive and engine checks passed. Of 73 Python tests, 71 passed and the two optional private-recording tests skipped.
+
 ## EAF-08 synchronized charts — 2026-12-08
 
 - Thirty Python tests and the Node cursor suite passed. Two private-recording tests skipped. The new source check covers the default for older views, save/reload, invalid options and unchanged plot data.
