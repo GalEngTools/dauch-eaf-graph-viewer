@@ -205,6 +205,12 @@
 - The Node regression covers positive and negative small values, ordinary decimals, aligned time and X–Y measurement summaries. Edge against source and the freshly extracted Windows engine verified distinct live and pinned coordinates, a negative Y difference near -1.11e-10, and restoration of both pins from the saved measurement.
 - The Windows build passed the archive and engine checks. A separate packaged Edge check exercised stacked-chart zoom and pin retention, saved style, and PNG and JPEG downloads. Of 55 Python tests, 53 passed and the two optional private-recording tests skipped.
 
+## Chart toolbar pin handling — 2026-12-09
+
+- Edge reproduced the bug with a generated recording. Pressing the lower part of the **Pan** button switched modes and incorrectly added a temporary pin.
+- Edge against source and the freshly extracted Windows package verified that **Pan**, **Zoom**, and the toolbar PNG shortcut keep the pin list intact. A click in the plotting area still adds a pin, the PNG downloaded successfully, and **Pan** stayed separate from pin clicks on the WebGL scatter chart.
+- The Node cursor suite and Windows archive and engine checks passed. Of 66 Python tests, 64 passed and the two optional private-recording tests skipped.
+
 ## EAF-08 synchronized charts — 2026-12-08
 
 - Thirty Python tests and the Node cursor suite passed. Two private-recording tests skipped. The new source check covers the default for older views, save/reload, invalid options and unchanged plot data.

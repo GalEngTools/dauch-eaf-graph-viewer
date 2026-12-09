@@ -144,6 +144,10 @@ Restoring a saved measurement now counts distinct coordinates that are not alrea
 
 Cursor coordinates and saved measurement differences with magnitudes below one millionth now use scientific notation. See [validation](VALIDATION.md#v16-cursor-precision--2026-12-09).
 
+## Chart toolbar pin handling — 2026-12-09
+
+Toolbar actions now leave the temporary pin list intact even where a button overlaps the plotting area. See [validation](VALIDATION.md#chart-toolbar-pin-handling--2026-12-09).
+
 ## Recording management in source — 2026-12-08
 
 EAF-11 adds filename search in the loaded recording list and bulk inclusion or exclusion of matching files in overlay mode.

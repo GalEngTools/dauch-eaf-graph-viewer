@@ -225,7 +225,10 @@
   });
   function bind(){
    if(bound)return;bound=true;
-   gd.addEventListener('mousedown',e=>clicks.down(e,capture({x:e.clientX,y:e.clientY}),store.context),true);
+   gd.addEventListener('mousedown',e=>{
+    if(e.target.closest('.modebar'))return;
+    clicks.down(e,capture({x:e.clientX,y:e.clientY}),store.context);
+   },true);
    // Plotly places a temporary drag cover outside the chart. Window capture
    // observes release there, while movement threshold separates clicks/drags.
    window.addEventListener('mousemove',e=>clicks.move(e),true);
