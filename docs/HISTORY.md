@@ -158,6 +158,10 @@ EAF-12 adds browser folder selection and inclusive local modification-date filte
 
 The EAF-12 follow-up adds a per-user saved path for local folders, mapped drives, and UNC shares. Selecting **Load matching files** checks the current contents using the same date rule.
 
+## v1.6 saved-folder changes across windows — 2026-12-09
+
+Save and Forget now check the last seen path under the settings lock before replacing it. This preserves a folder changed in another viewer window. See [validation](VALIDATION.md#v16-saved-folder-changes-across-windows--2026-12-09).
+
 ## Recording comparison heatmaps in source — 2026-12-08
 
 EAF-20 adds a time-by-recording heatmap with a shared color scale for one Y signal. Active sample filters and elapsed-time event alignment apply to the comparison.

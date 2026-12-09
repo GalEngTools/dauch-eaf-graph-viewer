@@ -1551,8 +1551,8 @@ function updateFolderMatches(){
  if(useSavedFolder()){
   status.textContent=invalid?'Enter valid dates with Modified from on or before Modified through.'
    :folderSettingsWarning||(loadingFolder?'Finding and loading matching files…'
-   :(!savedFolder||dirty)?'Enter a folder path and save it before loading.'
-   :folderResult||'Select Load matching files to check the saved folder.');
+   :folderResult||((!savedFolder||dirty)?'Enter a folder path and save it before loading.'
+   :'Select Load matching files to check the saved folder.'));
   $('loadFolderMatches').disabled=invalid||uploadBusy||savingFolder||!savedFolder||dirty||Boolean(folderSettingsWarning);
   return [];
  }
@@ -1570,12 +1570,16 @@ function updateFolderMatches(){
 $('folderSource').onchange=()=>{folderResult='';updateFolderMatches();};
 $('recordingFolderPath').oninput=()=>{folderResult='';updateFolderMatches();};
 async function saveRecordingFolder(path){
+ folderResult='';
  savingFolder=true;
  updateFolderMatches();
  try{
-  savedFolder=(await api('save-recording-folder',{path})).path;
+  savedFolder=(await api('save-recording-folder',{path,expected_path:savedFolder})).path;
   $('recordingFolderPath').value=savedFolder;
   folderResult=savedFolder?'Folder saved. Select Load matching files when ready.':'';
+ }catch(error){
+  folderResult=error.message;
+  throw error;
  }finally{savingFolder=false;updateFolderMatches();}
 }
 $('saveRecordingFolder').onclick=guard(()=>saveRecordingFolder($('recordingFolderPath').value));
