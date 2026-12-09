@@ -140,6 +140,8 @@ Optional **From UTC** and **Through UTC** dates include both boundary days. Each
 
 ## Review a heat summary
 
+When filenames repeat, the heat summary uses the same recording labels as the main picker. The PDF includes the selected label.
+
 Open **Heat summary** below the chart. In **Overlay files** mode, select the recording you want to report on. Changing this selector leaves the main comparison as it was. In **One file at a time** mode, the summary follows the active recording.
 
 The first and last UTC sample times, duration, original sample count and recording gaps describe the whole file. The scope underneath shows the current sample filter and the number of eligible rows before checking each Y signal. Each selected recorded or calculated Y signal has a count, minimum, maximum, mean, population standard deviation and final valid value. The statistics follow the chart's filter, X eligibility and event alignment before zoom. The file overview stays visible when no samples match or no Y signals are selected.

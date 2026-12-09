@@ -34,6 +34,8 @@ Historical reports now apply the UTC date range before enforcing the sample budg
 
 On 2026-12-08, EAF-24 added print-ready heat summaries and historical trend tables that the browser can save as PDF.
 
+Heat summary and its PDF now identify same-name recordings with their disambiguated recording labels.
+
 On 2026-12-08, EAF-25 exposed the recognized legacy or VisualKB RPH header and extended the Windows package verifier to use local examples of either.
 
 ## Current handoff
