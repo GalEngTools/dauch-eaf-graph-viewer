@@ -917,7 +917,7 @@ class Session:
         phase_missing = [name for name in phases if name not in columns]
         events, event_count = [], 0
         if not phase_missing:
-            currents = recording.values[:, [columns[name] for name in phases]]
+            currents = recording.values[:, [columns[name] for name in phases]].astype(float)
             lows = np.isfinite(currents) & (currents < low)
             highs = np.isfinite(currents) & (currents >= high)
             flagged = lows.any(axis=1) & highs.any(axis=1)

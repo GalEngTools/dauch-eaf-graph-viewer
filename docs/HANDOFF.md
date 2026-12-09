@@ -16,6 +16,8 @@ Choosing a new X signal clears the saved-view selection and disables **Delete vi
 
 Selecting a heat-check interval pauses active sample filters and plots the three phase currents if no Y signals are selected. Saved views retain their stored settings. See [validation](VALIDATION.md#heat-interval-navigation--2026-12-09).
 
+Heat recording checks use the entered precision for both current thresholds. See [validation](VALIDATION.md#heat-recording-checks--2026-12-09).
+
 The v1.6 bug hunt checked report PDF rendering, view JSON transfer and packaged recording recovery. The [backlog](BACKLOG.md) records the removal of the EAF-06 sample table and CSV controls and the EAF-20 heatmap panel. See [validation](VALIDATION.md#v16-exports-and-recovery--2026-12-09).
 
 ## Current publication and licensing
