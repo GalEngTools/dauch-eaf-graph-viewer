@@ -3,6 +3,7 @@
 ## Heat aggregates by recording heat number — 2026-12-09
 
 - The generated-recording regression exercises mixed heat numbers, duplicate heats across recordings, timestamp-based Final, filename fallback, missing samples, and all four aggregation methods.
+- The Final regression checks duplicate timestamps with identical and conflicting values in both file orders and verifies that a later unambiguous sample resolves the conflict. In the packaged browser a conflicting heat leaves a gap and shows the UTC timestamp in the warning.
 - A generated file with both heat tags previously lost two rows whose primary value was blank or zero. The alternate tag supplied both heat numbers in the corrected package. Source and packaged checks also confirmed primary-tag precedence and a warning for the one row with two invalid tags.
 
 ## Windows packaging long paths — 2026-12-09

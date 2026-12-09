@@ -124,7 +124,7 @@ Zoom or pan in any panel to move the shared horizontal range. Each panel keeps i
 
 Choose **Heat aggregates** above the graph, then pick a recorded variable and select **Add variable**. Each variable starts with **Average**. Use its dropdown to choose **Min**, **Max**, or **Final**. The X axis shows heat numbers in order. Hover over a point to see its value and the number of finite samples for that variable and heat.
 
-The tab uses all finite samples from checked recordings. It groups rows by `HeatNo` and uses a valid `HeatNumber0LSW` when a row lacks a valid primary value. For files without either tag, it uses trailing filename digits. Repeated heat numbers form one group. Average weights each finite sample equally. Final uses the latest finite sample by recorded time. If a tag or valid heat number is missing, the chart reports which recording or rows were affected.
+The tab uses all finite samples from checked recordings. It groups rows by `HeatNo` and uses a valid `HeatNumber0LSW` when a row lacks a valid primary value. For files without either tag, it uses trailing filename digits. Repeated heat numbers form one group. Average weights each finite sample equally. Final uses the latest finite sample by recorded time. If checked recordings disagree at that exact time, the chart leaves that value blank and names the conflict. If a tag or valid heat number is missing, the chart reports which recording or rows were affected.
 
 Choose **Recording graph** to switch back to sample-level plotting. The aggregate variable choices and methods stay available during the current session. Resizing the window fits the aggregate chart to the available space and keeps its current zoom.
 
