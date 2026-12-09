@@ -1,6 +1,15 @@
 // Regression checks for captured values and click/drag/double-click arbitration.
 const assert=require('node:assert/strict');
-const {PinStore,ClickTracker,axisValue,axisFraction,time,xLabel,annotationSummary}=require('./cursor_tools.js');
+const {PinStore,ClickTracker,axisValue,axisFraction,number,time,xLabel,annotationSummary}=require('./cursor_tools.js');
+assert.equal(number(0), '0');
+assert.equal(number(1234.5678), '1,234.568');
+assert.equal(number(1e-6), '0.000001');
+assert.equal(number(1.23456789e-10), '1.234568e-10');
+assert.equal(number(-2e-12), '-2e-12');
+assert.equal(number(Number.MIN_VALUE), '5e-324');
+assert.equal(time(1e-10, 'aligned'), '1e-10 min');
+assert.equal(annotationSummary([{type:'signal',xLabel:'Power',x:2e-10,left:8e-11},{type:'signal',xLabel:'Power',x:1e-10,left:9e-11}]),
+ 'ΔX (Power): -1e-10  |  ΔY left: 1e-11');
 assert.equal(time(12.5,'signal'),'12.5');assert.equal(time(12.5,'linear'),'12.5 min');
 assert.equal(xLabel({type:'signal',xLabel:'MWTot'}),'X (MWTot)');assert.equal(xLabel({type:'date'}),'Time');
 assert.equal(annotationSummary([{type:'date',x:1000,right:10},{type:'date',x:1500,right:7,left:5}]),
