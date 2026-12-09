@@ -826,7 +826,7 @@ class ViewerTests(unittest.TestCase):
                 (21, 2, 30, 2, 4, 110), (0, 0, 0, 2, 8, 108)]
         with tempfile.TemporaryDirectory() as folder:
             session = Session(folder)
-            rec = session.add("generated.rph", sample_fixture(names, rows, (1000, 1001, 1015, 1016)))
+            rec = session.add("generated.rph", sample_fixture(names, rows, [(1000, 0), (1001, 0), (1015, 0), (1016, 0)]))
             result = session.recording_checks({"id": rec["id"]})
             self.assertEqual(result["event_count"], 2)
             self.assertEqual([(row["samples"], row["phases"]) for row in result["events"]],
