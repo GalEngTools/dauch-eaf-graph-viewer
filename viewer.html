@@ -344,7 +344,7 @@ html,body{height:100%;overflow:hidden}body{height:100dvh;display:flex;flex-direc
 'use strict';
 // Session state stays separate from reusable views: a saved view never binds to a heat.
 const $=id=>document.getElementById(id), colors=['#c8102e','#2266bb','#18835c','#9c50ac','#c07413','#52616f'];
-let state={files:[],views:[],presets:[]}, selected=[], hidden=new Set(), current=null, generation=0, uploadBusy=false, activeName='', description='', xSignal='', filterConditions=[];
+let state={files:[],views:[],presets:[]}, selected=[], hidden=new Set(), current=null, generation=0, uploadBusy=false, activeView=null, description='', xSignal='', filterConditions=[];
 let editingCalculation=null, calculationRevision=0, alignment=null;
 let axisSettings={},axisXContext='',axisRevision=0;
 const yAxes=Object.entries(EafCursor.Y_AXES);
@@ -362,7 +362,7 @@ async function api(route,body,raw=false){
 function settings({includeDisabledFilters=false}={}){
  const signals=selected.filter(s=>!s.formula).map(s=>({...s}));
  const calculated_signals=selected.filter(s=>s.formula).map(s=>({...s}));
- return {name:$('viewname').value.trim()||activeName||'My view',group:$('viewGroup').value.trim(),signals,calculated_signals,
+ return {name:$('viewname').value.trim()||activeView?.name||'My view',group:$('viewGroup').value.trim(),signals,calculated_signals,
   mode:$('mode').value,x:$('x').value,x_signal:$('x').value==='signal'?xSignal:'',
   lines:$('lines').value,width:Number($('width').value),chart:$('chart').value,chart_layout:$('chartLayout').value,
   show_grid:$('showGrid').checked,legend:$('chartLegend').value,fit_degree:Number($('fitDegree').value),
@@ -373,24 +373,32 @@ function viewFiles(view){
 }
 function guard(action){return async(...args)=>{try{await action(...args);}catch(e){message(e.message);}};}
 async function refresh(){state=await api('state');if(!state.files.some(f=>f.id===current))current=state.files[0]?.id||null;renderFiles();renderSignals();renderSaved();renderPresets();if(state.warning)message(state.warning);}
-function renderPresets(){$('presets').replaceChildren();state.presets.forEach(v=>{const b=el('button',v.name,'preset'+(activeName===v.name?' active':''));b.onclick=()=>apply(v);$('presets').append(b);});}
-function renderSaved(selectedName){
+function renderPresets(){
+ const presets=$('presets');
+ presets.replaceChildren();
+ for(const view of state.presets){
+  const active=activeView?.source==='preset'&&activeView.name===view.name;
+  const button=el('button',view.name,'preset'+(active?' active':''));
+  button.onclick=()=>applyView(view,'preset');
+  presets.append(button);
+ }
+}
+function renderSaved(selectedName=$('saved').value){
  const picker=$('saved'),query=$('viewSearch').value.trim().toLowerCase();
- if(selectedName===undefined)selectedName=picker.value?picker.selectedOptions[0].text:'';
  const groups=new Map();
- state.views.forEach((view,index)=>{
+ for(const view of state.views){
   const group=view.group||'';
   const label=group||'Ungrouped';
-  if(!view.name.toLowerCase().includes(query)&&!label.toLowerCase().includes(query))return;
+  if(!view.name.toLowerCase().includes(query)&&!label.toLowerCase().includes(query))continue;
   if(!groups.has(group))groups.set(group,[]);
-  groups.get(group).push({view,index});
- });
+  groups.get(group).push(view);
+ }
  picker.replaceChildren(new Option(groups.size?'Choose a saved view…':state.views.length?'No matching views':'No saved views',''));
  for(const group of [...groups.keys()].sort((a,b)=>a.localeCompare(b))){
   const section=el('optgroup');
   section.label=group||'Ungrouped';
-  for(const {view,index} of groups.get(group).sort((a,b)=>a.view.name.localeCompare(b.view.name))){
-   section.append(new Option(view.name,String(index),false,view.name===selectedName));
+  for(const view of groups.get(group).sort((a,b)=>a.name.localeCompare(b.name))){
+   section.append(new Option(view.name,view.name,false,view.name===selectedName));
   }
   picker.append(section);
  }
@@ -1081,8 +1089,33 @@ function axisLayout(settings,clock=false){
  return layout;
 }
 function updatePlotControls(){const scatter=$('chart').value==='scatter';$('width').disabled=scatter;$('lines').disabled=scatter;$('xyControls').hidden=$('x').value!=='signal';$('alignmentControls').hidden=$('x').value!=='elapsed';}
-function setXSignal(name){activeName='';description='';renderSaved('');renderPresets();const entering=$('x').value!=='signal';xSignal=name;$('x').value='signal';if(entering)$('chart').value='scatter';selected=selected.filter(s=>s.formula||s.name!==name);resetXAxisSettings();updatePlotControls();renderSignals();plot();}
-function apply(v){selected=[...v.signals,...(v.calculated_signals??[])].map(s=>({...s}));showCalculationEditor(null);xSignal=v.x_signal||'';setSampleFilter(v.sample_filter??null);setAlignment(v.alignment??null);activeName=v.name;description=v.description||'Your saved signal selection and display settings.';$('viewname').value=v.name;$('viewGroup').value=v.group??'';['mode','x','lines'].forEach(id=>$(id).value=v[id]);loadAxisSettings(v.axes??{});if(Object.keys(axisSettings).length)axisRevision++;$('width').value=String(v.width??1);$('chart').value=v.chart||'lines';$('chartLayout').value=v.chart_layout??'single';$('showGrid').checked=v.show_grid??true;$('chartLegend').value=v.legend??'auto';$('fitDegree').value=String(v.fit_degree??0);renderSaved(v.name);updatePlotControls();renderPresets();renderFiles();renderSignals();plot();}
+function setXSignal(name){activeView=null;description='';renderSaved('');renderPresets();const entering=$('x').value!=='signal';xSignal=name;$('x').value='signal';if(entering)$('chart').value='scatter';selected=selected.filter(s=>s.formula||s.name!==name);resetXAxisSettings();updatePlotControls();renderSignals();plot();}
+function applyView(view,source){
+ selected=[...view.signals,...(view.calculated_signals??[])].map(signal=>({...signal}));
+ showCalculationEditor(null);
+ xSignal=view.x_signal||'';
+ setSampleFilter(view.sample_filter??null);
+ setAlignment(view.alignment??null);
+ activeView={name:view.name,source};
+ description=view.description||'Your saved signal selection and display settings.';
+ $('viewname').value=view.name;
+ $('viewGroup').value=view.group??'';
+ for(const id of ['mode','x','lines'])$(id).value=view[id];
+ loadAxisSettings(view.axes??{});
+ if(Object.keys(axisSettings).length)axisRevision++;
+ $('width').value=String(view.width??1);
+ $('chart').value=view.chart||'lines';
+ $('chartLayout').value=view.chart_layout??'single';
+ $('showGrid').checked=view.show_grid??true;
+ $('chartLegend').value=view.legend??'auto';
+ $('fitDegree').value=String(view.fit_degree??0);
+ renderSaved(source==='saved'?view.name:'');
+ updatePlotControls();
+ renderPresets();
+ renderFiles();
+ renderSignals();
+ plot();
+}
 // Render updates in order, using a snapshot of the requested view. An old
 // response cannot overwrite newer selections, and failed updates hide stale data.
 let renderQueue=Promise.resolve(),plotBusy=false,revealStatistics=false,exportBusy=false;
@@ -1235,7 +1268,7 @@ async function plot({utcRange}={}){
  const xy=view.x==='signal',xTitle=xy?'X · '+(view.x_signal||'choose a signal'):view.x==='clock'?'Recorded time (UTC)':aligned?'Minutes from alignment event':'Minutes from file start';
  const yTitle=side=>plotlyText(ySignals.filter(signal=>signal.axis===side).map(signalLabel).join(', '));
  const ySummary=ySignals.slice(0,6).map(signalLabel).join(', ')+(ySignals.length>6?' + '+(ySignals.length-6)+' more':'');
- $('heading').textContent=xy?'X–Y · '+(view.x_signal||'Choose X and Y signals'):activeName||'Custom signal view';$('description').textContent=xy?'X: '+(view.x_signal||'not selected')+' · Y: '+(ySummary||'check a signal in the sidebar')+'. Values are paired within each recording at the same sample.':description||'Select signals on the left and save a view to reuse this setup.';
+ $('heading').textContent=xy?'X–Y · '+(view.x_signal||'Choose X and Y signals'):activeView?.name||'Custom signal view';$('description').textContent=xy?'X: '+(view.x_signal||'not selected')+' · Y: '+(ySummary||'check a signal in the sidebar')+'. Values are paired within each recording at the same sample.':description||'Select signals on the left and save a view to reuse this setup.';
  $('chartHelp').textContent='Click to pin (up to 10) · wheel to zoom · drag to zoom · double-click to reset. Crosshair = cursor coordinates; tooltips = recorded samples. '+(xy?'Lines follow recording order; X is not sorted. Gaps stay broken.':aligned?'Zero marks the first qualifying crossing in each recording.':view.x==='elapsed'?'Overlays align at each file’s first sample.':'Recorded timestamps are UTC.');
  $('caption').textContent=recordingCaption(files,view.sample_filter);
  message('Updating graph…');
@@ -1627,22 +1660,21 @@ function cycle(step){
 $('prev').onclick=()=>cycle(-1);
 $('next').onclick=()=>cycle(1);
 $('saved').onchange=()=>{
- const picker=$('saved');
- $('deleteView').disabled=picker.value==='';
- if(picker.value!=='')apply(state.views[Number(picker.value)]);
+ const name=$('saved').value;
+ $('deleteView').disabled=name==='';
+ const view=state.views.find(view=>view.name===name);
+ if(view)applyView(view,'saved');
 };
 $('deleteView').onclick=guard(async()=>{
- const picker=$('saved');
- if(picker.value==='')return;
- const view=state.views[Number(picker.value)];
- if(!view||!confirm('Delete saved view “'+view.name+'”?'))return;
+ const name=$('saved').value;
+ if(!name||!confirm('Delete saved view “'+name+'”?'))return;
  $('deleteView').disabled=true;
  try{
-  await api('delete-view',{name:view.name});
+  await api('delete-view',{name});
   await refresh();
-  message('Deleted saved view “'+view.name+'”.');
+  message('Deleted saved view “'+name+'”.');
  }finally{
-  $('deleteView').disabled=picker.value==='';
+  $('deleteView').disabled=$('saved').value==='';
  }
 });
 $('viewSearch').oninput=()=>renderSaved();
@@ -1672,7 +1704,7 @@ $('importInput').onchange=guard(async()=>{
   const saved=await saveView(JSON.parse(await file.text()));
   if(!saved)return;
   await refresh();
-  apply(saved);
+  applyView(saved,'saved');
  }finally{
   $('importInput').value='';
  }
@@ -1684,6 +1716,6 @@ guard(async()=>{
  $('recordingFolderPath').value=savedFolder;
  $('folderSource').value=savedFolder||folderSettingsWarning?'saved':'picker';
  updateFolderMatches();
- apply(state.presets[0]);
+ applyView(state.presets[0],'preset');
 })();
 </script></body></html>

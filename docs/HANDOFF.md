@@ -84,6 +84,8 @@ Use [the Sergio walkthrough](USER_GUIDE.md#walkthrough-sergios-first-comparison)
 
 **Save** and **Import view** now ask before replacing an existing saved name, even with an older view list open or an imported name padded with spaces. See [validation](VALIDATION.md#v16-saved-view-replacement--2026-12-09).
 
+The standard view buttons and the saved-view picker now keep separate selections when a saved copy shares a standard view’s name. See [validation](VALIDATION.md#v16-saved-view-picker-identity--2026-12-09).
+
 ## Open work and owners
 
 | Gap | Owner and next evidence |

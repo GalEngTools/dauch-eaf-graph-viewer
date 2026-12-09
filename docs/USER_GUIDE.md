@@ -41,6 +41,8 @@ Search **All signals**, check the desired tags, and set each selected Y signal t
 
 Give the view a name and click **Save**. Choose it under **My saved views** next time. To delete a saved view, select it in the dropdown, click **Delete view**, and confirm its name. Choosing a new X signal clears the dropdown selection while leaving the saved view available. Export/Import view shares a JSON configuration with another PC. Saved views do not bind to particular recording files, zoom ranges, or pinned points.
 
+A saved copy can use the same name as a standard view. Click the standard view button to apply the original settings, or choose the copy under **My saved views** to apply your settings.
+
 Saved settings live in `%LOCALAPPDATA%\Dauch\EAF Graph Viewer\views.json`. Recordings must be reopened in each new launcher session.
 
 **Save** and **Import view** ask before replacing an existing name, including a view saved in another window. Leading and trailing spaces in a view name are ignored. Cancel to keep the existing view.

@@ -124,6 +124,10 @@ EAF-13 adds searchable saved-view groups. The optional group travels with export
 
 Save and import now check the current settings under the shared file lock before prompting to replace a named view. See [validation](VALIDATION.md#v16-saved-view-replacement--2026-12-09).
 
+## v1.6 saved-view picker identity — 2026-12-09
+
+The page tracks whether the applied view came from a standard button or the saved-view picker. The picker uses the exact saved name through search and refresh. See [validation](VALIDATION.md#v16-saved-view-picker-identity--2026-12-09).
+
 ## Overlay performance in source — 2026-12-08
 
 EAF-15 replaces per-value trace checks with array masks and reuses the X validity mask per recording. The generated benchmark returned the same plot response bytes before and after the change.
