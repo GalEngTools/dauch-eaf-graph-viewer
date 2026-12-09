@@ -140,6 +140,10 @@ The engine checks the whole settings list for duplicate trimmed names before Sav
 
 The engine checks the version of the selected saved view before deleting it. An old selection cannot erase a replacement with different settings under the same name. See [validation](VALIDATION.md#v16-stale-saved-view-deletion--2026-12-09).
 
+## v1.6 confirmed saved-view replacement — 2026-12-09
+
+The engine checks the current revision again when a user confirms a Save or Import replacement. See [validation](VALIDATION.md#v16-confirmed-saved-view-replacement--2026-12-09).
+
 ## Overlay performance in source — 2026-12-08
 
 EAF-15 replaces per-value trace checks with array masks and reuses the X validity mask per recording. The generated benchmark returned the same plot response bytes before and after the change.

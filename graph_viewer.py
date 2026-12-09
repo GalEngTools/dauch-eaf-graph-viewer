@@ -611,9 +611,10 @@ def csv_chunks(rows):
 
 
 class ViewAlreadyExists(ValueError):
-    def __init__(self, name):
-        super().__init__(f"A saved view named {name!r} already exists.")
-        self.view_name = name
+    def __init__(self, view):
+        self.view_name = view["name"]
+        self.revision = view_revision(view)
+        super().__init__(f"A saved view named {self.view_name!r} already exists.")
 
 
 class Session:
@@ -734,15 +735,18 @@ class Session:
                 "start": timestamp_utc(r.milliseconds[0]).isoformat(),
                 "gaps": r.gaps, "nonfinite": int(np.sum(~np.isfinite(r.values))), "rph_layout": r.layout}
 
-    def save(self, view, *, replace=True):
+    def save(self, view, *, replace=True, expected_revision=None):
         view = validate_view(view)
         with self.lock, views_lock(self.path):
             if self.warning:
                 raise ValueError(self.warning)
             # Re-read under the shared lock so another window's saves survive.
             updated = self.read_views()
-            if not replace and view["name"] in updated:
-                raise ViewAlreadyExists(view["name"])
+            existing = updated.get(view["name"])
+            if expected_revision is not None and (existing is None or view_revision(existing) != expected_revision):
+                raise ValueError("That saved view changed in another window. Review the current view before trying again.")
+            if not replace and existing is not None:
+                raise ViewAlreadyExists(existing)
             updated[view["name"]] = view
             replace_settings(self.path / "views.json", list(updated.values()))
             self.views = updated
@@ -1403,8 +1407,11 @@ def make_server(session, port=0):
                 elif route == "historical-report":
                     self.send(session.historical_report(data))
                 elif route == "save":
-                    replace = parse_qs(url.query).get("replace") != ["false"]
-                    self.send(view_with_revision(session.save(data, replace=replace)))
+                    options = parse_qs(url.query, keep_blank_values=True)
+                    replace = options.get("replace") != ["false"]
+                    expected_revision = options.get("expected_revision", [None])[0]
+                    saved = session.save(data, replace=replace, expected_revision=expected_revision)
+                    self.send(view_with_revision(saved))
                 elif route == "delete-view":
                     self.send(session.delete_view(data["name"], expected_revision=data.get("expected_revision")))
                 elif route == "save-recording-folder":
@@ -1427,7 +1434,7 @@ def make_server(session, port=0):
                 else:
                     self.send({"error": "Not found"}, 404)
             except ViewAlreadyExists as exc:
-                self.send({"error": str(exc), "name": exc.view_name}, 409)
+                self.send({"error": str(exc), "name": exc.view_name, "revision": exc.revision}, 409)
             except (ValueError, KeyError, TypeError, OSError, RecursionError) as exc:
                 self.send({"error": str(exc)}, 400)
 

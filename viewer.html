@@ -1882,7 +1882,7 @@ async function saveView(view){
  }catch(error){
   if(error.status!==409)throw error;
   if(!confirm('Replace saved view “'+error.data.name+'”?'))return null;
-  return api('save',view);
+  return api('save?expected_revision='+encodeURIComponent(error.data.revision),view);
  }
 }
 $('save').onclick=guard(async()=>{

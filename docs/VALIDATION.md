@@ -213,6 +213,12 @@
 - Edge against source and the freshly extracted Windows engine checked the same two-tab workflow with and without uploading a generated recording in the older tab. The upload refreshed the list of saved views while the chart kept the previously applied settings. After reselecting the current view, saving an update and deleting it both succeeded.
 - The guarded Save and saved-view picker regressions also passed in Edge against source. The Windows build passed the Node cursor and archive/engine checks. Of 72 Python tests, 70 passed and the two optional private-recording tests skipped. The packaged settings recovery check passed.
 
+## v1.6 confirmed saved-view replacement — 2026-12-09
+
+- Edge against the previous source reproduced a lost update by holding the first tab’s write after confirmation while a second tab saved its own settings. The earlier approval still overwrote the newer settings when released.
+- The source HTTP regression checks byte-for-byte preservation after a separate session saves a newer definition. Edge against source and the freshly extracted Windows engine confirmed the same behavior through both Save and Import. A fresh confirmation permits the replacement.
+- The packaged settings recovery, Node cursor, and archive/engine checks passed. Of 74 Python tests, 72 passed and the two optional private-recording tests skipped.
+
 ## EAF-09 event alignment — 2026-12-08
 
 - Thirty-one Python tests and the Node cursor suite passed. Two private-recording tests skipped. Generated recordings covered first rising and falling crossings, missing tags, invalid crossings through gaps and nonfinite samples, filtering, exports and saved-rule reload.
