@@ -189,7 +189,7 @@ Pin a chart coordinate and open **Annotations and measurements** in the sidebar.
 
 The measurement shows elapsed or aligned time in minutes, UTC differences in seconds, or the selected X signal difference. Y differences are shown for scales present on both pins. These are differences between cursor coordinates. Hover over the plotted trace when you need actual recorded samples.
 
-To find the item again, reopen the same recordings and return to the same signal selections, axes, X mode, layout and filter. Use **Show** to restore its coordinates as temporary pins or **Remove** to delete the saved item. The app stores these items on this computer separately from named views.
+To find the item again, reopen the same recordings and return to the same signal selections, axes, X mode, layout and filter. Use **Show** to restore its coordinates as temporary pins or **Remove** to delete the saved item. The app stores these items on this computer separately from named views. **Show** reuses matching pins. An item with two identical coordinates needs only one free slot unless that point is already pinned.
 
 ## Chart controls
 

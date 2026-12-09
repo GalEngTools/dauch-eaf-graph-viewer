@@ -38,10 +38,29 @@ assert.equal(outerPin.left2,42);
 assert.equal(outerPin.right2,150);
 assert(Object.isFrozen(outerPin));
 pins.clear();
+const point={x:1,left:2,right:3,type:'linear'};
+
+const restored = new PinStore();
+for (let x=0;x<9;x++) restored.add({...point,x});
+const firstEndpoint = {...point,x:20};
+const secondEndpoint = {...point,x:21};
+const originalPins = restored.pins.slice();
+assert.equal(restored.restore([firstEndpoint,secondEndpoint]), false);
+assert.deepEqual(restored.pins, originalPins);
+assert.equal(restored.active, 9);
+assert.equal(restored.restore([firstEndpoint,{...firstEndpoint,id:2,xLabel:null}]), true);
+assert.equal(restored.pins.length, 10);
+assert.equal(restored.active, 10);
+assert.equal(restored.restore([firstEndpoint,firstEndpoint]), true);
+assert.equal(restored.pins.length, 10);
+restored.remove(8);
+assert.equal(restored.restore([secondEndpoint,firstEndpoint]), true);
+assert.equal(restored.pins.length, 10);
+assert.equal(restored.active, 10);
+
 let pending=new Map(),next=0,added=[];
 const click=new ClickTracker((p,c)=>added.push([p,c]),360,fn=>{pending.set(++next,fn);return next;},id=>pending.delete(id));
 const event=(x,y,detail=1,button=0)=>({clientX:x,clientY:y,detail,button});
-const point={x:1,left:2,right:3,type:'linear'};
 const flush=()=>{const work=[...pending.values()];pending.clear();work.forEach(f=>f());};
 click.down(event(100,100),point,'A');click.up(event(101,100),'A');assert.equal(added.length,0);flush();assert.equal(added.length,1);
 click.down(event(100,100),point,'A');click.move(event(150,150));click.up(event(100,100),'A');flush();assert.equal(added.length,1);
@@ -52,4 +71,4 @@ click.down(event(100,100,1,2),point,'A');click.up(event(100,100,1,2),'A');flush(
 click.down(event(100,100),point,'A');click.up(event(100,100),'A');
 click.down(event(200,100),{...point,x:2},'A');click.up(event(200,100),'A');
 click.down(event(300,100),{...point,x:3},'A');click.up(event(300,100),'A');flush();assert.equal(added.length,4);
-console.log('PASS: dual-axis/UTC/reversed-axis math, ten-pin limit, immutable captured values, removal/reuse, context changes, single click, drag, double-click, cancellation and right-click.');
+console.log('PASS: dual-axis/UTC/reversed-axis math, ten-pin limit, annotation restoration, immutable captured values, removal/reuse, context changes, single click, drag, double-click, cancellation and right-click.');

@@ -11,6 +11,7 @@
   right2:{ref:'y4',layout:'yaxis4',side:'right',label:'Y right 2',option:'Y-R2'},
  };
  const axes=Object.entries(Y_AXES);
+ const pinLimit=10;
  function numeric(axis,value){
   if(axis.type!=='date')return Number(value);
   if(typeof value==='number')return value;
@@ -44,10 +45,22 @@
   constructor(){this.pins=[];this.active=null;this.context=null;}
   setContext(context){const changed=this.context!==null&&this.context!==context;this.context=context;if(changed)this.clear();return changed;}
   add(point){
-   if(this.pins.length>=10)return null;
+   if(this.pins.length>=pinLimit)return null;
    if(!Number.isFinite(point.x)||!axes.some(([key])=>Number.isFinite(point[key])))return null;
-   const id=Array.from({length:10},(_,i)=>i+1).find(n=>!this.pins.some(p=>p.id===n));
+   const id=Array.from({length:pinLimit},(_,i)=>i+1).find(n=>!this.pins.some(p=>p.id===n));
    const pin=Object.freeze({...point,id});this.pins.push(pin);this.active=id;return pin;
+  }
+  restore(points){
+   const fields=['x','type','xLabel','anchor',...axes.map(([key])=>key)];
+   const samePoint=(first,second)=>fields.every(key=>(first[key]??null)===(second[key]??null));
+   const missing=[];
+   for(const point of points){
+    if(!this.pins.some(pin=>samePoint(pin,point))&&!missing.some(pin=>samePoint(pin,point)))missing.push(point);
+   }
+   if(this.pins.length+missing.length>pinLimit)return false;
+   for(const point of missing)this.add(point);
+   this.active=this.pins.find(pin=>samePoint(pin,points.at(-1))).id;
+   return true;
   }
   remove(id){this.pins=this.pins.filter(p=>p.id!==id);if(this.active===id)this.active=this.pins.at(-1)?.id??null;}
   clear(){this.pins=[];this.active=null;}
@@ -116,13 +129,11 @@
    $('saveAnnotation').disabled=!enabled||!store.pins.length||savingAnnotation;
   }
   function showAnnotation(points){
-   const fields=['x','type','xLabel','anchor',...axes.map(([key])=>key)];
-   const existing=point=>store.pins.find(pin=>fields.every(key=>(pin[key]??null)===(point[key]??null)));
-   if(store.pins.length+points.filter(point=>!existing(point)).length>10){
+   if(!store.restore(points)){
     annotationStatus('Clear some temporary pins before showing this item.');
     return;
    }
-   for(const point of points)store.active=(existing(point)??store.add(point)).id;
+   annotationStatus('');
    renderTable();schedule();
   }
   async function loadAnnotations(){

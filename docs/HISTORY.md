@@ -132,6 +132,10 @@ EAF-15 replaces per-value trace checks with array masks and reuses the X validit
 
 EAF-10 adds named points and measurements based on temporary chart pins. Stored items match the recording contents and chart context. Measurements retain both endpoints and show signed differences on comparable axes.
 
+## v1.6 annotation pin capacity — 2026-12-09
+
+Restoring a saved measurement now counts distinct coordinates that are not already pinned. See [validation](VALIDATION.md#v16-annotation-pin-capacity--2026-12-09).
+
 ## v1.6 cursor precision — 2026-12-09
 
 Cursor coordinates and saved measurement differences with magnitudes below one millionth now use scientific notation. See [validation](VALIDATION.md#v16-cursor-precision--2026-12-09).
