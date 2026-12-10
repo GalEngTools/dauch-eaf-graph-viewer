@@ -49,12 +49,9 @@ factor definitions and alarm thresholds. Counters are raw counters, not event de
 Gaps longer than five seconds are shown as breaks, not connected lines.
 
 FORMAT / VALIDATION
-Direct binary RPH reading supports the layout observed in Hoeganaes23217.rph:
-644 signals, 3701 samples. Unknown/truncated layouts are rejected explicitly.
-The viewer has been checked with five real recordings, Hoeganaes23215 through 23219,
-including overlays, scatter, crosshairs and zoom. Synthetic comparison variants are
-also used for repeatable automated package checks. Other RPH layouts remain unverified.
-The earlier six CSV files are not RPH validation samples.
+Direct binary RPH reading supports the legacy and VisualKB headers. Unknown or
+truncated layouts are rejected. Validation covered overlays, scatter plots,
+crosshairs and zoom. Other RPH layouts remain unverified.
 Duplicate file contents are loaded once, even if renamed. Per-file limit: 128 MB.
 Session input limit: 512 MB. This viewer does not open CSV files.
 Individual plots are limited to 5 million samples across the selected signals/files.

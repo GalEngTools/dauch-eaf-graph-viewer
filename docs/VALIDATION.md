@@ -396,13 +396,11 @@ C2F74BBA88AADBA540181F0D439E042A26E2FABAD64EF43657E1A196692FC112
 | Full original workspace regression | 19 Python test methods passed: six analysis, five report and eight graph tests. CSV predecessor code is not part of this graph repository. |
 | Graph source tests | All eight passed with the five private real RPHs. Repeated after portable fixture discovery was added. |
 | Pin JavaScript tests | Passed: dual-axis/UTC/reversed-axis math, ten-point cap, immutable values, remove/reuse, context changes, single clicks, rapid separate clicks, drag, double-click, cancel and right-click handling. |
-| Fresh extracted packaged engine | Passed: one real RPH plus five derived comparison variants, 30 individual preset plots, five overlays, all 644 signals individually, all six line widths, all three plot modes, saved-view restart, malformed-file rejection and offline asset loading. |
+| Fresh extracted packaged engine | Passed: one private RPH plus five derived comparison variants, individual preset plots, overlays, all signals individually, all available line widths and plot modes, saved-view restart, malformed-file rejection and offline asset loading. |
 | Packaged Windows launcher | Passed: starts its engine, accepts an automated six-file drop event, loads exactly six distinct recordings, re-enables selection and closes its owned engine. Inputs: five real files plus one derived variant. This was event injection, not a physical mouse drag. |
 | Browser, actual packaged engine | Passed: ten pins, rejection of an eleventh, remove/select/clear, Live cursor, persistence after pointer leaves, wheel/drag zoom, double-click reset, scatter and both modes, right-only axis, UTC timestamps, context clearing and file cycling/filtering. |
 | Stale/error rendering | Plot-limit error hid the old chart and cleared pins; rapid style changes completed without final-run browser errors. Corrected trace IDs survived file filtering. |
 | Layout | Final 1912 × 948 viewport had equal document/viewport dimensions, without page overflow. Sidebar remained independently scrollable. |
-
-The real recordings were Hoeganaes23215 through 23219 (3,458; 3,486; 3,701; 3,117; 2,860 samples respectively), each with 644 signals. No recordings or screenshots with their values are distributed here. Derived variants remain plant data even when labelled synthetic.
 
 ## Bugs found and fixed
 
@@ -444,7 +442,7 @@ The release checksum manifest covers both Windows and source archives. The sourc
 
 ## v1.1.0 X–Y plots — 2026-11-13
 
-This runtime release adds true signal-versus-signal plotting. It was rebuilt in a clean virtual environment using the pinned dependencies and Python 3.12.14. The smaller archive reflects the clean build environment; it is not a reuse of the previous runtime ZIP.
+This runtime release adds true signal-versus-signal plotting. It was rebuilt in a clean virtual environment using the pinned dependencies. The smaller archive reflects the clean build environment; it is not a reuse of the previous runtime ZIP.
 
 | Check | Result and scope |
 | --- | --- |
@@ -525,8 +523,8 @@ This run exercised the packaged engine on the development host. The [acceptance 
 ## EAF-27 Windows launcher mixed-file loading — 2026-12-09
 
 - Published v1.4.9 Windows ZIP, freshly extracted: a single WinForms drop of a generated legacy RPH, a truncated RPH, and a generated VisualKB RPH showed a warning naming the truncated file. Only the first good file loaded.
-- Fresh local Windows package on Windows 11 x64 build 26300: both good recordings loaded, the Windows warning named the failed file, the picker re-enabled, and a valid follow-up drop loaded. A separate six-valid-file drop passed. The harness dispatched WinForms drag events and read the actual warning dialog. Physical drag and picker-dialog operation remain for operator acceptance.
-- Fresh packaged engine passed generated legacy and VisualKB parsing and plot checks and the settings recovery check. Edge 158.0.4370.61 rendered both layouts in one overlay and retained both after rejecting an unrecognized recording. The Python suite had 48 passes and two optional private-recording skips. The Node cursor suite passed.
+- Fresh local Windows package: both good recordings loaded, the Windows warning named the failed file, the picker re-enabled, and a valid follow-up drop loaded. A separate six-valid-file drop passed. The harness dispatched WinForms drag events and read the actual warning dialog. Physical drag and picker-dialog operation remain for operator acceptance.
+- Fresh packaged engine passed generated legacy and VisualKB parsing and plot checks and the settings recovery check. Microsoft Edge rendered both layouts in one overlay and retained both after rejecting an unrecognized recording. The Python suite had 48 passes and two optional private-recording skips. The Node cursor suite passed.
 
 - PR review added a packaged startup-path regression. A malformed filename between two valid RPH arguments was named in the warning. Both valid recordings loaded, including a file with a non-ASCII filename, and a later drop succeeded.
 
@@ -538,7 +536,7 @@ This run exercised the packaged engine on the development host. The [acceptance 
 
 ## EAF-26 and EAF-27 Windows rollback — 2026-12-09
 
-- On Windows 11 26H2, the v1.5.0 launcher with the corrected updater installed the official v1.5.1 release after confirmation and started its replacement launcher and engine automatically. All 185 installed files matched the Windows release ZIP. The prior v1.5.0 launcher and generated saved-view file matched their original hashes.
+- On Windows, the v1.5.0 launcher with the corrected updater installed the official v1.5.1 release after confirmation and started its replacement launcher and engine automatically. All 185 installed files matched the Windows release ZIP. The prior v1.5.0 launcher and generated saved-view file matched their original hashes.
 - Verified the published v1.5.0 and v1.5.1 ZIP checksums, then ran them from separate disposable folders. The v1.5.0 launcher started its matching engine after rollback. Views saved in both versions reopened in both packages, the generated recording traces matched, and the settings file stayed byte for byte unchanged during rollback.
 - The merged apply worker restored a disposable v1.5.0 folder after the staged replacement was made unavailable. The failure test redirected its error dialog to the console. The restored folder matched the original application files byte for byte, and its engine reopened both saved views.
 
@@ -567,3 +565,9 @@ This run exercised the packaged engine on the development host. The [acceptance 
 IIS adapter tests used two-row generated recordings and reduced thresholds. They checked count rejection before reading an upload, capacity recovery after removal, and formula-budget rejection before evaluation. A constant history calculation within budget returned the correct mean without summing uniform samples.
 
 A fresh IIS ZIP installed from its offline wheelhouse. Headless Edge on loopback checked a constant history calculation, the recording-limit message, reload, and replacement after removal. The Windows build passed its source, archive, and extracted engine checks. Two optional private-recording tests skipped.
+
+## Desktop resource limits — 2026-12-10
+
+- Generated recordings verify inclusive date filters, deduplication, per-folder limits, bounded error details, and retention of valid files alongside file errors. Socket tests verify the inactivity timeout and handler limit with stand-ins for accepted connections, then check that a finished handler frees its slot.
+- The normal loopback HTTP tests cover upload and saved-folder origin requirements.
+- The Windows build ran 78 Python tests with two optional private-recording tests skipped, passed the Node cursor and archive checks, and plotted generated recordings in the extracted engine. The extracted engine also recovered a saved folder, views, and annotations after a corrupt recording was rejected.

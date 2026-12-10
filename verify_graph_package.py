@@ -5,7 +5,6 @@ legacy comparison check uses one original recording and five in-memory variants.
 """
 import argparse
 import json
-import os
 from pathlib import Path
 import struct
 import subprocess
@@ -17,9 +16,6 @@ from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 import numpy as np
 from rph_reader import read_rph
-
-REAL = Path(os.environ.get("EAF_RPH_DIR", Path.home() / "Downloads")) / "Hoeganaes23217.rph"
-
 
 def call(url, route, body=None, raw=False):
     req=Request(url+route,data=body if raw else json.dumps(body).encode() if body is not None else None)
@@ -87,29 +83,37 @@ def verify_recording(executable, path):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("executable", type=Path)
-    parser.add_argument("--recording", type=Path, action="append",
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--recording", type=Path, action="append",
                         help="Verify a supplied legacy or VisualKB RPH. Repeat for multiple files.")
+    mode.add_argument("--legacy-fixture", type=Path,
+                      help="Verify a legacy RPH with starter-view signals and five comparison variants.")
     args = parser.parse_args()
     if args.recording:
         for path in args.recording:
             verify_recording(args.executable, path)
         return
-    if not REAL.is_file():
-        raise SystemExit("Private fixture Hoeganaes23217.rph is required; set EAF_RPH_DIR to its folder.")
+    raw = args.legacy_fixture.read_bytes()
+    recording = read_rph(raw)
+    if recording.layout != "legacy":
+        parser.error("--legacy-fixture requires a recording with the legacy header")
+    rows, columns = recording.values.shape
+    plotted_rows = rows + recording.gaps
     with tempfile.TemporaryDirectory() as d:
         p,url=launch(d, args.executable)
         try:
-            raw=REAL.read_bytes()
-            real=call(url,'upload?name=Hoeganaes23217.rph',raw,True)
+            real = call(url, "upload?name=legacy-fixture.rph", raw, True)
             # Change just the first recorded value to distinguish comparison inputs.
             offset=23
             for _ in range(struct.unpack_from('<H',raw,21)[0]):offset+=1+raw[offset]
             offset+=6
-            for i in range(1,6):
-                changed=bytearray(raw);struct.pack_into('<f',changed,offset,9000+i)
-                call(url,f'upload?name=SYNTHETIC-comparison-{i}.rph',bytes(changed),True)
+            values = [value for value in range(6) if value != recording.values[0, 0]][:5]
+            for index, value in enumerate(values, start=1):
+                changed = bytearray(raw)
+                struct.pack_into("<f", changed, offset, value)
+                call(url, f"upload?name=comparison-{index}.rph", bytes(changed), True)
             state=call(url,'state');assert len(state['files'])==6
-            assert all(f['rows']==3701 and len(f['signals'])==644 for f in state['files'])
+            assert all(f['rows'] == rows and len(f['signals']) == columns for f in state['files'])
             for preset in state['presets']:
                 for f in state['files']:
                     plotted=call(url,'plot',{**preset,'files':[f['id']]})
@@ -117,25 +121,24 @@ def main():
                     assert all(t['line']['width']==1 for t in plotted['traces'])
                 stacked=call(url,'plot',{**preset,'files':[f['id'] for f in state['files']]})
                 assert len(stacked['traces'])==6*len(preset['signals'])
-                assert all(len(t['x'])==3716 for t in stacked['traces'])
+                assert all(len(t['x']) == plotted_rows for t in stacked['traces'])
             # Fetch every signal, individually, to check the complete column map.
             for name in real['signals']:
                 plotted=call(url,'plot',{'files':[real['id']],'signals':[{'name':name}]})
                 assert len(plotted['traces'])==1 and not plotted['missing']
-            recording=read_rph(raw)
             # Every real tag must also work as X; it must contain raw signal values,
             # not elapsed time or values drawn from another file.
             for column,name in enumerate(real['signals']):
                 xy=call(url,'plot',{'files':[real['id']],'x':'signal','x_signal':name,'chart':'scatter','signals':[{'name':'Current1','axis':'right'}]})
                 trace=xy['traces'][0];expected=float(recording.values[0,column])
                 assert trace['x'][0]==(expected if math.isfinite(expected) else None)
-                assert len(trace['x'])==len(trace['y'])==len(trace['customdata'])==3716
+                assert len(trace['x'])==len(trace['y'])==len(trace['customdata']) == plotted_rows
                 assert trace['yaxis']=='y2' and trace['mode']=='markers'
             for chart in ('lines','scatter','both'):
                 xy=call(url,'plot',{'files':[f['id'] for f in state['files']],'x':'signal','x_signal':'MWTot','chart':chart,'signals':[{'name':'Current1'}]})
                 assert len(xy['traces'])==6 and not xy['missing']
                 assert all(not t['connectgaps'] for t in xy['traces'])
-            saved={**state['presets'][3],'name':'Package test · Sergio','mode':'overlay','width':0.5,'chart':'scatter'}
+            saved={**state['presets'][3],'name':'Package test — saved view','mode':'overlay','width':0.5,'chart':'scatter'}
             for chart,mode in [('lines','lines'),('scatter','markers'),('both','lines+markers')]:
                 plotted=call(url,'plot',{**saved,'chart':chart,'files':[f['id'] for f in state['files']]})
                 assert all(t['mode']==mode for t in plotted['traces'])
@@ -160,7 +163,7 @@ def main():
             xy_view=next(v for v in state['views'] if v['name']=='Saved X-Y')
             assert xy_view['x']=='signal' and xy_view['x_signal']=='MWTot'
         finally:p.terminate();p.wait(timeout=10)
-    print('PASS: packaged engine; real RPH + five synthetic variants; 30 individual preset plots; 5 overlays; all 644 signals on Y AND X; six-file X-Y in all styles; time and X-Y saved-view restart; malformed-file rejection; bundled offline assets.')
+    print('PASS: packaged engine; legacy RPH and five comparison variants; individual and overlaid presets; all signals on Y and X; six-file X-Y in all styles; time and X-Y saved-view restart; malformed-file rejection; bundled offline assets.')
 
 
 if __name__=='__main__':main()

@@ -2,6 +2,8 @@
 
 Reviewed November 13, 2026 (America/Chicago). This is the concise continuation sheet; [README](../README.md) routes to the full technical guides.
 
+Optional legacy RPH checks use explicit local inputs. See [fixture setup and package checks](DEVELOPMENT.md#automated-source-checks).
+
 The main chart now keeps at least 360 CSS pixels of plotting space. The main column scrolls to make room for reports and controls. See the [layout check](VALIDATION.md#main-chart-height--2026-12-09). The Heat aggregates chart also follows window size while its tab is active. See the [resize check](VALIDATION.md#heat-aggregates-chart-resize--2026-12-09). Reselecting the active chart tab preserves its zoom. See [validation](VALIDATION.md#active-chart-tab--2026-12-09). Rapid clicks at separate plot locations keep the current zoom. See the [pinning check](VALIDATION.md#quick-pin-placement--2026-12-09).
 
 The main graph shows variable names on its Y axes and in a legend that moves below the plot when the window or variable labels leave too little width. **Set Y and X scale ranges** exposes independent left and right bounds above the chart. Previous and Next use numeric filename order. The sidebar starts with **Loaded recordings** collapsed. The viewer omits the Sample data and Heatmap comparison panels. See [validation](VALIDATION.md#main-graph-labels-and-recording-navigation--2026-12-09).
@@ -226,3 +228,7 @@ The corrected update helper installed v1.5.1 over v1.5.0 and restarted automatic
 ## Hosted recording count and formula work — 2026-12-10
 
 The IIS viewer checks both the byte budget and the 256-recording limit before accepting another upload. Removing a recording frees its slot. Calculated results use the work budget even for constant formulas. See [source validation](VALIDATION.md#hosted-recording-count-and-formula-work--2026-12-10).
+
+## Desktop resource limits — 2026-12-10
+
+Saved-folder loads cap directory entries, matching recordings, bytes read, and displayed error details. The local engine runs up to 12 concurrent request handlers and applies a 20-second inactivity timeout to accepted loopback sockets. See [validation](VALIDATION.md#desktop-resource-limits--2026-12-10).
