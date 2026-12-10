@@ -25,6 +25,12 @@ def compile_formula(formula):
     return compile_term(expression)
 
 
+def formula_work_units(formula):
+    """Count array operations in an already validated formula."""
+    expression = ast.parse(formula.strip(), mode="eval")
+    return sum(3 for term in ast.walk(expression) if isinstance(term, (ast.Name, ast.BinOp, ast.UnaryOp)))
+
+
 def compile_term(term):
     if isinstance(term, ast.Constant) and type(term.value) in (int, float) and math.isfinite(term.value):
         value = float(term.value)

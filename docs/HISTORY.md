@@ -2,7 +2,7 @@
 
 ## EAF-28 IIS prototype — 2026-12-10
 
-Added a login-free hosted adapter and a dedicated IIS test-site configuration. The prototype reuses the viewer and recording engine and gives each browser session a temporary workspace. The prototype enforces an absolute workspace lease and a per-address allowance. It checks the remaining recording capacity before reading upload bodies and admits one upload at a time. See the [IIS test guide](IIS_PROTOTYPE.md).
+Added a login-free hosted adapter and a dedicated IIS test-site configuration. The prototype reuses the viewer and recording engine and gives each browser session a temporary workspace. The prototype enforces an absolute workspace lease and a per-address allowance. It checks the remaining recording capacity before reading upload bodies and admits one upload at a time. Hosted charts count gap placeholders and hover data before rendering, and hosted analysis and saved views have separate resource limits. See the [IIS test guide](IIS_PROTOTYPE.md).
 
 ## Purpose and scope changes
 

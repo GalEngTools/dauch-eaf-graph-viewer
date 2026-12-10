@@ -25,7 +25,7 @@ import webbrowser
 
 import numpy as np
 from plotly.offline import get_plotlyjs
-from calculated_signals import compile_formula, evaluate_formula, finite_or_nan
+from calculated_signals import compile_formula, evaluate_formula, finite_or_nan, formula_work_units
 from rph_reader import read_rph
 from standard_views import STANDARD_VIEWS
 
@@ -35,6 +35,11 @@ Y_AXIS_IDS = {"left": "y", "right": "y2", "left2": "y3", "right2": "y4"}
 MAX_SETTINGS = 2 * 1024 * 1024
 MAX_ANNOTATIONS = 300
 MAX_SAMPLE_POINTS = 5_000_000
+MAX_HOSTED_PLOT_VALUES = 1_000_000
+MAX_HOSTED_ANALYSIS_WORK = 12_000_000
+MAX_HOSTED_SAVED_VIEWS = 64
+MAX_HOSTED_VIEW_BYTES = 512 * 1024
+MAX_CURVE_POINTS = 96
 SAMPLE_PREVIEW_LIMIT = 100
 RECORDING_FOLDER_CHANGED = "The saved folder changed in another window. Refresh the page and try again."
 SAMPLE_FIELDS = ("recording", "recording_id", "sample", "utc", "elapsed_minutes",
@@ -79,7 +84,7 @@ def is_finite_number(value):
 def replace_settings(path, values, limit=None):
     serialized = json.dumps(values, indent=2, allow_nan=False)
     if limit is not None and len(serialized) > limit:
-        raise ValueError("Saved annotations exceed the storage limit. Remove an item before adding another.")
+        raise ValueError(f"Saved {path.stem} exceed the storage limit. Remove an item before adding another.")
     temp = path.with_name(f"{path.stem}-{secrets.token_hex(8)}.tmp")
     try:
         temp.write_text(serialized, encoding="utf-8", newline="\n")
@@ -557,7 +562,7 @@ def polynomial_fit(x, y, degree):
     model, (_, rank, _, _) = np.polynomial.Polynomial.fit(x, scaled, degree, domain=[low, high], full=True)
     if rank <= degree:
         raise ValueError("not enough numerically distinct X values")
-    steps = 2 if degree == 1 else min(96, max(16, len(x)))
+    steps = 2 if degree == 1 else min(MAX_CURVE_POINTS, max(16, len(x)))
     curve_x = np.linspace(low, high, steps)
     with np.errstate(over="ignore", invalid="ignore"):
         curve_y = model(curve_x) * scale + offset
@@ -618,8 +623,9 @@ class ViewAlreadyExists(ValueError):
 
 
 class Session:
-    def __init__(self, views, *, max_bytes=MAX_SESSION):
+    def __init__(self, views, *, max_bytes=MAX_SESSION, hosted=False):
         self.max_bytes = max_bytes
+        self.hosted = hosted
         self.path = Path(views)
         self.path.mkdir(parents=True, exist_ok=True)
         self.files = {}
@@ -633,9 +639,13 @@ class Session:
         saved = self.path / "views.json"
         if not saved.exists():
             return {}
+        if self.hosted and saved.stat().st_size > MAX_HOSTED_VIEW_BYTES:
+            raise ValueError("Saved views exceed the hosted storage limit.")
         values = json.loads(saved.read_text(encoding="utf-8"))
         if not isinstance(values, list):
             raise ValueError("Saved views must be a list.")
+        if self.hosted and len(values) > MAX_HOSTED_SAVED_VIEWS:
+            raise ValueError("Saved views exceed the hosted view count limit.")
         views = {}
         for value in values:
             view = validate_view(value)
@@ -752,8 +762,11 @@ class Session:
                 raise ValueError("That saved view changed in another window. Review the current view before trying again.")
             if not replace and existing is not None:
                 raise ViewAlreadyExists(existing)
+            if self.hosted and existing is None and len(updated) >= MAX_HOSTED_SAVED_VIEWS:
+                raise ValueError("This workspace has reached the saved-view limit. Delete a view before saving another.")
             updated[view["name"]] = view
-            replace_settings(self.path / "views.json", list(updated.values()))
+            limit = MAX_HOSTED_VIEW_BYTES if self.hosted else None
+            replace_settings(self.path / "views.json", list(updated.values()), limit)
             self.views = updated
         return view
 
@@ -851,8 +864,17 @@ class Session:
                 raise ValueError("A recording was removed. Refresh the file list.")
             files = [(key, self.files[key]) for key in dict.fromkeys(ids)]
         if enforce_budget:
-            enforce_sample_budget(files, len(signals))
+            self.enforce_query_budget(view, files, signals)
         return view, files, signals
+
+    def enforce_query_budget(self, view, files, signals):
+        enforce_sample_budget(files, len(signals))
+        if self.hosted:
+            rows = sum(len(file["recording"].milliseconds) for _, file in files)
+            filter_work = 4 * len(active_filter_conditions(view["sample_filter"]))
+            formula_work = sum(formula_work_units(signal["formula"]) for signal, formula in signals if formula is not None)
+            if rows * (filter_work + formula_work) > MAX_HOSTED_ANALYSIS_WORK:
+                raise ValueError("This request exceeds the hosted calculation limit. Select fewer recordings, filters, or simpler calculated signals.")
 
     def sample_groups(self, query, missing):
         view, files, signals = query
@@ -999,7 +1021,7 @@ class Session:
             scoped_files.append((key, file))
         if len(scoped_files) > 500:
             raise ValueError("Historical reports support up to 500 recordings. Narrow the UTC date range.")
-        enforce_sample_budget(scoped_files, len(signals))
+        self.enforce_query_budget(view, scoped_files, signals)
 
         missing = []
         for key, file, columns, base_x, _ in recording_inputs(scoped_files, view, missing, {}):
@@ -1194,6 +1216,15 @@ class Session:
         view, files, signals = self.sample_query(request)
         aligned = view["x"] == "elapsed" and view["alignment"] is not None
         degree = view["fit_degree"] if view["x"] == "signal" else 0
+        if self.hosted:
+            # Include X, Y, and the nested timestamp/elapsed entry when present.
+            values_per_row = 5 if view["x"] == "signal" or aligned else 2
+            padded_rows = sum(len(file["recording"].milliseconds) + file["recording"].gaps for _, file in files)
+            values = padded_rows * max(1, len(signals)) * values_per_row
+            if degree:
+                values += 2 * MAX_CURVE_POINTS * len(files) * len(signals)
+            if values > MAX_HOSTED_PLOT_VALUES:
+                raise ValueError("This chart exceeds the hosted output limit. Select fewer recordings or signals.")
         fits, fit_warnings = [], []
         statistics = [] if request.get("include_statistics") is True else None
         # Retain one slot per sample so filtered rows and recording gaps break lines.

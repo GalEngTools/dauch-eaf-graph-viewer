@@ -6,6 +6,8 @@ Each browser cookie owns a separate workspace. Tabs in the same browser profile 
 
 The prototype allows four concurrent workspaces and up to two per client address. Clients sharing an address share that allowance. A workspace holds up to 128 MiB of source recordings. The backend admits one recording upload at a time and rejects files over the workspace's remaining capacity before loading the body into Python. If an upload is already in progress, retry when the viewer reports that it is busy. The existing 128 MiB per-file and five-million plotted-sample limits also apply. These limits measure input size and plot size. Process memory and proxy buffering still need to be measured with representative concurrent loads before production use. Use an isolated temporary directory for the service account. Temporary workspace settings and HTTP buffering can write there.
 
+The hosted chart also counts gap placeholders and hover data against its output limit. Calculations and active filters have a separate work limit. If an analysis exceeds one of these limits, use fewer recordings or signals, or simplify the calculation or filters. The viewer keeps the complete original recordings. Each hosted workspace can save up to 64 views with a combined 512 KiB settings limit. Export views as JSON before deleting them if you want to keep a copy.
+
 ## Install from the IIS ZIP
 
 Extract the IIS ZIP to an application directory outside the IIS site root. On Windows Server with **x64 Python 3.12** installed, create a virtual environment and install from the included wheelhouse. The server needs no package downloads for these steps.
