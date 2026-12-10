@@ -2,7 +2,7 @@
 
 ## Verified environment
 
-The release was built and tested on x64 Windows, OS build `10.0.26300.0`, with Python `3.12.14`, Node `24.22.1`, and the installed .NET Framework compiler at `%WINDIR%\Microsoft.NET\Framework64\v4.0.30319\csc.exe` (file version `14.8.10001.0`). Browser interaction tests used Microsoft Edge on that machine. No clean Windows VM or broad Windows/browser compatibility matrix was completed.
+The original release was built and tested on x64 Windows with Microsoft Edge. That run did not include a clean Windows VM or a broad compatibility matrix.
 
 Pinned Python dependencies are in `requirements-graph.txt`: NumPy `2.3.5`, Plotly `7.1.0`, PyInstaller `6.22.3`. Node is used only for the pin regression tests. The Windows runtime ZIP bundles Python and Python dependencies; users need the Windows .NET Framework runtime and a browser for the launcher/UI.
 
@@ -25,7 +25,7 @@ Optional engine arguments: recording paths as positional arguments, `--no-browse
 node test_cursor_tools.cjs
 ```
 
-Nine Python methods use recordings generated from scratch. Two more require the private real RPH fixtures and explicitly skip when unavailable. To run all eleven, set `EAF_RPH_DIR` to the local folder containing `Hoeganaes23215.rph` through `Hoeganaes23219.rph`, then repeat the Python command. The default fixture folder is the current user's Downloads folder. Do not commit those recordings.
+Two optional source checks use local legacy RPH recordings with distinct contents and the signals used by the starter views. To run them, set `EAF_RPH_DIR` to a dedicated local fixture folder, then repeat the Python command. The checks use the first recording for preset coverage and the first five for the overlay, sorted by name. Keep private recordings outside the checkout.
 
 The X–Y tests cover sample/file pairing, duplicate and decreasing X, gaps, missing/nonfinite values, timestamps and legacy views. The tests validate parsing/corruption, gaps and overlays, HTTP boundaries, saved-view validation and persistence, external view changes, all presets against real tags, and stable file styles/trace IDs. The Node suite validates coordinate math, the ten-pin cap, immutability, ID reuse, context changes, clicks, drags, double-clicks and cancellation. It does not replace browser testing.
 
@@ -60,13 +60,13 @@ To check one or more local recordings with either known RPH header, pass `--reco
 
 The check compares the packaged engine's header classification, UTC times, gaps and every signal on both X and Y with the source reader. It verifies a truncated upload is rejected and leaves the supplied file untouched. Keep private examples out of Git and the ZIPs.
 
-With the private `Hoeganaes23217.rph` fixture available:
+For the optional legacy comparison check, supply a local legacy recording that contains the starter-view signals:
 
 ```powershell
-.\.venv\Scripts\python.exe verify_graph_package.py '.\outputs\graph-extracted-release\Dauch EAF Graph Viewer\engine\EAFGraphEngine.exe'
+.\.venv\Scripts\python.exe verify_graph_package.py '.\outputs\graph-extracted-release\Dauch EAF Graph Viewer\engine\EAFGraphEngine.exe' --legacy-fixture 'D:\Private Recordings\example.rph'
 ```
 
-This launches the bundled engine, uploads the real recording and five modified comparison variants, plots every one of the 644 signals on Y and as X, checks individual and overlaid presets, checks X–Y pairing/metadata, line thickness/chart modes, rejects truncation, and restarts to verify saved views. The variants derive from real plant data and remain private local test inputs; they are never release assets.
+This launches the bundled engine, uploads the supplied recording and five in-memory comparison variants, plots every signal on Y and as X, checks individual and overlaid presets, checks X–Y pairing and metadata, checks line thickness and chart modes, rejects truncation, and restarts to verify saved views. Keep local recordings and their derived variants out of release assets.
 
 For the launcher drop integration, compile `test_graph_drop.cs` **beside the extracted launcher** because the launcher resolves `engine` relative to its application base directory:
 

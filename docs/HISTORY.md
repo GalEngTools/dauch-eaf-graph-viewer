@@ -349,3 +349,7 @@ Recorded X-axis names display literal text in charts, including ampersands, angl
 ## Hosted recording count and formula work — 2026-12-10
 
 Hosted workspaces now count retained recordings as well as their bytes. Hosted analysis charges per-row work for every calculated result. Summary statistics return the value directly as the mean when all finite samples are equal.
+
+## Desktop resource limits — 2026-12-10
+
+Windows saved-folder loads report when they reach a processing limit. The loopback engine bounds concurrent request handlers and retires idle connections.

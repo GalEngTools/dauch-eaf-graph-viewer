@@ -6,6 +6,7 @@ real-file checks are explicitly skipped when those private fixtures are absent.
 import copy
 import csv
 from datetime import datetime, timezone
+from http.server import ThreadingHTTPServer
 import io
 import json
 import os
@@ -14,16 +15,21 @@ import struct
 import tempfile
 import threading
 import unittest
+from unittest.mock import Mock, patch
 from urllib.request import urlopen, Request
 from urllib.error import HTTPError
 from urllib.parse import urlencode
 import numpy as np
+import graph_viewer
 from rph_reader import read_rph
 from graph_viewer import Session, make_server, validate_view
 from standard_views import STANDARD_VIEWS
 
-RPH_DIR = Path(os.environ.get("EAF_RPH_DIR", Path.home() / "Downloads"))
-REAL = RPH_DIR / "Hoeganaes23217.rph"
+FIXTURE_FOLDER = os.environ.get("EAF_RPH_DIR")
+LEGACY_FIXTURES = sorted(
+    (path for path in Path(FIXTURE_FOLDER).glob("*") if path.suffix.lower() == ".rph" and path.is_file()),
+    key=lambda path: (path.name.casefold(), path.name),
+) if FIXTURE_FOLDER else []
 
 
 def fixture(names=("Current1", "Current2"), delta=0):
@@ -54,14 +60,28 @@ def sample_fixture(names, rows, stamps):
 
 
 class ViewerTests(unittest.TestCase):
-    @unittest.skipUnless(REAL.is_file(), "Private RPH fixture not available; set EAF_RPH_DIR")
+    @unittest.skipUnless(LEGACY_FIXTURES, "Private legacy RPH fixture not available; set EAF_RPH_DIR")
     def test_real_file_and_all_presets(self):
-        r=read_rph(REAL.read_bytes())
-        self.assertEqual(r.values.shape,(3701,644));self.assertEqual(r.gaps,15)
-        self.assertEqual(r.values[-1,r.names.index('MWH_PX3')],25)
-        self.assertAlmostEqual(r.seconds[0],1794552762.611,places=3)
+        raw = LEGACY_FIXTURES[0].read_bytes()
+        recording = read_rph(raw)
+        columns = struct.unpack_from("<H", raw, 21)[0]
+        offset = 23
+        for _ in range(columns):
+            offset += 1 + raw[offset]
+        rows = struct.unpack_from("<I", raw, offset)[0]
+        self.assertEqual(recording.layout, "legacy")
+        self.assertEqual(recording.values.shape, (rows, columns))
+        stride = 2 + 4 * columns
+        last_row = offset + 4 + (rows - 1) * stride + 2
+        expected = struct.unpack_from(f"<{columns}f", raw, last_row)
+        np.testing.assert_array_equal(recording.values[-1], expected)
+        timestamp_offset = offset + 4 + rows * stride + 2
+        timestamps = [seconds * 1000 + milliseconds for seconds, milliseconds in
+                      struct.iter_unpack("<IH6x", raw[timestamp_offset:-4])]
+        np.testing.assert_array_equal(recording.milliseconds, timestamps)
+        self.assertEqual(recording.gaps, sum(b - a > 5000 for a, b in zip(timestamps, timestamps[1:])))
         for view in STANDARD_VIEWS:
-            self.assertTrue(set(s['name'] for s in view['signals']) <= set(r.names))
+            self.assertTrue({signal["name"] for signal in view["signals"]} <= set(recording.names))
 
     def test_visualkb_header_preserves_recording(self):
         raw = fixture()
@@ -1444,6 +1464,73 @@ class ViewerTests(unittest.TestCase):
                 reopened.save_recording_folder(str(folder))
             self.assertEqual((settings / "recording-folder.json").read_text(encoding="utf-8"), "broken")
 
+    def test_configured_folder_caps_entries_before_opening_any_recording(self):
+        with tempfile.TemporaryDirectory() as temp:
+            folder = Path(temp) / "recordings"
+            folder.mkdir()
+            (folder / "valid.rph").write_bytes(fixture())
+            (folder / "ignored.txt").touch()
+            session = Session(Path(temp) / "settings")
+            session.save_recording_folder(str(folder))
+            with patch.object(graph_viewer, "MAX_FOLDER_ENTRIES", 1):
+                with self.assertRaisesRegex(ValueError, "Choose a smaller recording folder"):
+                    session.load_recording_folder("", "", str(folder))
+            self.assertFalse(session.files)
+
+    def test_configured_folder_caps_matches_error_details_and_duplicate_reads(self):
+        with tempfile.TemporaryDirectory() as temp:
+            folder = Path(temp) / "recordings"
+            folder.mkdir()
+            session = Session(Path(temp) / "settings")
+            session.save_recording_folder(str(folder))
+            for index in range(4):
+                (folder / f"{index}.rph").write_bytes(b"invalid")
+            with patch.object(graph_viewer, "MAX_FOLDER_MATCHES", 3), patch.object(
+                graph_viewer, "MAX_FOLDER_ERROR_DETAILS", 2
+            ):
+                report = session.load_recording_folder("", "", str(folder))
+            self.assertEqual((report["matched"], report["added"], report["error_count"]), (3, 0, 3))
+            self.assertTrue(report["limited"])
+            self.assertEqual([detail.split(":")[0] for detail in report["errors"]], ["0.rph", "1.rph"])
+
+            raw = fixture()
+            (folder / "0.rph").write_bytes(raw)
+            (folder / "1.rph").write_bytes(raw)
+            with patch.object(graph_viewer, "MAX_FOLDER_READ_BYTES", len(raw)), patch.object(
+                session, "add", wraps=session.add
+            ) as add:
+                session.add("existing.rph", raw)
+                add.reset_mock()
+                report = session.load_recording_folder("", "", str(folder))
+                add.assert_called_once_with("0.rph", raw)
+            self.assertEqual(report["added"], 0)
+            self.assertTrue(report["limited"])
+            self.assertEqual(report["errors"], [])
+
+    def test_local_server_caps_handlers_and_sets_timeout_on_accept(self):
+        with tempfile.TemporaryDirectory() as temp, patch.object(graph_viewer, "MAX_LOCAL_HANDLERS", 1):
+            server, _ = make_server(Session(temp))
+            with server:
+                address = ("127.0.0.1", 1)
+                connection = Mock()
+                with patch.object(ThreadingHTTPServer, "get_request", return_value=(connection, address)):
+                    self.assertEqual(server.get_request(), (connection, address))
+                    connection.settimeout.assert_called_once_with(graph_viewer.LOCAL_SOCKET_TIMEOUT)
+
+                first, overflow, next_request = Mock(), Mock(), Mock()
+                with patch.object(ThreadingHTTPServer, "process_request") as launch, patch.object(
+                    ThreadingHTTPServer, "process_request_thread"
+                ) as handle, patch.object(server, "shutdown_request") as shutdown:
+                    server.process_request(first, address)
+                    server.process_request(overflow, address)
+                    launch.assert_called_once_with(first, address)
+                    shutdown.assert_called_once_with(overflow)
+                    server.process_request_thread(first, address)
+                    handle.assert_called_once_with(first, address)
+                    server.process_request(next_request, address)
+                    self.assertEqual(launch.call_count, 2)
+                    launch.assert_called_with(next_request, address)
+
     def test_configured_folder_save_and_forget_reject_stale_path(self):
         with tempfile.TemporaryDirectory() as temp:
             settings = Path(temp) / "settings"
@@ -1620,11 +1707,12 @@ class ViewerTests(unittest.TestCase):
             with self.assertRaises(ValueError):validate_view({**STANDARD_VIEWS[0],field:bad})
         with self.assertRaises(ValueError):validate_view({'name':'Bad','signals':[{'name':'Current1','axis':'oops'}]})
 
-    @unittest.skipUnless(all((RPH_DIR / f"Hoeganaes{n}.rph").is_file() for n in range(23215,23220)), "Five private RPH fixtures not available; set EAF_RPH_DIR")
+    @unittest.skipUnless(len(LEGACY_FIXTURES) >= 5, "Five private legacy RPH fixtures not available; set EAF_RPH_DIR")
     def test_real_recordings_and_stable_file_styles(self):
         with tempfile.TemporaryDirectory() as d:
             s=Session(d)
-            for path in sorted(REAL.parent.glob('Hoeganaes2321[5-9].rph')):s.add(path.name,path.read_bytes())
+            for path in LEGACY_FIXTURES[:5]:
+                s.add(path.name, path.read_bytes())
             self.assertEqual(len(s.files),5)
             ids=list(s.files);view={**STANDARD_VIEWS[3],'files':ids,'chart':'scatter'}
             together=s.data(view)['traces'];count=len(view['signals'])
