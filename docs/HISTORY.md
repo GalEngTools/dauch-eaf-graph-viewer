@@ -345,3 +345,7 @@ Final aggregation flags conflicting values at the latest recorded timestamp so f
 ## Recorded X-axis labels — 2026-12-10
 
 Recorded X-axis names display literal text in charts, including ampersands, angle brackets, and entity spellings.
+
+## Hosted recording count and formula work — 2026-12-10
+
+Hosted workspaces now count retained recordings as well as their bytes. Hosted analysis charges per-row work for every calculated result. Summary statistics return the value directly as the mean when all finite samples are equal.

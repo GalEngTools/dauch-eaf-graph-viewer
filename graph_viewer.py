@@ -37,6 +37,7 @@ MAX_ANNOTATIONS = 300
 MAX_SAMPLE_POINTS = 5_000_000
 MAX_HOSTED_PLOT_VALUES = 1_000_000
 MAX_HOSTED_ANALYSIS_WORK = 12_000_000
+MAX_HOSTED_RECORDINGS = 256
 MAX_HOSTED_SAVED_VIEWS = 64
 MAX_HOSTED_VIEW_BYTES = 512 * 1024
 MAX_CURVE_POINTS = 96
@@ -408,7 +409,8 @@ def summarize_samples(samples):
         return {"count": 0, "min": None, "max": None, "mean": None, "stddev": None, "final": None}
     low, high = float(samples.min()), float(samples.max())
     span = high - low
-    mean = sample_mean(samples)
+    # Uniform finite values need no sum, even when their sum would overflow.
+    mean = (low or 0.0) if span == 0 else sample_mean(samples)
     if span == 0:
         stddev = 0.0
     elif np.isfinite(span):
@@ -666,6 +668,8 @@ class Session:
 
     def check_recording_capacity(self, size):
         with self.lock:
+            if self.hosted and len(self.files) >= MAX_HOSTED_RECORDINGS:
+                raise ValueError(f"Workspace reached the {MAX_HOSTED_RECORDINGS}-recording limit. Remove a recording before adding another.")
             if sum(f["bytes"] for f in self.files.values()) + size > self.max_bytes:
                 raise ValueError(f"Session is full ({self.max_bytes // (1024 * 1024)} MB). Remove a recording before adding another.")
 
