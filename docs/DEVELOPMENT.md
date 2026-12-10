@@ -4,7 +4,7 @@
 
 The original release was built and tested on x64 Windows with Microsoft Edge. That run did not include a clean Windows VM or a broad compatibility matrix.
 
-Pinned Python dependencies are in `requirements-graph.txt`: NumPy `2.3.5`, Plotly `7.1.0`, PyInstaller `6.22.3`. Node is used only for the pin regression tests. The Windows runtime ZIP bundles Python and Python dependencies; users need the Windows .NET Framework runtime and a browser for the launcher/UI.
+Pinned Python dependencies are in `requirements-graph.txt`, including wsproto and h11 for desktop uploads. Node is used only for the pin regression tests. The Windows runtime ZIP bundles Python and Python dependencies. Users need the Windows .NET Framework runtime and a current browser with Web Crypto support for the launcher/UI.
 
 ## Run from source
 

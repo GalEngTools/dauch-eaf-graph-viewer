@@ -5,8 +5,10 @@ using System.Diagnostics;
 using System.Drawing;
 using System.IO;
 using System.Collections.Generic;
-using System.Net;
+using System.Net.WebSockets;
+using System.Security.Cryptography;
 using System.Text;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 
@@ -16,6 +18,7 @@ public class GraphViewer : Form {
     Button update = new Button();
     Process engine;
     string url;
+    byte[] uploadKey;
     bool busy;
     public GraphViewer(string[] args) {
         Text="Dauch | EAF Graph Viewer";Size=new Size(740,440);MinimumSize=new Size(620,400);
@@ -60,7 +63,7 @@ public class GraphViewer : Form {
         DragEventHandler enter=(s,e)=>e.Effect=!busy&&url!=null&&e.Data.GetDataPresent(DataFormats.FileDrop)?DragDropEffects.Copy:DragDropEffects.None;
         DragEventHandler dropped=(s,e)=>{if(e.Data.GetDataPresent(DataFormats.FileDrop))LoadFiles((string[])e.Data.GetData(DataFormats.FileDrop));};
         AllowDrop=true;DragEnter+=enter;DragDrop+=dropped;drop.DragEnter+=enter;drop.DragDrop+=dropped;
-        var engineMonitor = new Timer { Interval = 500 };
+        var engineMonitor = new System.Windows.Forms.Timer { Interval = 500 };
         engineMonitor.Tick += (s,e) => {
             if (busy || !engine.HasExited) return;
             engineMonitor.Stop();
@@ -72,15 +75,20 @@ public class GraphViewer : Form {
         Shown+=async(s,e)=>{
             busy=true;choose.Enabled=false;
             try {
-                var info=new ProcessStartInfo(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"engine","EAFGraphEngine.exe"),"--no-browser"){
+                var info=new ProcessStartInfo(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"engine","EAFGraphEngine.exe"),"--launcher"){
                     UseShellExecute=false,CreateNoWindow=true,RedirectStandardOutput=true,RedirectStandardError=true,StandardOutputEncoding=Encoding.UTF8,StandardErrorEncoding=Encoding.UTF8};
                 engine=Process.Start(info);
                 var errors=engine.StandardError.ReadToEndAsync();
                 var firstLine=engine.StandardOutput.ReadLineAsync();
                 if(await Task.WhenAny(firstLine,Task.Delay(30000))!=firstLine)throw new Exception("The viewer took too long to start.");
-                url=await firstLine;
+                var credentials=(await firstLine ?? "").Split(' ');
                 Uri parsed;
-                if(!Uri.TryCreate(url,UriKind.Absolute,out parsed)||parsed.Host!="127.0.0.1")throw new Exception("The viewer did not start. "+(engine.HasExited?await errors:""));
+                if(credentials.Length!=2||!Uri.TryCreate(credentials[0],UriKind.Absolute,out parsed)||
+                    parsed.Scheme!="http"||parsed.Host!="127.0.0.1"||parsed.UserInfo!=""||parsed.Query!=""||parsed.Fragment!="")
+                    throw new Exception("The viewer did not start. "+(engine.HasExited?await errors:""));
+                uploadKey=Convert.FromBase64String(credentials[1]);
+                if(uploadKey.Length!=32)throw new Exception("The viewer did not provide a valid session key.");
+                url=credentials[0];
                 status.Text="Ready. Keep this window open while using the viewer.\nYour saved views remain available after closing.";open.Enabled=true;
                 engineMonitor.Start();
             }catch(Exception ex){url=null;open.Enabled=false;try{if(engine!=null&&!engine.HasExited)engine.Kill();}catch(InvalidOperationException){}status.Text="Could not start the graph viewer.";MessageBox.Show(this,ex.Message,"Viewer startup");}
@@ -126,32 +134,69 @@ public class GraphViewer : Form {
         if (restart) Close();
     }
     async void OpenViewer(){try{await Task.Run(()=>Process.Start(new ProcessStartInfo(url){UseShellExecute=true}));}catch(Exception e){MessageBox.Show(this,e.Message,"Open viewer");}}
-    void UploadRecording(string file) {
+    static async Task<string> ReceiveUploadText(ClientWebSocket socket, int limit, CancellationToken cancel) {
+        var buffer = new byte[8192];
+        using (var response = new MemoryStream()) {
+            WebSocketReceiveResult result;
+            do {
+                result = await socket.ReceiveAsync(new ArraySegment<byte>(buffer), cancel);
+                if (result.MessageType != WebSocketMessageType.Text || response.Length + result.Count > limit)
+                    throw new IOException("The viewer did not return a valid upload response.");
+                response.Write(buffer, 0, result.Count);
+            } while (!result.EndOfMessage);
+            return Encoding.UTF8.GetString(response.ToArray());
+        }
+    }
+
+    async Task UploadRecording(string file) {
         if (!file.EndsWith(".rph", StringComparison.OrdinalIgnoreCase))
             throw new IOException("Choose an RPH recording.");
 
+        if (engine.HasExited) throw new IOException("The local viewer stopped. Restart it to load recordings.");
         var info = new FileInfo(file);
         if (!info.Exists) throw new IOException("The file could not be found.");
         if (info.Length > 128L * 1024 * 1024) throw new IOException("The file exceeds 128 MB.");
 
-        var request = (HttpWebRequest)WebRequest.Create(url + "upload?name=" + Uri.EscapeDataString(info.Name));
-        request.Method = "POST";
-        request.ContentType = "application/octet-stream";
-        request.ContentLength = info.Length;
-        request.Timeout = 120000;
-        request.Proxy = null;
-        request.ReadWriteTimeout = 120000;
-        using (var source = File.OpenRead(file))
-        using (var stream = request.GetRequestStream()) source.CopyTo(stream);
-
-        try {
-            using (var response = request.GetResponse()) { }
-        } catch (WebException ex) {
-            if (ex.Response == null) throw;
-            using (var response = ex.Response)
-            using (var reader = new StreamReader(response.GetResponseStream()))
-                throw new IOException(reader.ReadToEnd(), ex);
+        var nonce = new byte[32];
+        using (var random = RandomNumberGenerator.Create()) random.GetBytes(nonce);
+        string challenge = "eaf-upload." + Hex(nonce);
+        var endpoint = new UriBuilder(new Uri(url + "upload")) { Scheme = "ws" }.Uri;
+        using (var socket = new ClientWebSocket())
+        using (var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(2))) {
+            socket.Options.Proxy = null;
+            socket.Options.AddSubProtocol(challenge);
+            var cancel = timeout.Token;
+            await socket.ConnectAsync(endpoint, cancel);
+            string proof = await ReceiveUploadText(socket, 64, cancel);
+            using (var mac = new HMACSHA256(uploadKey)) {
+                string expected = Hex(mac.ComputeHash(Encoding.ASCII.GetBytes(challenge)));
+                if (proof.Length != expected.Length)
+                    throw new IOException("The local viewer session could not be verified. Restart the viewer.");
+                int mismatch = 0;
+                for (int i = 0; i < expected.Length; i++) mismatch |= expected[i] ^ proof[i];
+                if (mismatch != 0)
+                    throw new IOException("The local viewer session could not be verified. Restart the viewer.");
+            }
+            var name = Encoding.UTF8.GetBytes(info.Name);
+            using (var source = File.OpenRead(file)) {
+                if (source.Length > 128L * 1024 * 1024) throw new IOException("The file exceeds 128 MB.");
+                await socket.SendAsync(new ArraySegment<byte>(name), WebSocketMessageType.Text, true, cancel);
+                var buffer = new byte[64 * 1024];
+                long remaining = source.Length;
+                do {
+                    int count = source.Read(buffer, 0, (int)Math.Min(remaining, buffer.Length));
+                    if (count == 0 && remaining > 0) throw new IOException("The recording file changed while loading.");
+                    remaining -= count;
+                    await socket.SendAsync(new ArraySegment<byte>(buffer, 0, count), WebSocketMessageType.Binary, remaining == 0, cancel);
+                } while (remaining > 0);
+            }
+            string result = await ReceiveUploadText(socket, 2 * 1024 * 1024, cancel);
+            if (result.StartsWith("{\"error\":", StringComparison.Ordinal)) throw new IOException(result);
         }
+    }
+
+    static string Hex(byte[] bytes) {
+        return BitConverter.ToString(bytes).Replace("-", "").ToLowerInvariant();
     }
 
     async void LoadFiles(string[] files) {
@@ -160,11 +205,11 @@ public class GraphViewer : Form {
         choose.Enabled = false;
         status.Text = "Loading " + files.Length + " recording(s)...";
         try {
-            var failures = await Task.Run(() => {
+            var failures = await Task.Run(async () => {
                 var errors = new List<string>();
                 foreach (var file in files) {
                     try {
-                        UploadRecording(file);
+                        await UploadRecording(file);
                     } catch (Exception ex) {
                         int separator = Math.Max(file.LastIndexOf('\\'), file.LastIndexOf('/'));
                         errors.Add(file.Substring(separator + 1) + ": " + ex.Message);

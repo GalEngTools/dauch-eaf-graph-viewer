@@ -4,10 +4,12 @@ The service reads recordings from uploads or a configured folder. It keeps
 readings in memory and stores user settings locally. A random URL protects each session.
 """
 import argparse
+from base64 import b64encode
 from contextlib import contextmanager
 import csv
 from datetime import date, datetime, timezone
 import hashlib
+import hmac
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import io
 from itertools import islice
@@ -1422,10 +1424,24 @@ class LocalHTTPServer(ThreadingHTTPServer):
             self.handler_slots.release()
 
 
-def make_server(session, port=0):
+def make_server(session, port=0, upload_key=None):
+    # The hosted viewer imports shared calculation code without the desktop transport.
+    from h11 import ProtocolError as HTTPProtocolError
+    from wsproto import ConnectionType, WSConnection, events as ws
+    from wsproto.utilities import ProtocolError as WebSocketProtocolError
+
     token = secrets.token_urlsafe(32)
     prefix = "/" + token + "/"
     assets = Path(getattr(sys, "_MEIPASS", Path(__file__).parent))
+    if upload_key is None:
+        upload_key = secrets.token_bytes(32)
+    scripts = {"cursor_tools.js": (assets / "cursor_tools.js").read_bytes(),
+               "plotly.js": get_plotlyjs().encode()}
+    page = (assets / "viewer.html").read_bytes().replace(b"UPLOAD_SESSION_KEY", b64encode(upload_key))
+    for script, body in scripts.items():
+        asset = script.encode()
+        integrity = b"sha384-" + b64encode(hashlib.sha384(body).digest())
+        page = page.replace(b'src="' + asset + b'"', b'src="' + asset + b'" integrity="' + integrity + b'"')
 
     class Handler(LocalHTTPHandler):
         def log_message(self, *args):
@@ -1458,6 +1474,74 @@ def make_server(session, port=0):
                 # The browser may cancel a download after the response has begun.
                 pass
 
+        def receive_upload(self, path):
+            """Prove session identity on this socket before the client sends its recording."""
+            peer = WSConnection(ConnectionType.SERVER)
+            try:
+                headers = [(name.encode("ascii"), value.encode("latin-1")) for name, value in self.headers.items()]
+                peer.initiate_upgrade_connection(headers, path)
+                request, = peer.events()
+                protocol, = request.subprotocols
+                if not re.fullmatch(r"eaf-upload\.[0-9a-f]{64}", protocol):
+                    raise ValueError("Invalid recording upload challenge.")
+            except (AttributeError, ValueError, HTTPProtocolError, WebSocketProtocolError):
+                self.send({"error": "Invalid recording upload connection."}, 400)
+                return
+
+            self.close_connection = True
+            proof = hmac.digest(upload_key, protocol.encode("ascii"), "sha256").hex()
+            try:
+                self.wfile.write(peer.send(ws.AcceptConnection(subprotocol=protocol)))
+                self.wfile.write(peer.send(ws.TextMessage(data=proof)))
+                result = self.read_upload(peer)
+                if result is not None:
+                    self.wfile.write(peer.send(ws.TextMessage(data=json.dumps(result, allow_nan=False))))
+                    self.wfile.write(peer.send(ws.CloseConnection(code=1000)))
+            except (OSError, WebSocketProtocolError):
+                # The browser or launcher can close an in-flight upload.
+                return
+
+        def read_upload(self, peer):
+            filename_parts = []
+            filename_length = 0
+            filename = None
+            recording = bytearray()
+            deadline = monotonic() + 120
+            try:
+                while (remaining := deadline - monotonic()) > 0:
+                    self.connection.settimeout(min(LOCAL_SOCKET_TIMEOUT, remaining))
+                    block = self.rfile.read1(64 * 1024)
+                    if not block:
+                        return None
+                    peer.receive_data(block)
+                    for event in peer.events():
+                        if isinstance(event, ws.Ping):
+                            self.wfile.write(peer.send(event.response()))
+                        elif isinstance(event, ws.CloseConnection):
+                            self.wfile.write(peer.send(event.response()))
+                            return None
+                        elif isinstance(event, ws.TextMessage) and filename is None:
+                            filename_length += len(event.data.encode("utf-8"))
+                            if filename_length > 1024:
+                                raise ValueError("The recording filename is too long.")
+                            if event.data:
+                                filename_parts.append(event.data)
+                            if event.message_finished:
+                                filename = "".join(filename_parts)
+                                if not filename.lower().endswith(".rph"):
+                                    raise ValueError("Choose an RPH file.")
+                        elif isinstance(event, ws.BytesMessage) and filename is not None:
+                            if len(recording) + len(event.data) > MAX_FILE:
+                                raise ValueError("File exceeds 128 MB.")
+                            recording.extend(event.data)
+                            if event.message_finished:
+                                return session.add(filename, recording)
+                        elif isinstance(event, (ws.TextMessage, ws.BytesMessage)):
+                            raise ValueError("Invalid recording upload message.")
+                return {"error": "The recording upload timed out."}
+            except ValueError as exc:
+                return {"error": str(exc)}
+
         def handle_request(self):
             url = urlparse(self.path)
             expected_host = f"127.0.0.1:{self.server.server_port}"
@@ -1469,14 +1553,18 @@ def make_server(session, port=0):
                 self.send({"error": "Invalid origin."}, 403)
                 return
             route = url.path[len(prefix):]
+            if route == "upload":
+                if self.command == "GET" and not url.query and self.headers.get("Upgrade", "").lower() == "websocket":
+                    self.receive_upload(url.path)
+                else:
+                    self.send({"error": "Use an authenticated viewer connection to upload recordings."}, 400)
+                return
             try:
                 if self.command == "GET":
                     if route == "":
-                        self.send((assets / "viewer.html").read_bytes(), kind="text/html")
-                    elif route == "cursor_tools.js":
-                        self.send((assets / "cursor_tools.js").read_bytes(), kind="application/javascript")
-                    elif route == "plotly.js":
-                        self.send(get_plotlyjs().encode(), kind="application/javascript")
+                        self.send(page, kind="text/html")
+                    elif route in scripts:
+                        self.send(scripts[route], kind="application/javascript")
                     elif route == "state":
                         session.reload_views()
                         folder, folder_warning = "", ""
@@ -1497,7 +1585,7 @@ def make_server(session, port=0):
                     self.send({"error": "Use the local viewer to configure and load recording folders."}, 403)
                     return
                 size = int(self.headers.get("Content-Length", "0"))
-                limit = MAX_FILE if route == "upload" else MAX_SETTINGS
+                limit = MAX_SETTINGS
                 if route == "samples.csv":
                     limit = 3 * MAX_SETTINGS + len("selection=")
                 if not 0 < size <= limit:
@@ -1505,9 +1593,6 @@ def make_server(session, port=0):
                 raw = self.rfile.read(size)
                 if len(raw) != size:
                     raise ValueError("Incomplete upload.")
-                if route == "upload":
-                    self.send(session.add(parse_qs(url.query).get("name", [""])[0], raw))
-                    return
                 if route == "samples.csv":
                     fields = parse_qs(raw.decode(), strict_parsing=True, max_num_fields=1)
                     selection = fields["selection"][0]
@@ -1578,6 +1663,7 @@ def main():
     parser.add_argument("files", nargs="*")
     parser.add_argument("--views", default=str(Path(os.environ.get("LOCALAPPDATA", Path.home())) / "Dauch" / "EAF Graph Viewer"))
     parser.add_argument("--no-browser", action="store_true")
+    parser.add_argument("--launcher", action="store_true", help=argparse.SUPPRESS)
     args = parser.parse_args()
     session = Session(args.views)
     for path in args.files:
@@ -1585,9 +1671,10 @@ def main():
         if p.stat().st_size > MAX_FILE:
             raise ValueError("RPH exceeds 128 MB.")
         session.add(p.name, p.read_bytes())
-    server, url = make_server(session)
-    print(url, flush=True)
-    if not args.no_browser:
+    upload_key = secrets.token_bytes(32)
+    server, url = make_server(session, upload_key=upload_key)
+    print(f"{url} {b64encode(upload_key).decode('ascii')}" if args.launcher else url, flush=True)
+    if not args.no_browser and not args.launcher:
         webbrowser.open(url)
     server.serve_forever()
 
