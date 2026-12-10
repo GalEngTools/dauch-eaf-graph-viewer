@@ -50,7 +50,7 @@ On 2026-12-08, EAF-25 exposed the recognized legacy or VisualKB RPH header and e
 
 The primary product is the Windows RPH viewer. The entry point is `EAFGraphViewer.cs`; its service is `graph_viewer.py`. See DEVELOPMENT for source/build/test instructions and VALIDATION for the completed evidence. Runtime data remains local, saved views use the per-user application directory, and pins are session-only overlays.
 
-The original CSV notebook/report tools remain in the originating local workspace. They were regression-tested there but are not shipped as part of the graph viewer. Do not silently reintroduce CSV input or imply six real RPH fixtures: five real RPHs were supplied, while some six-file tests use derived variants.
+The original CSV notebook/report tools remain in the originating local workspace. They were regression-tested there but are not shipped as part of the graph viewer. The viewer does not support CSV input. Some multi-file RPH tests included derived variants.
 
 The local Work Historian accepted documentation/project organization after verifying the private v1.0.0 publication at `b121b18ecb78b2f718d2642738cc88cdb1c9a94f`. Reporter Recreation retains implementation ownership. Use [current handoff](HANDOFF.md) for responsibilities and next actions, and [the dated standards review](HISTORIAN-REVIEW-2026-11-13.md) for the subsequent documentation changes. Local portfolio records link this repository rather than duplicate its technical handbook.
 
@@ -74,7 +74,7 @@ Potential extensions such as persisted annotations, including pins in image expo
 
 Sergio clarified that choosing X versus Y means one recorded variable on the horizontal axis and another on the vertical axis. Added a single X tag selector, Y checkboxes with left/right scales, default Scatter on entering X–Y, sample-paired traces and timestamps, variable-aware cursor/pin labels, and saved/exported X selections. Time-based starter views remain available.
 
-The bug hunt covered same-row pairing, nonmonotonic/duplicate X, missing/nonfinite values, gaps, file isolation, persistence, zoom/pins, stale errors and rapid display changes. The clean Windows build passed source, browser, all-644-axis packaged-engine checks and an automated native drop check with five real recordings plus one derived variant. Updated the packaged program guides and included the historian's project/Python/distribution notice collection. See VALIDATION for scope and limits. The user-authorized public GitHub release is a new immutable version; prior releases remain intact.
+The bug hunt covered same-row pairing, nonmonotonic/duplicate X, missing/nonfinite values, gaps, file isolation, persistence, zoom/pins, stale errors and rapid display changes. The clean Windows build passed source, browser, packaged-engine checks for all recorded axes and an automated native drop check that included a derived variant. Updated the packaged program guides and included the historian's project/Python/distribution notice collection. See VALIDATION for scope and limits. The user-authorized public GitHub release is a new immutable version; prior releases remain intact.
 
 ## Sample filtering in source — 2026-12-08
 

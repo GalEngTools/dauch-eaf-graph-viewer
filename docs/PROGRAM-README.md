@@ -93,6 +93,6 @@ Keep a backup of that file or export important views. If the app reports damaged
 
 ## Recording limits
 
-This viewer supports the observed binary RPH layout, including all 644 signals in the supplied recordings. It does not open CSVs. Unknown or incomplete formats are rejected. Original recordings are not modified; raw values are preserved and gaps over five seconds are shown as breaks.
+This viewer supports the observed binary RPH layout, including all recorded signals. It does not open CSVs. Unknown or incomplete formats are rejected. Original recordings are not modified; raw values are preserved and gaps over five seconds are shown as breaks.
 
 Limits are 128 MiB per file, 512 MiB of input files per session and five million plotted samples per request. Reduce the selected signals or files if a comparison is too large. Elapsed-time overlays align the first samples at zero, not matching process events.
