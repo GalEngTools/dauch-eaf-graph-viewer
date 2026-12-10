@@ -1,5 +1,11 @@
 # Validation and bug hunt — 2026-11-13
 
+## Desktop recording upload session — 2026-12-10
+
+- The source test loaded a generated recording over the authenticated connection, rejected a truncated recording and the retired HTTP POST route, and checked session HTML cache controls and script integrity attributes.
+- Edge checked generated recordings against source and the freshly extracted Windows engine. A mismatched key sent no WebSocket application data to the running engine. With the matching key, the browser loaded a valid recording, rejected an invalid recording, and showed restart guidance after the owned engine stopped.
+- The packaged WinForms drop harness loaded both valid recordings in a mixed batch, displayed the corrupt recording warning and accepted a later drop. The packaged recovery check restored views, annotations and the configured folder.
+
 ## Hosted workspace entry — 2026-12-10
 
 - The original IIS landing page reserved a workspace on GET. The updated landing and redirect do not allocate workspaces. The same-origin workspace action is covered by 15 hosted tests, including missing and foreign origins, framing headers, and repeated opens using the same cookie.
