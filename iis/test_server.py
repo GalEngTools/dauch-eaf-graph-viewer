@@ -314,19 +314,29 @@ class IisViewerTests(unittest.TestCase):
         self.assertEqual(start.status_code, 200)
         query = "?id=" + start.json["id"]
         self.assertEqual(self.post(self.b, "upload-cancel" + query).status_code, 404)
-        self.assertEqual(self.post(self.b, "upload-start", json={"name": "b.rph", "size": len(data)}).status_code, 429)
+        self.assertEqual(self.post(self.a, "upload-start", json={"name": "again.rph", "size": len(data)}).status_code, 429)
+        self.assertEqual(self.load(self.b, "b.rph", [5, 6]).status_code, 200)
+        other = self.post(self.b, "upload-start", json={"name": "other.rph", "size": len(data)})
+        self.assertEqual(other.status_code, 200)
+        other_query = "?id=" + other.json["id"]
+        self.assertEqual(self.post(self.b, "upload-part" + other_query + "&offset=0", data=data).status_code, 200)
+        self.assertEqual(self.post(self.b, "upload-finish" + other_query).status_code, 200)
         self.assertEqual(self.post(self.a, "upload-finish" + query).status_code, 400)
         self.assertEqual(self.post(self.a, "upload-part" + query + "&offset=1", data=data[:10]).status_code, 409)
         with patch("iis.server.REQUEST_BODY_LIMIT", 48):
             self.assertEqual(self.post(self.a, "upload?name=raw.rph", data=data).status_code, 413)
+            self.assertEqual(self.post(self.a, "upload-part" + query + "&offset=0", data=data[:1]).status_code, 400)
             for offset in range(0, len(data), 48):
                 part = data[offset:offset + 48]
                 self.assertEqual(self.post(self.a, "upload-part" + query + f"&offset={offset}", data=part).json,
                                  {"received": offset + len(part)})
+        with self.sessions.decode_slot:
+            waiting = self.post(self.a, "upload-finish" + query)
+        self.assertEqual(waiting.status_code, 429)
+        self.assertEqual(waiting.headers["Retry-After"], "1")
         final = self.post(self.a, "upload-finish" + query)
         self.assertEqual((final.status_code, final.json["rows"]), (200, 2))
-        self.assertIsNone(self.sessions.upload)
-        self.assertEqual(self.load(self.b, "b.rph", [5, 6]).status_code, 200)
+        self.assertTrue(all(item.upload is None for item in self.sessions.entries.values()))
 
     def test_oversized_requests_and_expired_uploads_are_bounded(self):
         self.open_workspace(self.a)
@@ -335,11 +345,15 @@ class IisViewerTests(unittest.TestCase):
         self.assertEqual(oversized.status_code, 413)
         start = self.post(self.a, "upload-start", json={"name": "retry.rph", "size": 200})
         self.assertEqual(start.status_code, 200)
-        upload = self.sessions.upload
-        self.now += 61
+        workspace = next(iter(self.sessions.entries.values()))
+        upload = workspace.upload
+        self.now += 30
+        self.assertEqual(self.get(self.a, "state").status_code, 200)
+        self.now += 31
         self.sessions.reap()
         self.assertTrue(upload.body.closed)
-        self.assertIsNone(self.sessions.upload)
+        self.assertIsNone(workspace.upload)
+        self.assertIn(workspace, self.sessions.entries.values())
         self.assertEqual(self.open_workspace(self.b).status_code, 200)
         self.assertEqual(self.load(self.b, "valid.rph", [7, 8]).status_code, 200)
 

@@ -566,6 +566,12 @@ IIS adapter tests used two-row generated recordings and reduced thresholds. They
 
 A fresh IIS ZIP installed from its offline wheelhouse. Headless Edge on loopback checked a constant history calculation, the recording-limit message, reload, and replacement after removal. The Windows build passed its source, archive, and extracted engine checks. Two optional private-recording tests skipped.
 
+## Independent IIS upload staging — 2026-12-10
+
+Adapter tests use generated recordings to check that a second workspace can upload a small file and finish its own staged transfer while the first workspace has a transfer open. They also check transfer ownership, part size and order, abandoned transfer cleanup, and retry after the decoder is freed.
+
+Edge tested a freshly extracted IIS package installed from its offline wheelhouse. Two browser profiles verified upload isolation while one transfer was open, and a recording larger than 2 MiB completed in two parts. HTTPS behind IIS/ARR remains a separate test-server check.
+
 ## Desktop resource limits — 2026-12-10
 
 - Generated recordings verify inclusive date filters, deduplication, per-folder limits, bounded error details, and retention of valid files alongside file errors. Socket tests verify the inactivity timeout and handler limit with stand-ins for accepted connections, then check that a finished handler frees its slot.

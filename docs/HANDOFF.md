@@ -229,6 +229,8 @@ The corrected update helper installed v1.5.1 over v1.5.0 and restarted automatic
 
 The IIS viewer checks both the byte budget and the 256-recording limit before accepting another upload. Removing a recording frees its slot. Calculated results use the work budget even for constant formulas. See [source validation](VALIDATION.md#hosted-recording-count-and-formula-work--2026-12-10).
 
+Each IIS workspace stages its own recording. The server decodes one completed recording at a time and keeps staged data available when the decoder is briefly busy. See [IIS verification](VALIDATION.md#independent-iis-upload-staging--2026-12-10).
+
 ## Desktop resource limits — 2026-12-10
 
 Saved-folder loads cap directory entries, matching recordings, bytes read, and displayed error details. The local engine runs up to 12 concurrent request handlers and applies a 20-second inactivity timeout to accepted loopback sockets. See [validation](VALIDATION.md#desktop-resource-limits--2026-12-10).

@@ -350,6 +350,8 @@ Recorded X-axis names display literal text in charts, including ampersands, angl
 
 Hosted workspaces now count retained recordings as well as their bytes. Hosted analysis charges per-row work for every calculated result. Summary statistics return the value directly as the mean when all finite samples are equal.
 
+Each hosted workspace now stages its own upload. A single decoder still limits the memory used by completed uploads.
+
 ## Desktop resource limits — 2026-12-10
 
 Windows saved-folder loads report when they reach a processing limit. The loopback engine bounds concurrent request handlers and retires idle connections.
