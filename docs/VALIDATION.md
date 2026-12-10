@@ -561,3 +561,9 @@ This run exercised the packaged engine on the development host. The [acceptance 
 
 - Windows Edge reproduced formatting of angle-bracket text in a generated X signal label. The source and freshly extracted Windows package displayed those characters literally, kept ordinary ampersands, and preserved a literal entity spelling.
 - The Windows release build passed 73 Python tests, the Node cursor suite, and archive and engine checks. Two optional private-recording tests skipped.
+
+## Hosted recording count and formula work — 2026-12-10
+
+IIS adapter tests used two-row generated recordings and reduced thresholds. They checked count rejection before reading an upload, capacity recovery after removal, and formula-budget rejection before evaluation. A constant history calculation within budget returned the correct mean without summing uniform samples.
+
+A fresh IIS ZIP installed from its offline wheelhouse. Headless Edge on loopback checked a constant history calculation, the recording-limit message, reload, and replacement after removal. The Windows build passed its source, archive, and extracted engine checks. Two optional private-recording tests skipped.

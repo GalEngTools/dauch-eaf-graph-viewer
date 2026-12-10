@@ -243,6 +243,38 @@ class IisViewerTests(unittest.TestCase):
             self.assertEqual(scoped.status_code, 200)
             self.assertEqual(scoped.json["periods"], [])
 
+    def test_hosted_constant_formula_uses_work_budget(self):
+        self.open_workspace(self.a)
+        recording = self.load(self.a, "simple.rph", [2, 4]).json
+        request = {"files": [recording["id"]], "signals": [],
+                   "calculated_signals": [{"name": "Constant", "formula": "1e308"}]}
+        with patch("graph_viewer.MAX_HOSTED_ANALYSIS_WORK", 7):
+            with patch("graph_viewer.evaluate_formula", wraps=evaluate_formula) as evaluate:
+                response = self.post(self.a, "historical-report", json=request)
+                self.assertEqual(response.status_code, 400)
+                self.assertIn("hosted calculation limit", response.json["error"])
+                evaluate.assert_not_called()
+        with patch("graph_viewer.MAX_HOSTED_ANALYSIS_WORK", 8):
+            with patch("graph_viewer.sample_mean", side_effect=AssertionError("uniform samples do not need summing")):
+                response = self.post(self.a, "historical-report", json=request)
+            self.assertEqual(response.status_code, 200)
+            period, = response.json["periods"]
+            self.assertEqual((period["samples"], period["mean"]), (2, 1e308))
+
+    def test_hosted_recording_count_checks_before_read_and_allows_replacement(self):
+        self.open_workspace(self.a)
+        with patch("graph_viewer.MAX_HOSTED_RECORDINGS", 1):
+            first = self.load(self.a, "first.rph", [2, 4])
+            self.assertEqual(first.status_code, 200)
+            with patch.object(Request, "get_data", side_effect=AssertionError("upload body was read")):
+                denied = self.load(self.a, "second.rph", [5, 9])
+            self.assertEqual(denied.status_code, 413)
+            self.assertIn("recording limit", denied.json["error"])
+            self.assertEqual(self.open_workspace(self.a).status_code, 200)
+            self.assertEqual([item["id"] for item in self.get(self.a, "state").json["files"]], [first.json["id"]])
+            self.assertEqual(self.post(self.a, "remove", json={"id": first.json["id"]}).status_code, 200)
+            self.assertEqual(self.load(self.a, "second.rph", [5, 9]).status_code, 200)
+
     def test_hosted_saved_view_count_allows_replace_and_delete(self):
         self.open_workspace(self.a)
         with patch("graph_viewer.MAX_HOSTED_SAVED_VIEWS", 2):

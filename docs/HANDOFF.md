@@ -222,3 +222,7 @@ The v1.5.0 updater reached the v1.5.1 ZIP but failed when its Windows PowerShell
 ## Windows rollback acceptance — 2026-12-09
 
 The corrected update helper installed v1.5.1 over v1.5.0 and restarted automatically. A separate Windows rollback test started v1.5.0, reopened views saved by both versions, and preserved settings. The merged apply worker also restored v1.5.0 when the staged replacement was unavailable. See [validation](VALIDATION.md#eaf-26-and-eaf-27-windows-rollback--2026-12-09). Clean Windows desktop and operator acceptance remain open.
+
+## Hosted recording count and formula work — 2026-12-10
+
+The IIS viewer checks both the byte budget and the 256-recording limit before accepting another upload. Removing a recording frees its slot. Calculated results use the work budget even for constant formulas. See [source validation](VALIDATION.md#hosted-recording-count-and-formula-work--2026-12-10).

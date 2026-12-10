@@ -50,3 +50,7 @@ py -3.12 -m venv .venv
 See [Microsoft's guide to ARR and URL Rewrite](https://learn.microsoft.com/en-us/iis/extensions/url-rewrite-module/reverse-proxy-with-url-rewrite-v2-and-application-request-routing) and [IIS request limits](https://learn.microsoft.com/en-us/iis/configuration/system.webserver/security/requestfiltering/requestlimits/).
 
 The backend runs on Waitress. The desktop launcher continues to use its local engine and its own settings. Set up a managed Windows service only when moving beyond this foreground test.
+
+## Additional workspace limits
+
+Each workspace can retain up to 256 distinct recordings within its 128 MiB source budget. Remove an open recording to free a slot. The hosted work budget counts each calculated result per sample, including formulas that only contain a number.

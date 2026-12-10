@@ -26,9 +26,10 @@ def compile_formula(formula):
 
 
 def formula_work_units(formula):
-    """Count array operations in an already validated formula."""
+    """Estimate per-row formula work, including materializing and consuming the result."""
     expression = ast.parse(formula.strip(), mode="eval")
-    return sum(3 for term in ast.walk(expression) if isinstance(term, (ast.Name, ast.BinOp, ast.UnaryOp)))
+    array_work = sum(3 for term in ast.walk(expression) if isinstance(term, (ast.Name, ast.BinOp, ast.UnaryOp)))
+    return 4 + array_work
 
 
 def compile_term(term):
