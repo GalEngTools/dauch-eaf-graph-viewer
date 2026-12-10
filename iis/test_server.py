@@ -1,3 +1,4 @@
+import json
 import unittest
 from concurrent.futures import ThreadPoolExecutor
 from threading import Event
@@ -222,6 +223,74 @@ class IisViewerTests(unittest.TestCase):
             xy = self.post(self.a, "plot", json={**request, "x": "signal", "x_signal": "Power"})
             self.assertEqual(xy.status_code, 200)
             self.assertEqual(len(xy.json["traces"][0]["customdata"]), 5)
+
+    def test_hosted_recording_metadata_counts_json_bytes_and_releases_capacity(self):
+        self.open_workspace(self.a)
+        names = ('Power"\\', "Other")
+        first_body = sample_fixture(names, [(1, 2), (3, 4)], [(1000, 0), (1001, 0)])
+        first = self.post(self.a, "upload?name=caf%C3%A9.rph", data=first_body)
+        self.assertEqual(first.status_code, 200)
+        self.assertEqual(first.json["signals"], list(names))
+        with patch("graph_viewer.recording_metadata", side_effect=AssertionError("state rescanned recording")):
+            state = self.get(self.a, "state")
+        self.assertEqual(state.json["files"], [first.json])
+        metadata_bytes = len(json.dumps(state.json["files"]))
+        with patch("graph_viewer.MAX_HOSTED_METADATA_BYTES", metadata_bytes - 1):
+            denied = self.get(self.a, "state")
+            self.assertEqual(denied.status_code, 413)
+            self.assertIn("recording metadata limit", denied.json["error"])
+        with patch("graph_viewer.MAX_HOSTED_METADATA_BYTES", metadata_bytes):
+            second = self.load(self.a, "second.rph", [5, 6])
+            self.assertEqual(second.status_code, 400)
+            self.assertIn("recording metadata limit", second.json["error"])
+            duplicate = self.post(self.a, "upload?name=duplicate.rph", data=first_body)
+            self.assertEqual(duplicate.json, first.json)
+            self.assertEqual(self.get(self.a, "state").json["files"], [first.json])
+            self.assertEqual(self.post(self.a, "remove", json={"id": first.json["id"]}).status_code, 200)
+            self.assertEqual(self.load(self.a, "second.rph", [5, 6]).status_code, 200)
+
+    def test_hosted_recording_metadata_counts_signals_in_staged_upload(self):
+        self.open_workspace(self.a)
+        with patch("graph_viewer.MAX_HOSTED_METADATA_SIGNALS", 1):
+            first = self.load(self.a, "first.rph", [1, 2])
+            self.assertEqual(first.status_code, 200)
+            body = sample_fixture(("Power",), [(3,), (4,)], [(1000, 0), (1001, 0)])
+            body = body[:20] + b"\x08VisualKB" + body[21:]
+            started = self.post(self.a, "upload-start", json={"name": "second.rph", "size": len(body)})
+            query = "?id=" + started.json["id"]
+            self.assertEqual(self.post(self.a, "upload-part" + query + "&offset=0", data=body).status_code, 200)
+            self.assertEqual(self.post(self.a, "upload-finish" + query).status_code, 400)
+            self.assertEqual(self.get(self.a, "state").json["files"], [first.json])
+
+    def test_hosted_plot_bounds_missing_details_and_keeps_available_trace(self):
+        self.open_workspace(self.a)
+        recording = self.load(self.a, "simple.rph", [2, 4]).json
+        selected = {"files": [recording["id"]], "signals": [{"name": name} for name in
+                    ("Power", "Missing A", "Missing B", "Missing C")]}
+        with patch("graph_viewer.MAX_HOSTED_PLOT_DIAGNOSTICS", 2):
+            result = self.post(self.a, "plot", json=selected)
+            self.assertEqual(result.status_code, 200)
+            self.assertEqual(result.json["traces"][0]["y"], [2, 4])
+            self.assertEqual(result.json["missing"], [
+                "simple.rph: Missing A", "simple.rph: Missing B", "1 additional detail omitted."
+            ])
+            alternate = self.post(self.a, "plot", json={**selected, "x": "signal", "x_signal": "Missing X"})
+            self.assertEqual(alternate.json["missing"], ["simple.rph: X signal Missing X"])
+
+    def test_hosted_plot_bounds_curve_fit_details_without_losing_traces(self):
+        self.open_workspace(self.a)
+        body = sample_fixture(("Power", "Other", "Aux"), [(1, 2, 3), (3, 4, 5)], [(1000, 0), (1001, 0)])
+        recording = self.post(self.a, "upload?name=simple.rph", data=body).json
+        selected = {"files": [recording["id"]], "signals": [{"name": "Other"}, {"name": "Aux"}],
+                    "x": "signal", "x_signal": "Power", "fit_degree": 3}
+        with patch("graph_viewer.MAX_HOSTED_PLOT_DIAGNOSTICS", 1):
+            result = self.post(self.a, "plot", json=selected)
+        self.assertEqual(result.status_code, 200)
+        self.assertEqual(len(result.json["traces"]), 2)
+        self.assertEqual(result.json["fits"], [])
+        detail, summary = result.json["fit_warnings"]
+        self.assertIn("Other", detail)
+        self.assertEqual(summary, "1 additional detail omitted.")
 
     def test_hosted_calculation_budget_checks_before_evaluating(self):
         self.open_workspace(self.a)

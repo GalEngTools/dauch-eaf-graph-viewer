@@ -44,6 +44,9 @@ MAX_SAMPLE_POINTS = 5_000_000
 MAX_HOSTED_PLOT_VALUES = 1_000_000
 MAX_HOSTED_ANALYSIS_WORK = 12_000_000
 MAX_HOSTED_RECORDINGS = 256
+MAX_HOSTED_METADATA_SIGNALS = 32_768
+MAX_HOSTED_METADATA_BYTES = 4 * 1024 * 1024
+MAX_HOSTED_PLOT_DIAGNOSTICS = 100
 MAX_HOSTED_SAVED_VIEWS = 64
 MAX_HOSTED_VIEW_BYTES = 512 * 1024
 MAX_CURVE_POINTS = 96
@@ -630,6 +633,35 @@ class ViewAlreadyExists(ValueError):
         super().__init__(f"A saved view named {self.view_name!r} already exists.")
 
 
+def recording_metadata(key, file):
+    recording = file["recording"]
+    return {"id": key, "name": file["name"], "signals": recording.names,
+            "rows": len(recording.milliseconds),
+            "minutes": (recording.milliseconds[-1] - recording.milliseconds[0]) / 60_000,
+            "start": timestamp_utc(recording.milliseconds[0]).isoformat(),
+            "gaps": recording.gaps, "nonfinite": int(np.sum(~np.isfinite(recording.values))),
+            "rph_layout": recording.layout}
+
+
+class PlotDiagnostics:
+    def __init__(self, limit):
+        self.limit = limit
+        self.details = []
+        self.omitted = 0
+
+    def append(self, detail):
+        if self.limit is None or len(self.details) < self.limit:
+            self.details.append(detail)
+        else:
+            self.omitted += 1
+
+    def messages(self):
+        if not self.omitted:
+            return self.details
+        noun = "detail" if self.omitted == 1 else "details"
+        return [*self.details, f"{self.omitted:,} additional {noun} omitted."]
+
+
 class Session:
     def __init__(self, views, *, max_bytes=MAX_SESSION, hosted=False):
         self.max_bytes = max_bytes
@@ -688,9 +720,31 @@ class Session:
                 return self.metadata(key)
             self.check_recording_capacity(len(raw))
             rec = read_rph(raw)
-            self.files[key] = {"name": name.replace("\\", "/").split("/")[-1], "recording": rec, "bytes": len(raw), "style": self.next_style}
+            file = {"name": name.replace("\\", "/").split("/")[-1], "recording": rec,
+                    "bytes": len(raw), "style": self.next_style}
+            metadata = recording_metadata(key, file)
+            if self.hosted:
+                # IIS uses the default ASCII JSON encoding. Each item contributes
+                # its own bytes plus two for separators or the outer list brackets.
+                metadata_bytes = len(json.dumps(metadata, allow_nan=False)) + 2
+                self.check_hosted_metadata(len(rec.names), metadata_bytes)
+                file["metadata"] = metadata
+                file["metadata_bytes"] = metadata_bytes
+            self.files[key] = file
             self.next_style += 1
-            return self.metadata(key)
+            return metadata
+
+    def check_hosted_metadata(self, signals=0, size=0):
+        # Call with the session lock held. Removing an entry frees both budgets.
+        signals += sum(len(file["recording"].names) for file in self.files.values())
+        size += sum(file["metadata_bytes"] for file in self.files.values())
+        if signals > MAX_HOSTED_METADATA_SIGNALS or max(2, size) > MAX_HOSTED_METADATA_BYTES:
+            raise ValueError("Workspace reached the hosted recording metadata limit. Remove a recording or choose a smaller signal list.")
+
+    def hosted_metadata(self):
+        with self.lock:
+            self.check_hosted_metadata()
+            return [file["metadata"] for file in self.files.values()]
 
     def recording_folder(self):
         saved = self.path / "recording-folder.json"
@@ -776,12 +830,10 @@ class Session:
         return report
 
     def metadata(self, key):
-        f = self.files[key]
-        r = f["recording"]
-        return {"id": key, "name": f["name"], "signals": r.names,
-                "rows": len(r.milliseconds), "minutes": (r.milliseconds[-1] - r.milliseconds[0]) / 60_000,
-                "start": timestamp_utc(r.milliseconds[0]).isoformat(),
-                "gaps": r.gaps, "nonfinite": int(np.sum(~np.isfinite(r.values))), "rph_layout": r.layout}
+        file = self.files[key]
+        if self.hosted:
+            return file["metadata"]
+        return recording_metadata(key, file)
 
     def save(self, view, *, replace=True, expected_revision=None):
         view = validate_view(view)
@@ -1245,7 +1297,8 @@ class Session:
         return result
 
     def data(self, request):
-        traces, missing, filter_matches = [], [], {}
+        diagnostics_limit = MAX_HOSTED_PLOT_DIAGNOSTICS if self.hosted else None
+        traces, missing, filter_matches = [], PlotDiagnostics(diagnostics_limit), {}
         view, files, signals = self.sample_query(request)
         aligned = view["x"] == "elapsed" and view["alignment"] is not None
         degree = view["fit_degree"] if view["x"] == "signal" else 0
@@ -1258,7 +1311,7 @@ class Session:
                 values += 2 * MAX_CURVE_POINTS * len(files) * len(signals)
             if values > MAX_HOSTED_PLOT_VALUES:
                 raise ValueError("This chart exceeds the hosted output limit. Select fewer recordings or signals.")
-        fits, fit_warnings = [], []
+        fits, fit_warnings = [], PlotDiagnostics(diagnostics_limit)
         statistics = [] if request.get("include_statistics") is True else None
         # Retain one slot per sample so filtered rows and recording gaps break lines.
         for key, f, columns, base_x, keep in recording_inputs(files, view, missing, filter_matches):
@@ -1314,12 +1367,12 @@ class Session:
                     if aligned:
                         trace["hovertemplate"] = "Aligned: %{x:.7g} min<br>Y: %{y:.7g}<br>Recorded time: %{customdata[0]}<br>Elapsed: %{customdata[1]:.5g} min<extra>%{fullData.name}</extra>"
                 traces.append(trace)
-        result = {"traces": traces, "missing": missing, "filter_matches": filter_matches}
+        result = {"traces": traces, "missing": missing.messages(), "filter_matches": filter_matches}
         if statistics is not None:
             result["statistics"] = statistics
         if degree:
             result["fits"] = fits
-            result["fit_warnings"] = fit_warnings
+            result["fit_warnings"] = fit_warnings.messages()
         return result
 
     def heatmap(self, request):

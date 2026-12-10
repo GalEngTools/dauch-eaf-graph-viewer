@@ -577,3 +577,9 @@ Edge tested a freshly extracted IIS package installed from its offline wheelhous
 - Generated recordings verify inclusive date filters, deduplication, per-folder limits, bounded error details, and retention of valid files alongside file errors. Socket tests verify the inactivity timeout and handler limit with stand-ins for accepted connections, then check that a finished handler frees its slot.
 - The normal loopback HTTP tests cover upload and saved-folder origin requirements.
 - The Windows build ran 78 Python tests with two optional private-recording tests skipped, passed the Node cursor and archive checks, and plotted generated recordings in the extracted engine. The extracted engine also recovered a saved folder, views, and annotations after a corrupt recording was rejected.
+
+## Hosted recording metadata and chart diagnostics — 2026-12-10
+
+- Adapter tests used two-row generated recordings and reduced limits. They checked the exact JSON byte boundary with quotes, backslashes, and a non-ASCII filename. They also verified the staged VisualKB path, deduplication, capacity recovery on removal, and cached state. Plot tests verified that both missing-input and curve-fit details are bounded, with available traces and an omitted-detail count.
+- A fresh IIS ZIP installed from its bundled offline wheelhouse. Edge on loopback checked literal signal names, chart values, the metadata limit message, replacement after removal, and the chart's omitted-detail message. Edge against the freshly extracted Windows engine verified the same labels and values and displayed the complete diagnostic list.
+- The source suite passed 99 tests with two optional private-recording skips. The Node cursor suite and Windows archive and extracted-engine checks passed. The browser check exercised the loopback adapter on the development host. IIS reverse proxy and clean-machine acceptance remain open.
