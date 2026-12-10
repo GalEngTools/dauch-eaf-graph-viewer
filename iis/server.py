@@ -7,7 +7,8 @@ import threading
 import time
 from dataclasses import dataclass
 from pathlib import Path
-from tempfile import TemporaryDirectory
+from tempfile import TemporaryDirectory, TemporaryFile
+from typing import BinaryIO
 from urllib.parse import urlsplit
 
 from flask import Flask, Response, g, redirect, request
@@ -26,6 +27,9 @@ LEASE_SECONDS = 2 * 60 * 60
 MAX_WORKSPACES = 4
 WORKSPACES_PER_ADDRESS = 2
 PROXY_ADDRESS_HEADER = "X-EAF-Client-Address"
+REQUEST_BODY_LIMIT = MAX_SETTINGS
+UPLOAD_IDLE_SECONDS = 60
+UPLOAD_LEASE_SECONDS = 10 * 60
 QUERIES = {
     "plot": "data",
     "recording-checks": "recording_checks",
@@ -39,6 +43,7 @@ QUERIES = {
     "remove-annotation": "remove_annotation",
 }
 JSON_ROUTES = QUERIES.keys() | {"save", "delete-view", "annotations", "remove"}
+UPLOAD_ROUTES = {"upload", "upload-start", "upload-part", "upload-finish", "upload-cancel"}
 
 
 @dataclass
@@ -47,6 +52,17 @@ class Workspace:
     session: Session
     address: str
     active: int
+    last_used: float
+    expires_at: float
+
+
+@dataclass
+class RecordingUpload:
+    id: str
+    owner: Workspace
+    name: str
+    size: int
+    body: BinaryIO
     last_used: float
     expires_at: float
 
@@ -61,10 +77,28 @@ class Workspaces:
         self.clock = clock
         self.entries = {}
         self.lock = threading.Lock()
+        self.upload_slot = threading.Lock()
+        self.upload = None
 
     def reap(self):
         with self.lock:
             self._reap(self.clock())
+        if self.upload_slot.acquire(blocking=False):
+            try:
+                self.expire_upload()
+            finally:
+                self.upload_slot.release()
+
+    def expire_upload(self):
+        upload = self.upload
+        now = self.clock()
+        if upload is not None and (now >= upload.expires_at or now - upload.last_used >= UPLOAD_IDLE_SECONDS):
+            self.close_upload()
+
+    def close_upload(self):
+        upload, self.upload = self.upload, None
+        if upload is not None:
+            upload.body.close()
 
     def _reap(self, now):
         for token, item in list(self.entries.items()):
@@ -108,8 +142,7 @@ def create_app(origin, workspaces=None):
     secure = authority.scheme == "https"
     workspaces = workspaces if workspaces is not None else Workspaces()
     app = Flask(__name__, static_folder=None)
-    upload_slot = threading.BoundedSemaphore(1)
-    app.config["MAX_CONTENT_LENGTH"] = MAX_FILE
+    app.config["MAX_CONTENT_LENGTH"] = REQUEST_BODY_LIMIT
     plotly = get_plotlyjs()
     html = (ROOT / "viewer.html").read_text(encoding="utf-8")
     html = html.replace("<body>", '<body data-hosted="true">', 1)
@@ -136,6 +169,8 @@ def create_app(origin, workspaces=None):
         g.client_address = str(getattr(address, "ipv4_mapped", None) or address)
         if request.method == "POST" and request.headers.get("Origin") != origin:
             return payload({"error": "Use the same test site to submit this request."}, 403)
+        if request.content_length is not None and request.content_length > REQUEST_BODY_LIMIT:
+            return oversized(None)
 
     @app.after_request
     def private_response(response):
@@ -208,46 +243,110 @@ def create_app(origin, workspaces=None):
                 "warning": session.warning,
                 "recording_folder": "",
                 "recording_folder_warning": "",
+                "upload_chunk_bytes": REQUEST_BODY_LIMIT,
             })
 
-    def upload_recording(session):
-        size = request.content_length
-        if size is None:
-            return payload({"error": "An upload must declare its size."}, 411)
-        if size <= 0:
-            return payload({"error": "Choose a nonempty RPH file."}, 400)
-        if size > MAX_FILE:
-            return oversized(None)
-        name = request.args.get("name", "")
-        if not name.lower().endswith(".rph"):
-            return payload({"error": "Choose an RPH file."}, 400)
-        if not upload_slot.acquire(blocking=False):
-            busy = payload({"error": "Another recording is loading. Wait briefly and try again."}, 429)
-            busy.headers["Retry-After"] = "1"
-            return busy
+    def check_capacity(session, size):
         try:
-            try:
-                session.check_recording_capacity(size)
-            except ValueError as exc:
-                return payload({"error": str(exc)}, 413)
-            data = request.get_data(cache=False)
-            if len(data) != size:
-                return payload({"error": "Incomplete upload."}, 400)
-            return payload(session.add(name, data))
+            session.check_recording_capacity(size)
+        except ValueError as exc:
+            return payload({"error": str(exc)}, 413)
+        return None
+
+    def handle_upload(route, session):
+        if not workspaces.upload_slot.acquire(blocking=False):
+            return upload_busy()
+        try:
+            workspaces.expire_upload()
+            if route in {"upload", "upload-start"}:
+                if workspaces.upload is not None:
+                    return upload_busy()
+                return begin_upload(route, session)
+            return continue_upload(route, session)
         finally:
-            upload_slot.release()
+            workspaces.upload_slot.release()
+
+    def upload_busy():
+        response = payload({"error": "Another recording is loading. Wait briefly and try again."}, 429)
+        response.headers["Retry-After"] = "1"
+        return response
+
+    def begin_upload(route, session):
+        if route == "upload":
+            name, size = request.args.get("name", ""), request.content_length
+            if size is None:
+                return payload({"error": "An upload must declare its size."}, 411)
+        else:
+            data = request.get_json()
+            if not isinstance(data, dict):
+                return payload({"error": "Expected a JSON object."}, 400)
+            name, size = data.get("name"), data.get("size")
+        if type(size) is not int or size <= 0:
+            return payload({"error": "Choose a nonempty RPH file."}, 400)
+        if size > (REQUEST_BODY_LIMIT if route == "upload" else MAX_FILE):
+            return oversized(None)
+        if not isinstance(name, str) or len(name) > 255 or not name.lower().endswith(".rph"):
+            return payload({"error": "Choose an RPH file with a name of up to 255 characters."}, 400)
+        if denied := check_capacity(session, size):
+            return denied
+        if route == "upload":
+            body = request.get_data(cache=False)
+            if len(body) != size:
+                return payload({"error": "Incomplete upload."}, 400)
+            return payload(session.add(name, body))
+        now = workspaces.clock()
+        token = secrets.token_urlsafe(24)
+        workspaces.upload = RecordingUpload(token, g.workspace, name, size, TemporaryFile(mode="w+b", prefix="eaf-rph-"),
+                                           now, min(now + UPLOAD_LEASE_SECONDS, g.workspace.expires_at))
+        return payload({"id": token})
+
+    def continue_upload(route, session):
+        upload = workspaces.upload
+        if upload is None or upload.owner is not g.workspace or request.args.get("id") != upload.id:
+            return payload({"error": "This recording upload is no longer active. Choose the file again."}, 404)
+        if route == "upload-cancel":
+            workspaces.close_upload()
+            return payload({"ok": True})
+        offset = upload.body.tell()
+        if route == "upload-part":
+            size = request.content_length
+            if request.args.get("offset", type=int) != offset:
+                return payload({"error": "Upload parts must arrive in order."}, 409)
+            if size is None or not 0 < size <= REQUEST_BODY_LIMIT or offset + size > upload.size:
+                return payload({"error": "Invalid upload part size."}, 400)
+            body = request.get_data(cache=False)
+            if len(body) != size:
+                return payload({"error": "Incomplete upload part."}, 400)
+            try:
+                upload.body.write(body)
+            except OSError:
+                workspaces.close_upload()
+                raise
+            upload.last_used = workspaces.clock()
+            return payload({"received": offset + size})
+        if offset != upload.size:
+            return payload({"error": "Incomplete recording upload."}, 400)
+        try:
+            if denied := check_capacity(session, upload.size):
+                return denied
+            upload.body.seek(0)
+            body = upload.body.read(upload.size)
+            if len(body) != upload.size:
+                return payload({"error": "Incomplete recording upload."}, 400)
+            return payload(session.add(upload.name, body))
+        finally:
+            workspaces.close_upload()
 
     @app.post(PREFIX + "<route>")
     def action(route):
-        if route not in JSON_ROUTES and route != "upload":
+        if route not in JSON_ROUTES and route not in UPLOAD_ROUTES:
             return payload({"error": "Not available on the test site."}, 404)
         session = existing_workspace()
         if session is None:
             return expired()
         try:
-            if route == "upload":
-                return upload_recording(session)
-            request.max_content_length = MAX_SETTINGS
+            if route in UPLOAD_ROUTES:
+                return handle_upload(route, session)
             if not request.is_json:
                 return payload({"error": "Expected a JSON request."}, 415)
             data = request.get_json()
@@ -269,7 +368,7 @@ def create_app(origin, workspaces=None):
         except ViewAlreadyExists as exc:
             return payload({"error": str(exc), "name": exc.view_name, "revision": exc.revision}, 409)
         except BadRequest:
-            return payload({"error": "Incomplete upload." if route == "upload" else "Invalid JSON request."}, 400)
+            return payload({"error": "Incomplete upload request." if route in UPLOAD_ROUTES else "Invalid JSON request."}, 400)
         except (KeyError, TypeError, RecursionError):
             return payload({"error": "Invalid viewer request."}, 400)
         except ValueError as exc:
@@ -291,14 +390,15 @@ def main():
     stop = threading.Event()
 
     def clean_idle():
-        while not stop.wait(60):
+        while not stop.wait(15):
             workspaces.reap()
 
     cleaner = threading.Thread(target=clean_idle, daemon=True)
     cleaner.start()
     try:
+        # Waitress rejects at its threshold, so set it one byte past our inclusive limit.
         serve(app, host="127.0.0.1", port=args.port, threads=4, connection_limit=16,
-              channel_timeout=30, inbuf_overflow=512 * 1024, max_request_body_size=MAX_FILE)
+              channel_timeout=30, inbuf_overflow=512 * 1024, max_request_body_size=REQUEST_BODY_LIMIT + 1)
     finally:
         stop.set()
         cleaner.join()
