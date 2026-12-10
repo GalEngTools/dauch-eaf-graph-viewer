@@ -106,8 +106,17 @@ main[data-workspace=aggregates]>:not(#viewerTabs):not(#heatAggregates){display:n
 #aggregateVariables li{margin:4px 0}
 #aggregateChart{height:clamp(360px,62dvh,650px)}
 #aggregateWarnings{white-space:pre-wrap;max-height:120px;overflow:auto}
+#hostedStart{align-self:center;width:min(460px,calc(100% - 32px));margin-top:28px}
+#hostedStart h1{font-size:21px;margin:0}
+#hostedStartStatus{margin:0;color:#8b172c}
+body[data-hosted="true"] .shell:not(.workspace-open){display:none}
 </style></head><body>
 <header><strong>DAUCH</strong><span>EAF Graph Viewer</span><span class="small" style="margin-left:auto" id="viewerLocation">Local files · SmartArc review</span></header>
+<section id="hostedStart" class="card" aria-labelledby="hostedStartTitle" hidden>
+<h1 id="hostedStartTitle">Open a test workspace</h1>
+<p>Choose recordings from your PC. This test site processes selected files on the server.</p>
+<div class="row"><button id="openHostedWorkspace" type="button" class="primary">Open workspace</button><p id="hostedStartStatus" role="status"></p></div>
+</section>
 <div class="shell"><aside>
 <h2>Recordings</h2><div id="drop"><button id="choose" class="primary">Add RPH files</button><div class="muted">or drop one or several anywhere here</div><input id="filesInput" type="file" accept=".rph" multiple hidden></div>
 <details id="folderDatePicker">
@@ -377,6 +386,7 @@ const earliestUtc=-62135596800000,latestUtc=253402300799999;
 const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;};
 const message=t=>$('message').textContent=t;
 const hostedViewer=document.body.dataset.hosted==='true';
+const viewerShell=document.querySelector('.shell');
 if(hostedViewer){
  document.getElementById('viewerLocation').textContent='Intranet test · Selected files upload to this server';
  document.querySelector('#folderSource option[value="saved"]').remove();
@@ -1571,7 +1581,7 @@ async function plot({utcRange}={}){
  }
 }
 function setUploadBusy(busy){uploadBusy=busy;$('choose').disabled=busy;updateFolderMatches();}
-async function upload(files){if(uploadBusy){message('Please wait for the current files to load.');return;}setUploadBusy(true);const errors=[];try{for(const file of files){message('Loading '+file.name+'…');try{if(!file.name.toLowerCase().endsWith('.rph'))throw Error('Choose an RPH file.');if(file.size>128*1024*1024)throw Error('File exceeds 128 MB.');await api('upload?name='+encodeURIComponent(file.name),file,true);}catch(e){errors.push(file.name+': '+e.message);}}await refresh();await plot();if(errors.length)message(errors.join('\n'));}finally{$('filesInput').value='';setUploadBusy(false);}}
+async function upload(files){if(hostedViewer&&!viewerShell.classList.contains('workspace-open'))return;if(uploadBusy){message('Please wait for the current files to load.');return;}setUploadBusy(true);const errors=[];try{for(const file of files){message('Loading '+file.name+'…');try{if(!file.name.toLowerCase().endsWith('.rph'))throw Error('Choose an RPH file.');if(file.size>128*1024*1024)throw Error('File exceeds 128 MB.');await api('upload?name='+encodeURIComponent(file.name),file,true);}catch(e){errors.push(file.name+': '+e.message);}}await refresh();await plot();if(errors.length)message(errors.join('\n'));}finally{$('filesInput').value='';setUploadBusy(false);}}
 $('choose').onclick=()=>$('filesInput').click();$('filesInput').onchange=guard(()=>upload([...$('filesInput').files]));
 let folderFiles=null,savedFolder='',folderSettingsWarning='',folderResult='',savingFolder=false,loadingFolder=false;
 function useSavedFolder(){return $('folderSource').value==='saved';}
@@ -1923,13 +1933,37 @@ $('importInput').onchange=guard(async()=>{
   $('importInput').value='';
  }
 });
-guard(async()=>{
+async function loadViewer(){
  await refresh();
  savedFolder=state.recording_folder||'';
  folderSettingsWarning=state.recording_folder_warning||'';
  $('recordingFolderPath').value=savedFolder;
  $('folderSource').value=savedFolder||folderSettingsWarning?'saved':'picker';
  updateFolderMatches();
+ if(hostedViewer){
+  viewerShell.classList.add('workspace-open');
+  $('hostedStart').hidden=true;
+ }
  applyView(state.presets[0],'preset');
-})();
+}
+if(hostedViewer){
+ const gate=$('hostedStart'),button=$('openHostedWorkspace'),status=$('hostedStartStatus');
+ gate.hidden=false;
+ async function openViewer(create){
+  button.disabled=true;
+  status.textContent='';
+  try{
+   if(create)await api('workspace',{});
+   await loadViewer();
+  }catch(error){
+   if(create||error.status!==410)status.textContent=error.message;
+  }finally{
+   button.disabled=false;
+  }
+ }
+ button.onclick=()=>void openViewer(true);
+ void openViewer(false);
+}else{
+ void guard(loadViewer)();
+}
 </script></body></html>
