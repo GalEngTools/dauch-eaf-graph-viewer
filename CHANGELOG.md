@@ -102,7 +102,7 @@ EAF-21 RDP and RPM support is waiting on format evidence. App tabbing and organi
 - Added true X–Y plotting: choose one recorded signal for X and one or more for Y, with left/right Y scales. Switching from time to a signal starts in Scatter.
 - Saved/imported/exported views retain the X signal. Existing time views still load; v1.0.x cannot read the new X–Y view mode.
 - Paired values preserve sample/file identity, gaps and missing values. Hover includes the original timestamp; pins use the chosen X label.
-- Included source and packaged checks for all 644 X columns, multiple recordings, all plot styles, persistence and invalid requests.
+- Included source and packaged checks for every recorded X column, multiple recordings, all plot styles, persistence and invalid requests.
 - Disabled the redundant Plotly resize handler and capped long Y descriptions to preserve the viewport.
 - Updated the local README and walkthrough for choosing X/Y and rollback compatibility.
 

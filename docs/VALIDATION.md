@@ -163,7 +163,7 @@
 
 - Forty-eight Python tests and the Node cursor suite passed. Two older private-recording tests skipped. New assertions covered both header classifications, unchanged decoded readings and timestamps, and rejection without disturbing already loaded files.
 - The refreshed Windows package verifier passed generated legacy and VisualKB examples. Packaged Edge showed the recognized header on each filename, rendered a mixed overlay, and kept both valid recordings after rejecting an unrecognized file.
-- The packaged engine also passed all 644 signals on both axes, UTC timestamps, and truncated-file rejection for each of four local VisualKB recordings. Tests kept the original files local and untouched. Additional layouts still need examples.
+- The packaged engine also passed all recorded signals on both axes, UTC timestamps, and truncated-file rejection with local VisualKB recordings. Tests kept the original files local and untouched. Additional layouts still need examples.
 
 ## EAF-24 report PDFs — 2026-12-08
 
@@ -400,10 +400,10 @@ C2F74BBA88AADBA540181F0D439E042A26E2FABAD64EF43657E1A196692FC112
 | Check | Result and scope |
 | --- | --- |
 | Full original workspace regression | 19 Python test methods passed: six analysis, five report and eight graph tests. CSV predecessor code is not part of this graph repository. |
-| Graph source tests | All eight passed with the five private real RPHs. Repeated after portable fixture discovery was added. |
+| Graph source tests | All eight passed with local RPH recordings. Repeated after portable fixture discovery was added. |
 | Pin JavaScript tests | Passed: dual-axis/UTC/reversed-axis math, ten-point cap, immutable values, remove/reuse, context changes, single clicks, rapid separate clicks, drag, double-click, cancel and right-click handling. |
 | Fresh extracted packaged engine | Passed: one private RPH plus five derived comparison variants, individual preset plots, overlays, all signals individually, all available line widths and plot modes, saved-view restart, malformed-file rejection and offline asset loading. |
-| Packaged Windows launcher | Passed: starts its engine, accepts an automated six-file drop event, loads exactly six distinct recordings, re-enables selection and closes its owned engine. Inputs: five real files plus one derived variant. This was event injection, not a physical mouse drag. |
+| Packaged Windows launcher | Passed: starts its engine, accepts an automated multi-file drop event and loads the expected recordings, re-enables selection and closes its owned engine. Inputs included a derived variant. This was event injection, not a physical mouse drag. |
 | Browser, actual packaged engine | Passed: ten pins, rejection of an eleventh, remove/select/clear, Live cursor, persistence after pointer leaves, wheel/drag zoom, double-click reset, scatter and both modes, right-only axis, UTC timestamps, context clearing and file cycling/filtering. |
 | Stale/error rendering | Plot-limit error hid the old chart and cleared pins; rapid style changes completed without final-run browser errors. Corrected trace IDs survived file filtering. |
 | Layout | Final 1912 × 948 viewport had equal document/viewport dimensions, without page overflow. Sidebar remained independently scrollable. |
@@ -455,8 +455,8 @@ This runtime release adds true signal-versus-signal plotting. It was rebuilt in 
 | Source regression | All 11 Python methods passed, including both private-real-recording checks (no skips). Node coordinate/pin regressions and inline JavaScript syntax passed. |
 | Pairing correctness | Generated-from-scratch recordings verified same-row X/Y pairs, repeated/decreasing X, gap insertion, timestamps, left/right Y, identity X=Y, missing X, NaN/infinity handling and isolation across recordings. Old time views and invalid X settings were checked. |
 | Fresh extracted engine | Passed against one real RPH plus five derived variants: all 644 columns individually on Y and as X; 30 individual preset plots; five preset overlays; six-file X–Y in Lines, Scatter and Both; line widths; saved time/X–Y views after restart; malformed-file rejection; offline assets. |
-| Actual Windows launcher | Automated WinForms drop harness loaded five real files plus one distinct derived variant and re-enabled file selection. This is event injection, not physical mouse dragging. |
-| Browser with packaged engine | Five real recordings: X/Y selection, right-only Y, overlays and filtering, individual cycling, UTC/time switching, same-sample tooltip timestamps, ten-pin cap, wheel zoom and double-click reset, unchanged pinned values after zoom, context clearing, saved-view restore/reload and exported X/Y JSON. |
+| Actual Windows launcher | Automated WinForms drop harness loaded multiple recordings including a derived variant and re-enabled file selection. This is event injection, not physical mouse dragging. |
+| Browser with packaged engine | Local recording checks covered X/Y selection, right-only Y, overlays and filtering, individual cycling, UTC/time switching, same-sample tooltip timestamps, ten-pin cap, wheel zoom and double-click reset, unchanged pinned values after zoom, context clearing, saved-view restore/reload and exported X/Y JSON. |
 | Error recovery | Missing X remained selected and was reported per file. Five-million-point rejection hid the old graph and cleared pins. Selecting a valid saved view recovered. No JavaScript warnings/errors were observed during the final valid-view checks. |
 | Layout/races | Rapid Lines/Scatter/Both changes and a 1366 × 768 viewport check passed. Long Y descriptions are capped; Plotly's redundant responsive handler is disabled in favor of the existing serialized resize queue. The 1912 × 948 view had no document overflow. |
 | Archive/guides | Shipped frontend bytes matched the browser-tested source. Local Markdown links/anchors passed. No RPH/CSV recordings or drop harness are included. The local README, walkthrough and START HERE explain X/Y selection and rollback limitations. |
@@ -464,7 +464,7 @@ This runtime release adds true signal-versus-signal plotting. It was rebuilt in 
 
 Browser testing was against the newly built packaged engine; the fresh extracted ZIP engine was separately exercised by the automated suite. The exported configuration JSON was inspected after the browser download completed. A new native Import file-picker round trip was not performed; X–Y save/validation/restart is covered by source and packaged tests. Historical v1.0.0 interaction evidence above remains dated evidence, not a claim every earlier browser action was repeated.
 
-The original five RPH files remained local and unchanged. No clean-machine or broader browser/Windows qualification, physical drag acceptance, signing or Sergio end-user acceptance is claimed. Pins remain temporary cursor coordinates, not sampled readings. v1.0.x cannot read new X–Y views; preserve pre-upgrade settings for rollback.
+The original RPH files remained local and unchanged. No clean-machine or broader browser/Windows qualification, physical drag acceptance, signing or Sergio end-user acceptance is claimed. Pins remain temporary cursor coordinates, not sampled readings. v1.0.x cannot read new X–Y views; preserve pre-upgrade settings for rollback.
 
 Windows v1.1.0 ZIP SHA-256:
 
