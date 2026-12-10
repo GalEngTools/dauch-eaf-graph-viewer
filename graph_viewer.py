@@ -654,6 +654,11 @@ class Session:
                 # Never silently overwrite damaged settings when starting up.
                 self.warning = "Saved views could not be read. Original settings retained; fix or move views.json before saving."
 
+    def check_recording_capacity(self, size):
+        with self.lock:
+            if sum(f["bytes"] for f in self.files.values()) + size > self.max_bytes:
+                raise ValueError(f"Session is full ({self.max_bytes // (1024 * 1024)} MB). Remove a recording before adding another.")
+
     def add(self, name, raw):
         if not name.lower().endswith(".rph"):
             raise ValueError("Choose an RPH file.")
@@ -661,8 +666,7 @@ class Session:
         with self.lock:
             if key in self.files:
                 return self.metadata(key)
-            if sum(f["bytes"] for f in self.files.values()) + len(raw) > self.max_bytes:
-                raise ValueError(f"Session is full ({self.max_bytes // (1024 * 1024)} MB). Remove a recording before adding another.")
+            self.check_recording_capacity(len(raw))
             rec = read_rph(raw)
             self.files[key] = {"name": name.replace("\\", "/").split("/")[-1], "recording": rec, "bytes": len(raw), "style": self.next_style}
             self.next_style += 1
