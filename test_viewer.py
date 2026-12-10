@@ -6,6 +6,7 @@ real-file checks are explicitly skipped when those private fixtures are absent.
 import copy
 import csv
 from datetime import datetime, timezone
+from http.server import ThreadingHTTPServer
 import io
 import json
 import os
@@ -14,10 +15,12 @@ import struct
 import tempfile
 import threading
 import unittest
+from unittest.mock import Mock, patch
 from urllib.request import urlopen, Request
 from urllib.error import HTTPError
 from urllib.parse import urlencode
 import numpy as np
+import graph_viewer
 from rph_reader import read_rph
 from graph_viewer import Session, make_server, validate_view
 from standard_views import STANDARD_VIEWS
@@ -1443,6 +1446,73 @@ class ViewerTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "Original settings retained"):
                 reopened.save_recording_folder(str(folder))
             self.assertEqual((settings / "recording-folder.json").read_text(encoding="utf-8"), "broken")
+
+    def test_configured_folder_caps_entries_before_opening_any_recording(self):
+        with tempfile.TemporaryDirectory() as temp:
+            folder = Path(temp) / "recordings"
+            folder.mkdir()
+            (folder / "valid.rph").write_bytes(fixture())
+            (folder / "ignored.txt").touch()
+            session = Session(Path(temp) / "settings")
+            session.save_recording_folder(str(folder))
+            with patch.object(graph_viewer, "MAX_FOLDER_ENTRIES", 1):
+                with self.assertRaisesRegex(ValueError, "Choose a smaller recording folder"):
+                    session.load_recording_folder("", "", str(folder))
+            self.assertFalse(session.files)
+
+    def test_configured_folder_caps_matches_error_details_and_duplicate_reads(self):
+        with tempfile.TemporaryDirectory() as temp:
+            folder = Path(temp) / "recordings"
+            folder.mkdir()
+            session = Session(Path(temp) / "settings")
+            session.save_recording_folder(str(folder))
+            for index in range(4):
+                (folder / f"{index}.rph").write_bytes(b"invalid")
+            with patch.object(graph_viewer, "MAX_FOLDER_MATCHES", 3), patch.object(
+                graph_viewer, "MAX_FOLDER_ERROR_DETAILS", 2
+            ):
+                report = session.load_recording_folder("", "", str(folder))
+            self.assertEqual((report["matched"], report["added"], report["error_count"]), (3, 0, 3))
+            self.assertTrue(report["limited"])
+            self.assertEqual([detail.split(":")[0] for detail in report["errors"]], ["0.rph", "1.rph"])
+
+            raw = fixture()
+            (folder / "0.rph").write_bytes(raw)
+            (folder / "1.rph").write_bytes(raw)
+            with patch.object(graph_viewer, "MAX_FOLDER_READ_BYTES", len(raw)), patch.object(
+                session, "add", wraps=session.add
+            ) as add:
+                session.add("existing.rph", raw)
+                add.reset_mock()
+                report = session.load_recording_folder("", "", str(folder))
+                add.assert_called_once_with("0.rph", raw)
+            self.assertEqual(report["added"], 0)
+            self.assertTrue(report["limited"])
+            self.assertEqual(report["errors"], [])
+
+    def test_local_server_caps_handlers_and_sets_timeout_on_accept(self):
+        with tempfile.TemporaryDirectory() as temp, patch.object(graph_viewer, "MAX_LOCAL_HANDLERS", 1):
+            server, _ = make_server(Session(temp))
+            with server:
+                address = ("127.0.0.1", 1)
+                connection = Mock()
+                with patch.object(ThreadingHTTPServer, "get_request", return_value=(connection, address)):
+                    self.assertEqual(server.get_request(), (connection, address))
+                    connection.settimeout.assert_called_once_with(graph_viewer.LOCAL_SOCKET_TIMEOUT)
+
+                first, overflow, next_request = Mock(), Mock(), Mock()
+                with patch.object(ThreadingHTTPServer, "process_request") as launch, patch.object(
+                    ThreadingHTTPServer, "process_request_thread"
+                ) as handle, patch.object(server, "shutdown_request") as shutdown:
+                    server.process_request(first, address)
+                    server.process_request(overflow, address)
+                    launch.assert_called_once_with(first, address)
+                    shutdown.assert_called_once_with(overflow)
+                    server.process_request_thread(first, address)
+                    handle.assert_called_once_with(first, address)
+                    server.process_request(next_request, address)
+                    self.assertEqual(launch.call_count, 2)
+                    launch.assert_called_with(next_request, address)
 
     def test_configured_folder_save_and_forget_reject_stale_path(self):
         with tempfile.TemporaryDirectory() as temp:

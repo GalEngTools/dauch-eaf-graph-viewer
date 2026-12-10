@@ -220,3 +220,7 @@ The v1.5.0 updater reached the v1.5.1 ZIP but failed when its Windows PowerShell
 ## Windows rollback acceptance — 2026-12-09
 
 The corrected update helper installed v1.5.1 over v1.5.0 and restarted automatically. A separate Windows rollback test started v1.5.0, reopened views saved by both versions, and preserved settings. The merged apply worker also restored v1.5.0 when the staged replacement was unavailable. See [validation](VALIDATION.md#eaf-26-and-eaf-27-windows-rollback--2026-12-09). Clean Windows desktop and operator acceptance remain open.
+
+## Desktop resource limits — 2026-12-10
+
+Saved-folder loads cap directory entries, matching recordings, bytes read, and displayed error details. The local engine runs up to 12 concurrent request handlers and applies a 20-second inactivity timeout to accepted loopback sockets. See [validation](VALIDATION.md#desktop-resource-limits--2026-12-10).
