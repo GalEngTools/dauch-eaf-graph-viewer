@@ -544,3 +544,8 @@ This run exercised the packaged engine on the development host. The [acceptance 
 
 - The previous packager left a generated stale file in its manual test folder even though that file was absent from the current Windows ZIP. Repackaging replaced the folder and produced the same file paths and bytes as the archive.
 - The generated engine smoke test passed against both the new ZIP and the refreshed manual extraction.
+
+## Recorded X-axis label rendering — 2026-12-10
+
+- Windows Edge reproduced formatting of angle-bracket text in a generated X signal label. The source and freshly extracted Windows package displayed those characters literally, kept ordinary ampersands, and preserved a literal entity spelling.
+- The Windows release build passed 73 Python tests, the Node cursor suite, and archive and engine checks. Two optional private-recording tests skipped.

@@ -341,3 +341,7 @@ Heat aggregates uses a valid alternate heat tag where a row lacks a valid primar
 Filename fallback uses the complete trailing number so out-of-range values cannot alias a shorter heat number.
 
 Final aggregation flags conflicting values at the latest recorded timestamp so file order cannot select the result.
+
+## Recorded X-axis labels — 2026-12-10
+
+Recorded X-axis names display literal text in charts, including ampersands, angle brackets, and entity spellings.

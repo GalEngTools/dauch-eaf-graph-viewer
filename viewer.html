@@ -1513,7 +1513,7 @@ async function plot({utcRange}={}){
    await Plotly.react('plot',[...traces,...fits],{
     paper_bgcolor:'white',plot_bgcolor:'#fafbfc',margin:{t:12,b:70,l:85,r:85},
     font:{family:'Segoe UI',color:'#30343b'},hovermode:'closest',
-    xaxis:{title:{text:xTitle},type:clock?'date':'linear',domain,showgrid:view.show_grid,
+    xaxis:{title:{text:plotlyText(xTitle)},type:clock?'date':'linear',domain,showgrid:view.show_grid,
      ...(stacked?{anchor:panels.at(-1)[1].ref}:{}),...axisLayout(view.axes.x,clock)},
     ...yLayouts,
     legend:mainChartLegend($('plot'),[...traces,...fits],stacked),
