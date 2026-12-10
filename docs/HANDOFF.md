@@ -226,3 +226,5 @@ The corrected update helper installed v1.5.1 over v1.5.0 and restarted automatic
 ## Desktop resource limits — 2026-12-10
 
 Saved-folder loads cap directory entries, matching recordings, bytes read, and displayed error details. The local engine runs up to 12 concurrent request handlers and applies a 20-second inactivity timeout to accepted loopback sockets. See [validation](VALIDATION.md#desktop-resource-limits--2026-12-10).
+
+The desktop engine also allows 20 seconds total for the request line and headers, then restores the inactivity timeout before reading the body. See [header deadline validation](VALIDATION.md#desktop-http-header-deadline--2026-12-10).

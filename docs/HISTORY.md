@@ -345,3 +345,7 @@ Recorded X-axis names display literal text in charts, including ampersands, angl
 ## Desktop resource limits — 2026-12-10
 
 Windows saved-folder loads report when they reach a processing limit. The loopback engine bounds concurrent request handlers and retires idle connections.
+
+## Desktop HTTP header deadline — 2026-12-10
+
+The loopback engine allows 20 seconds total to read the request line and headers before routing the request. After parsing the headers, the engine restores the socket inactivity timeout for request bodies and responses. See [validation](VALIDATION.md#desktop-http-header-deadline--2026-12-10).
