@@ -24,7 +24,11 @@ def verify_archives(root, version, windows_destination):
         f"{APP}/{APP}.exe", f"{APP}/engine/EAFGraphEngine.exe",
         f"{APP}/VERSION.txt", f"{APP}/LICENSE", f"{APP}/CHANGELOG.md",
     }
-    source_required = {"LICENSE", "CHANGELOG.md", "build_windows_release.ps1", "verify_windows_release.py"}
+    source_required = {
+        "LICENSE", "CHANGELOG.md", "build_windows_release.ps1", "verify_windows_release.py",
+        "iis/package_release.py", "iis/requirements.txt", "iis/server.py", "iis/test_server.py",
+        "iis/web.config", "docs/IIS_PROTOTYPE.md",
+    }
     for filename, required in ((WINDOWS, windows_required), (SOURCE, source_required)):
         with ZipFile(root / filename) as archive:
             names = set(archive.namelist())
