@@ -20,6 +20,7 @@ import secrets
 import stat
 import sys
 import threading
+from time import monotonic
 from urllib.parse import urlparse, parse_qs
 import webbrowser
 
@@ -37,6 +38,7 @@ MAX_FOLDER_READ_BYTES = MAX_SESSION
 MAX_FOLDER_ERROR_DETAILS = 25
 MAX_LOCAL_HANDLERS = 12
 LOCAL_SOCKET_TIMEOUT = 20
+LOCAL_HEADER_TIMEOUT = 20
 Y_AXIS_IDS = {"left": "y", "right": "y2", "left2": "y3", "right2": "y4"}
 MAX_SETTINGS = 2 * 1024 * 1024
 MAX_ANNOTATIONS = 300
@@ -1423,6 +1425,63 @@ class Session:
         return result
 
 
+class LocalRequestInput(io.RawIOBase):
+    """Constrain each underlying socket read while HTTP headers are being parsed."""
+
+    def __init__(self, connection, raw):
+        self.connection = connection
+        self.raw = raw
+        self.header_deadline = None
+
+    def readable(self):
+        return True
+
+    def begin_headers(self):
+        self.header_deadline = monotonic() + LOCAL_HEADER_TIMEOUT
+
+    def remaining_header_time(self):
+        remaining = self.header_deadline - monotonic()
+        if remaining <= 0:
+            raise TimeoutError("HTTP request header deadline expired")
+        return remaining
+
+    def readinto(self, buffer):
+        if self.header_deadline is not None:
+            self.connection.settimeout(min(LOCAL_SOCKET_TIMEOUT, self.remaining_header_time()))
+        return self.raw.readinto(buffer)
+
+    def end_headers(self):
+        self.remaining_header_time()
+        self.connection.settimeout(LOCAL_SOCKET_TIMEOUT)
+        self.header_deadline = None
+
+    def close(self):
+        try:
+            self.raw.close()
+        finally:
+            super().close()
+
+
+class LocalHTTPHandler(BaseHTTPRequestHandler):
+    # Put the deadline below the buffer, where one readline can make many socket reads.
+    rbufsize = 0
+
+    def setup(self):
+        super().setup()
+        self.request_input = LocalRequestInput(self.connection, self.rfile)
+        self.rfile = io.BufferedReader(self.request_input)
+
+    def handle_one_request(self):
+        self.request_input.begin_headers()
+        super().handle_one_request()
+
+    def parse_request(self):
+        if not super().parse_request():
+            return False
+        self.request_input.end_headers()
+        return True
+
+
 class LocalHTTPServer(ThreadingHTTPServer):
     daemon_threads = True
 
@@ -1461,7 +1520,7 @@ def make_server(session, port=0):
     prefix = "/" + token + "/"
     assets = Path(getattr(sys, "_MEIPASS", Path(__file__).parent))
 
-    class Handler(BaseHTTPRequestHandler):
+    class Handler(LocalHTTPHandler):
         def log_message(self, *args):
             pass
 
