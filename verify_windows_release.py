@@ -11,6 +11,7 @@ from urllib.request import ProxyHandler, Request, build_opener
 from zipfile import ZipFile
 
 from test_viewer import sample_fixture
+from verify_graph_package import upload_recording
 
 
 WINDOWS = "Dauch_EAF_Graph_Viewer_Windows.zip"
@@ -62,8 +63,8 @@ def verify_engine(engine, scratch):
 
         opener = build_opener(ProxyHandler({}))
 
-        def call(route, body=None, *, raw=False):
-            data = body if raw or body is None else json.dumps(body).encode("utf-8")
+        def call(route, body=None):
+            data = None if body is None else json.dumps(body).encode("utf-8")
             with opener.open(Request(found.group() + route, data=data), timeout=20) as response:
                 payload = response.read()
                 return payload if response.headers.get_content_type() != "application/json" else json.loads(payload)
@@ -71,8 +72,8 @@ def verify_engine(engine, scratch):
         legacy = sample_fixture(("X", "Y"), [(1, 3), (2, 5), (3, 7)], [(1000 + i, 0) for i in range(3)])
         raw = sample_fixture(("X", "Y"), [(4, 9), (5, 11), (6, 13)], [(1000 + i, 0) for i in range(3)])
         visualkb = raw[:20] + b"\x08VisualKB" + raw[21:]
-        first = call("upload?name=generated-legacy.rph", legacy, raw=True)
-        second = call("upload?name=generated-visualkb.rph", visualkb, raw=True)
+        first = upload_recording(found.group(), "generated-legacy.rph", legacy)
+        second = upload_recording(found.group(), "generated-visualkb.rph", visualkb)
         result = call("plot", {"files": [first["id"], second["id"]], "mode": "overlay", "x": "signal",
                                "x_signal": "X", "signals": [{"name": "Y"}], "fit_degree": 1})
         assert not result["missing"], result["missing"]

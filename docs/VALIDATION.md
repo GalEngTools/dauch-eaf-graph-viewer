@@ -1,5 +1,11 @@
 # Validation and bug hunt — 2026-11-13
 
+## Desktop recording upload session — 2026-12-10
+
+- The source test loaded a generated recording over the authenticated connection, rejected a truncated recording and the retired HTTP POST route, and checked session HTML cache controls and script integrity attributes.
+- Edge checked generated recordings against source and the freshly extracted Windows engine. A mismatched key sent no WebSocket application data to the running engine. With the matching key, the browser loaded a valid recording, rejected an invalid recording, and showed restart guidance after the owned engine stopped.
+- The packaged WinForms drop harness loaded both valid recordings in a mixed batch, displayed the corrupt recording warning and accepted a later drop. The packaged recovery check restored views, annotations and the configured folder.
+
 ## Heat aggregates by recording heat number — 2026-12-09
 
 - The filename fallback regression checks a leading-zero heat number and the maximum supported heat number. The old packaged viewer merged `capture-100000000042.rph` into heat 42 by dropping leading digits. The corrected viewer keeps heat 42's valid recording and warns that the oversized number is unavailable.

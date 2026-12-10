@@ -4,21 +4,69 @@ With --recording, verify the supplied file without modifying it. The optional
 legacy comparison check uses one original recording and five in-memory variants.
 """
 import argparse
+from base64 import b64decode
+import hmac
 import json
 from pathlib import Path
+import re
+import secrets
+import socket
 import struct
 import subprocess
 import sys
 import tempfile
 import math
-from urllib.error import HTTPError
-from urllib.parse import urlencode
-from urllib.request import Request, urlopen
+from urllib.parse import urlsplit
+from urllib.request import ProxyHandler, Request, build_opener, urlopen
 import numpy as np
 from rph_reader import read_rph
 
-def call(url, route, body=None, raw=False):
-    req=Request(url+route,data=body if raw else json.dumps(body).encode() if body is not None else None)
+class UploadRejected(ValueError):
+    pass
+
+
+def upload_recording(url, name, data):
+    """Exercise the authenticated transport against an engine started by the verifier."""
+    from wsproto import ConnectionType, WSConnection, events as ws
+
+    opener = build_opener(ProxyHandler({}))
+    with opener.open(url, timeout=20) as response:
+        html = response.read()
+    key = b64decode(re.search(rb'name="upload-session" content="([A-Za-z0-9+/=]+)"', html)[1])
+    local = urlsplit(url)
+    protocol = "eaf-upload." + secrets.token_hex(32)
+    peer = WSConnection(ConnectionType.CLIENT)
+    with socket.create_connection((local.hostname, local.port), timeout=20) as connection:
+        def send(event):
+            connection.sendall(peer.send(event))
+
+        def text_message():
+            chunks = []
+            while block := connection.recv(64 * 1024):
+                peer.receive_data(block)
+                for event in peer.events():
+                    if isinstance(event, ws.TextMessage):
+                        chunks.append(event.data)
+                        if event.message_finished:
+                            return "".join(chunks)
+                    elif isinstance(event, ws.CloseConnection):
+                        raise RuntimeError("The local recording connection closed.")
+            raise RuntimeError("The local recording connection closed.")
+
+        send(ws.Request(host=local.netloc, target=local.path + "upload", subprotocols=[protocol]))
+        expected = hmac.digest(key, protocol.encode("ascii"), "sha256").hex()
+        if not hmac.compare_digest(text_message(), expected):
+            raise RuntimeError("The local recording connection could not be verified.")
+        send(ws.TextMessage(data=name))
+        send(ws.BytesMessage(data=data))
+        result = json.loads(text_message())
+        if "error" in result:
+            raise UploadRejected(result["error"])
+        return result
+
+
+def call(url, route, body=None):
+    req=Request(url+route,data=json.dumps(body).encode() if body is not None else None)
     with urlopen(req,timeout=60) as r:return json.load(r)
 
 
@@ -38,8 +86,7 @@ def verify_recording(executable, path):
     with tempfile.TemporaryDirectory() as directory:
         process, url = launch(directory, executable)
         try:
-            route = "upload?" + urlencode({"name": path.name})
-            info = call(url, route, raw, True)
+            info = upload_recording(url, path.name, raw)
             assert info["rph_layout"] == recording.layout
             assert info["signals"] == recording.names and info["rows"] == len(recording.milliseconds)
             assert info["gaps"] == recording.gaps
@@ -68,9 +115,9 @@ def verify_recording(executable, path):
                 assert result["traces"][0]["x"] == expected_column(index), f"X values differ in column {index + 1}"
 
             try:
-                call(url, "upload?name=truncated.rph", raw[:-1], True)
-            except HTTPError as error:
-                assert error.code == 400
+                upload_recording(url, "truncated.rph", raw[:-1])
+            except UploadRejected:
+                pass
             else:
                 raise AssertionError("Truncated file accepted")
             assert len(call(url, "state")["files"]) == 1
@@ -102,7 +149,7 @@ def main():
     with tempfile.TemporaryDirectory() as d:
         p,url=launch(d, args.executable)
         try:
-            real = call(url, "upload?name=legacy-fixture.rph", raw, True)
+            real = upload_recording(url, "legacy-fixture.rph", raw)
             # Change just the first recorded value to distinguish comparison inputs.
             offset=23
             for _ in range(struct.unpack_from('<H',raw,21)[0]):offset+=1+raw[offset]
@@ -111,7 +158,7 @@ def main():
             for index, value in enumerate(values, start=1):
                 changed = bytearray(raw)
                 struct.pack_into("<f", changed, offset, value)
-                call(url, f"upload?name=comparison-{index}.rph", bytes(changed), True)
+                upload_recording(url, f"comparison-{index}.rph", bytes(changed))
             state=call(url,'state');assert len(state['files'])==6
             assert all(f['rows'] == rows and len(f['signals']) == columns for f in state['files'])
             for preset in state['presets']:
@@ -149,8 +196,8 @@ def main():
             call(url,'save',saved)
             xy_saved={**saved,'name':'Saved X-Y','x':'signal','x_signal':'MWTot','signals':[{'name':'Current1'}]}
             call(url,'save',xy_saved)
-            try:call(url,'upload?name=broken.rph',raw[:-10],True);raise AssertionError('Truncated file accepted')
-            except HTTPError as e:assert e.code==400
+            try:upload_recording(url,'broken.rph',raw[:-10]);raise AssertionError('Truncated file accepted')
+            except UploadRejected:pass
             with urlopen(url+'plotly.js') as r:assert len(r.read())>1000000
             with urlopen(url) as r:assert b'Previous' in r.read()
             with urlopen(url+'cursor_tools.js') as r:assert b'PinStore' in r.read()

@@ -24,6 +24,7 @@ import graph_viewer
 from rph_reader import read_rph
 from graph_viewer import Session, make_server, validate_view
 from standard_views import STANDARD_VIEWS
+from verify_graph_package import UploadRejected, upload_recording
 
 FIXTURE_FOLDER = os.environ.get("EAF_RPH_DIR")
 LEGACY_FIXTURES = sorted(
@@ -1396,9 +1397,18 @@ class ViewerTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             s=Session(d);server,url=make_server(s);thread=threading.Thread(target=server.serve_forever,daemon=True);thread.start()
             try:
-                with urlopen(url) as r:self.assertIn(b'Overlay files',r.read())
+                with urlopen(url) as r:
+                    self.assertEqual(r.headers["Cache-Control"], "no-store")
+                    page = r.read()
+                    self.assertIn(b'Overlay files', page)
+                    self.assertEqual(page.count(b'integrity="sha384-'), 2)
                 with urlopen(url+'cursor_tools.js') as r:self.assertIn(b'PinStore',r.read())
-                with urlopen(Request(url+'upload?name=test.rph',data=fixture())) as r:meta=json.load(r)
+                meta = upload_recording(url, "test.rph", fixture())
+                with self.assertRaises(UploadRejected):
+                    upload_recording(url, "incomplete.rph", fixture()[:-1])
+                with self.assertRaises(HTTPError) as blocked:
+                    urlopen(Request(url + "upload", data=b""))
+                self.assertEqual(blocked.exception.code, 400)
                 with urlopen(url+'state') as r:state=json.load(r)
                 self.assertEqual(len(state['presets']),5);self.assertEqual(state['files'][0]['id'],meta['id'])
                 with self.assertRaises(HTTPError):urlopen(Request(url+'state',headers={'Origin':'https://example.org'}))
@@ -1579,15 +1589,15 @@ class ViewerTests(unittest.TestCase):
     def test_local_request_restores_body_timeout_after_headers(self):
         def chunks(url):
             host, path = url.removeprefix("http://").split("/", 1)
-            body = fixture()
-            headers = (f"POST /{path}upload?name=generated.rph HTTP/1.1\r\n"
+            body = json.dumps({"name": "Timeout check", "signals": [{"name": "Current1"}]}).encode()
+            headers = (f"POST /{path}save HTTP/1.1\r\n"
                        f"Host: {host}\r\nContent-Length: {len(body)}\r\n\r\n").encode()
             return [(0, headers[:5]), (18, headers[5:] + body[:5]),
                     (30, body[5:10]), (42, body[10:])]
 
-        writes, files, timeouts = self.run_local_request(chunks)
+        writes, _, timeouts = self.run_local_request(chunks)
         self.assertIn(b"200 OK", writes)
-        self.assertEqual(len(files), 1)
+        self.assertIn(b'"name": "Timeout check"', writes)
         self.assertEqual(timeouts[-2:], [graph_viewer.LOCAL_SOCKET_TIMEOUT] * 2)
 
     def test_configured_folder_save_and_forget_reject_stale_path(self):
