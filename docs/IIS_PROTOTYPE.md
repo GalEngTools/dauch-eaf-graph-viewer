@@ -6,6 +6,21 @@ Each browser cookie owns a separate workspace. Tabs in the same browser profile 
 
 The prototype allows four concurrent workspaces and 128 MiB of source recordings per workspace. The existing 128 MiB per-file and five-million plotted-sample limits also apply. These limits measure input size and plot size. Process memory and proxy buffering still need to be measured with representative concurrent loads before production use. Use an isolated temporary directory for the service account. Temporary workspace settings and HTTP buffering can write there.
 
+## Install from the IIS ZIP
+
+Extract the IIS ZIP to an application directory outside the IIS site root. On Windows Server with **x64 Python 3.12** installed, create a virtual environment and install from the included wheelhouse. The server needs no package downloads for these steps.
+
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install --no-index --find-links wheelhouse -r iis\requirements.txt
+```
+
+Then follow the dedicated site steps below. For a quick backend-only check from the same directory, run:
+
+```powershell
+.\.venv\Scripts\python.exe -m iis.server --origin http://127.0.0.1:8765
+```
+
 ## Run the loopback test site
 
 Run these commands in a Windows checkout with Python 3.12. The server listens on the loopback interface. Browse to [the loopback viewer](http://127.0.0.1:8765/eaf/) and open a second browser profile for the isolation test.

@@ -6,8 +6,8 @@
 - Edge against the loopback Waitress site passed with two separate browser profiles, generated RPHs, an invalid RPH mixed with a valid one, distinct plotted values and saved views, session refresh, and a PDF export.
 - Waitress accepted a 134,087,183-byte generated RPH and rejected a declared 134,217,729-byte upload with HTTP 413.
 - The desktop Windows build passed 73 Python tests, Node, and the archive and engine smoke checks. Two optional private-recording tests skipped.
+- A fresh IIS ZIP extraction installed all 12 wheels without a package index. The extracted backend passed the two-profile Edge scenario.
 - IIS configuration access was unavailable from the development account. The proxy template was checked as XML. End-to-end IIS routing, HTTPS and upload handling, resource measurements, and rollback remain for the dedicated test server.
-
 
 ## Heat aggregates by recording heat number — 2026-12-09
 
