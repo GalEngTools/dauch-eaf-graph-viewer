@@ -1,5 +1,6 @@
 """Login-free, test-site adapter for the EAF viewer."""
 import argparse
+from ipaddress import ip_address
 import json
 import secrets
 import threading
@@ -21,7 +22,10 @@ ROOT = Path(__file__).resolve().parents[1]
 PREFIX = "/eaf/"
 COOKIE = "eaf_workspace"
 IDLE_SECONDS = 30 * 60
+LEASE_SECONDS = 2 * 60 * 60
 MAX_WORKSPACES = 4
+WORKSPACES_PER_ADDRESS = 2
+PROXY_ADDRESS_HEADER = "X-EAF-Client-Address"
 QUERIES = {
     "plot": "data",
     "recording-checks": "recording_checks",
@@ -41,14 +45,19 @@ JSON_ROUTES = QUERIES.keys() | {"save", "delete-view", "annotations", "remove"}
 class Workspace:
     directory: TemporaryDirectory
     session: Session
+    address: str
     active: int
     last_used: float
+    expires_at: float
 
 
 class Workspaces:
-    def __init__(self, idle_seconds=IDLE_SECONDS, limit=MAX_WORKSPACES, clock=time.monotonic):
+    def __init__(self, idle_seconds=IDLE_SECONDS, limit=MAX_WORKSPACES, clock=time.monotonic,
+                 *, lease_seconds=LEASE_SECONDS, per_address=WORKSPACES_PER_ADDRESS):
         self.idle_seconds = idle_seconds
         self.limit = limit
+        self.lease_seconds = lease_seconds
+        self.per_address = per_address
         self.clock = clock
         self.entries = {}
         self.lock = threading.Lock()
@@ -59,20 +68,25 @@ class Workspaces:
 
     def _reap(self, now):
         for token, item in list(self.entries.items()):
-            if not item.active and now - item.last_used >= self.idle_seconds:
+            if not item.active and (now >= item.expires_at or now - item.last_used >= self.idle_seconds):
                 item.directory.cleanup()
                 del self.entries[token]
 
-    def acquire(self, token, create=False):
+    def acquire(self, token, address, create=False):
         with self.lock:
             now = self.clock()
             self._reap(now)
             item = self.entries.get(token)
+            if item is not None and (now >= item.expires_at or item.address != address):
+                item = None
             if item is None and create and len(self.entries) < self.limit:
-                token = secrets.token_urlsafe(32)
-                directory = TemporaryDirectory(prefix="eaf-iis-")
-                item = Workspace(directory, Session(directory.name, max_bytes=MAX_FILE), 0, now)
-                self.entries[token] = item
+                active_for_address = sum(entry.address == address for entry in self.entries.values())
+                if active_for_address < self.per_address:
+                    token = secrets.token_urlsafe(32)
+                    directory = TemporaryDirectory(prefix="eaf-iis-")
+                    item = Workspace(directory, Session(directory.name, max_bytes=MAX_FILE), address,
+                                     0, now, now + self.lease_seconds)
+                    self.entries[token] = item
             if item is not None:
                 item.active += 1
             return token, item
@@ -94,6 +108,7 @@ def create_app(origin, workspaces=None):
     secure = authority.scheme == "https"
     workspaces = workspaces if workspaces is not None else Workspaces()
     app = Flask(__name__, static_folder=None)
+    upload_slot = threading.BoundedSemaphore(1)
     app.config["MAX_CONTENT_LENGTH"] = MAX_FILE
     plotly = get_plotlyjs()
     html = (ROOT / "viewer.html").read_text(encoding="utf-8")
@@ -102,6 +117,23 @@ def create_app(origin, workspaces=None):
 
     def payload(data, status=200):
         return Response(json.dumps(data, allow_nan=False), status, mimetype="application/json")
+
+    @app.before_request
+    def identify_client():
+        if not request.path.startswith(PREFIX):
+            return
+        # IIS overwrites this private header with REMOTE_ADDR on the loopback hop.
+        # Direct loopback mode uses the socket address and ignores forwarded headers.
+        source = request.remote_addr
+        if secure:
+            source = request.headers.get(PROXY_ADDRESS_HEADER) if source == "127.0.0.1" else None
+        if not source or "%" in source:
+            return payload({"error": "The IIS test proxy must supply the client address."}, 503)
+        try:
+            address = ip_address(source)
+        except ValueError:
+            return payload({"error": "The IIS test proxy supplied an invalid client address."}, 503)
+        g.client_address = str(getattr(address, "ipv4_mapped", None) or address)
 
     @app.after_request
     def private_response(response):
@@ -126,9 +158,11 @@ def create_app(origin, workspaces=None):
 
     @app.get(PREFIX)
     def viewer():
-        token, g.workspace = workspaces.acquire(request.cookies.get(COOKIE), create=True)
+        if request.method == "HEAD":
+            return Response(mimetype="text/html")
+        token, g.workspace = workspaces.acquire(request.cookies.get(COOKIE), g.client_address, create=True)
         if g.workspace is None:
-            return Response("Test viewer is full. Try again after a workspace expires.", 503, mimetype="text/plain")
+            return Response("No test workspace is available from this address. Reopen an existing browser profile or wait for a workspace to expire.", 503, mimetype="text/plain")
         response = Response(html, mimetype="text/html")
         response.set_cookie(COOKIE, token, path=PREFIX, secure=secure, httponly=True, samesite="Strict")
         return response
@@ -146,7 +180,7 @@ def create_app(origin, workspaces=None):
         return Response(cursor, mimetype="application/javascript")
 
     def existing_workspace():
-        _, g.workspace = workspaces.acquire(request.cookies.get(COOKIE))
+        _, g.workspace = workspaces.acquire(request.cookies.get(COOKIE), g.client_address)
         if g.workspace is None:
             return None
         return g.workspace.session
@@ -170,6 +204,33 @@ def create_app(origin, workspaces=None):
                 "recording_folder_warning": "",
             })
 
+    def upload_recording(session):
+        size = request.content_length
+        if size is None:
+            return payload({"error": "An upload must declare its size."}, 411)
+        if size <= 0:
+            return payload({"error": "Choose a nonempty RPH file."}, 400)
+        if size > MAX_FILE:
+            return oversized(None)
+        name = request.args.get("name", "")
+        if not name.lower().endswith(".rph"):
+            return payload({"error": "Choose an RPH file."}, 400)
+        if not upload_slot.acquire(blocking=False):
+            busy = payload({"error": "Another recording is loading. Wait briefly and try again."}, 429)
+            busy.headers["Retry-After"] = "1"
+            return busy
+        try:
+            try:
+                session.check_recording_capacity(size)
+            except ValueError as exc:
+                return payload({"error": str(exc)}, 413)
+            data = request.get_data(cache=False)
+            if len(data) != size:
+                return payload({"error": "Incomplete upload."}, 400)
+            return payload(session.add(name, data))
+        finally:
+            upload_slot.release()
+
     @app.post(PREFIX + "<route>")
     def action(route):
         if route not in JSON_ROUTES and route != "upload":
@@ -181,7 +242,7 @@ def create_app(origin, workspaces=None):
             return expired()
         try:
             if route == "upload":
-                return payload(session.add(request.args.get("name", ""), request.get_data()))
+                return upload_recording(session)
             request.max_content_length = MAX_SETTINGS
             if not request.is_json:
                 return payload({"error": "Expected a JSON request."}, 415)
@@ -204,7 +265,7 @@ def create_app(origin, workspaces=None):
         except ViewAlreadyExists as exc:
             return payload({"error": str(exc), "name": exc.view_name, "revision": exc.revision}, 409)
         except BadRequest:
-            return payload({"error": "Invalid JSON request."}, 400)
+            return payload({"error": "Incomplete upload." if route == "upload" else "Invalid JSON request."}, 400)
         except (KeyError, TypeError, RecursionError):
             return payload({"error": "Invalid viewer request."}, 400)
         except ValueError as exc:
@@ -232,7 +293,8 @@ def main():
     cleaner = threading.Thread(target=clean_idle, daemon=True)
     cleaner.start()
     try:
-        serve(app, host="127.0.0.1", port=args.port, threads=4, connection_limit=32, max_request_body_size=MAX_FILE)
+        serve(app, host="127.0.0.1", port=args.port, threads=4, connection_limit=16,
+              channel_timeout=30, inbuf_overflow=512 * 1024, max_request_body_size=MAX_FILE)
     finally:
         stop.set()
         cleaner.join()

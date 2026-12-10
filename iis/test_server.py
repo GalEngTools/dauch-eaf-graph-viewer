@@ -1,18 +1,24 @@
 import unittest
+from concurrent.futures import ThreadPoolExecutor
+from threading import Event
+from unittest.mock import patch
+
+from flask import Request
 from pathlib import Path
 from xml.etree import ElementTree
 
 from graph_viewer import MAX_FILE
-from iis.server import ROOT, Workspaces, create_app
+from iis.server import PROXY_ADDRESS_HEADER, ROOT, Workspaces, create_app
 from test_viewer import sample_fixture
 
 ORIGIN = "https://eaf-test.example"
+SOURCE = "192.0.2.10"
 
 
 class IisViewerTests(unittest.TestCase):
     def setUp(self):
         self.now = 10
-        self.sessions = Workspaces(idle_seconds=60, limit=2, clock=lambda: self.now)
+        self.sessions = Workspaces(idle_seconds=60, limit=4, clock=lambda: self.now, lease_seconds=90)
         self.app = create_app(ORIGIN, self.sessions)
         self.app.testing = True
         self.a = self.app.test_client()
@@ -24,10 +30,10 @@ class IisViewerTests(unittest.TestCase):
         self.sessions.reap()
 
     def get(self, client, path=""):
-        return client.get("/eaf/" + path, base_url=ORIGIN)
+        return client.get("/eaf/" + path, base_url=ORIGIN, headers={PROXY_ADDRESS_HEADER: SOURCE})
 
     def post(self, client, path, **kwargs):
-        return client.post("/eaf/" + path, base_url=ORIGIN, headers={"Origin": ORIGIN}, **kwargs)
+        return client.post("/eaf/" + path, base_url=ORIGIN, headers={"Origin": ORIGIN, PROXY_ADDRESS_HEADER: SOURCE}, **kwargs)
 
     def load(self, client, name, values):
         recording = sample_fixture(("Power",), [(value,) for value in values], [(1000, 0), (1001, 0)])
@@ -63,7 +69,9 @@ class IisViewerTests(unittest.TestCase):
         self.assertEqual(self.post(self.a, "upload?name=bad.rph", data=b"truncated").status_code, 400)
         self.assertEqual([item["name"] for item in self.get(self.a, "state").json["files"]], ["good.rph"])
         for origin in (None, "https://other.example"):
-            headers = {"Origin": origin} if origin else {}
+            headers = {PROXY_ADDRESS_HEADER: SOURCE}
+            if origin:
+                headers["Origin"] = origin
             response = self.a.post("/eaf/save", json={"name": "Other"}, base_url=ORIGIN, headers=headers)
             self.assertEqual(response.status_code, 403)
         for route in ("save-recording-folder", "load-recording-folder"):
@@ -83,10 +91,96 @@ class IisViewerTests(unittest.TestCase):
         self.assertTrue(all(not path.exists() for path in old))
         self.assertEqual(self.get(c).status_code, 200)
 
+    def test_two_browser_limit_leaves_room_for_a_different_client(self):
+        self.assertEqual(self.get(self.a).status_code, 200)
+        self.assertEqual(self.get(self.b).status_code, 200)
+        third = self.app.test_client()
+        self.assertEqual(self.get(third).status_code, 503)
+        other = {PROXY_ADDRESS_HEADER: "192.0.2.11"}
+        self.assertEqual(third.get("/eaf/", base_url=ORIGIN, headers=other).status_code, 200)
+        self.assertEqual(third.get("/eaf/state", base_url=ORIGIN, headers=other).status_code, 200)
+        self.assertEqual(self.get(third, "state").status_code, 410)
+        # A mapped IPv6 spelling remains in the original client's bucket.
+        alias = {PROXY_ADDRESS_HEADER: "::ffff:192.0.2.10"}
+        self.assertEqual(third.get("/eaf/", base_url=ORIGIN, headers=alias).status_code, 503)
+
+    def test_activity_cannot_extend_absolute_lease(self):
+        self.get(self.a)
+        old = next(iter(self.sessions.entries.values()))
+        self.now += 45
+        self.assertEqual(self.get(self.a, "state").status_code, 200)
+        self.now += 46
+        self.assertEqual(self.get(self.a, "state").status_code, 410)
+        self.assertFalse(Path(old.directory.name).exists())
+        self.assertEqual(self.get(self.a).status_code, 200)
+
+    def test_secure_mode_requires_valid_address_from_loopback_proxy(self):
+        self.assertEqual(self.a.get("/eaf/health", base_url=ORIGIN).status_code, 503)
+        for value in ("", "192.0.2.10, 192.0.2.11", "fe80::10%3"):
+            response = self.a.get("/eaf/health", base_url=ORIGIN, headers={PROXY_ADDRESS_HEADER: value})
+            self.assertEqual(response.status_code, 503)
+        self.assertEqual(self.a.get("/eaf/health", base_url=ORIGIN, headers={PROXY_ADDRESS_HEADER: SOURCE},
+                                    environ_overrides={"REMOTE_ADDR": "192.0.2.30"}).status_code, 503)
+        self.assertEqual(self.get(self.a, "health").json, {"ok": True})
+        head = self.a.head("/eaf/", base_url=ORIGIN, headers={PROXY_ADDRESS_HEADER: SOURCE})
+        self.assertEqual(head.status_code, 200)
+        self.assertNotIn("Set-Cookie", head.headers)
+        self.assertFalse(self.sessions.entries)
+
+    def test_direct_loopback_cannot_use_forwarded_address_to_expand_quota(self):
+        app = create_app("http://127.0.0.1:8765", self.sessions)
+        for address, expected in (("192.0.2.10", 200), ("192.0.2.11", 200), ("192.0.2.12", 503)):
+            with self.subTest(address=address):
+                reply = app.test_client().get("/eaf/", headers={PROXY_ADDRESS_HEADER: address})
+                self.assertEqual(reply.status_code, expected)
+
+    def test_upload_capacity_is_checked_before_reading_body(self):
+        self.get(self.a)
+        workspace = next(iter(self.sessions.entries.values()))
+        workspace.session.max_bytes = 3
+        with patch.object(Request, "get_data", autospec=True) as read:
+            too_large = self.post(self.a, "upload?name=generated.rph", data=b"mock")
+            wrong_name = self.post(self.a, "upload?name=generated.txt", data=b"mock")
+            self.assertEqual(too_large.status_code, 413)
+            self.assertEqual(wrong_name.status_code, 400)
+            read.assert_not_called()
+        workspace.session.max_bytes = MAX_FILE
+        self.assertEqual(self.load(self.a, "generated.rph", [2, 4]).status_code, 200)
+
+    def test_parallel_uploads_reject_before_reading_and_leave_state_available(self):
+        self.get(self.a)
+        self.get(self.b)
+        reading, release_read = Event(), Event()
+        original = Request.get_data
+
+        def wait_for_release(request, *args, **kwargs):
+            if request.args.get("name") == "first.rph":
+                reading.set()
+                if not release_read.wait(5):
+                    raise RuntimeError("test did not release the first upload")
+            return original(request, *args, **kwargs)
+
+        with patch.object(Request, "get_data", autospec=True, side_effect=wait_for_release) as read:
+            with ThreadPoolExecutor(max_workers=1) as pool:
+                first = pool.submit(self.load, self.a, "first.rph", [1, 2])
+                try:
+                    self.assertTrue(reading.wait(5))
+                    busy = self.load(self.b, "second.rph", [3, 4])
+                    self.assertEqual(busy.status_code, 429)
+                    self.assertEqual(busy.headers["Retry-After"], "1")
+                    self.assertEqual(self.get(self.b, "state").status_code, 200)
+                    self.assertEqual(read.call_count, 1)
+                finally:
+                    release_read.set()
+                self.assertEqual(first.result().status_code, 200)
+        self.assertEqual(self.load(self.b, "second.rph", [3, 4]).status_code, 200)
+
     def test_proxy_template_paths_and_limit(self):
         config = ElementTree.parse(ROOT / "iis" / "web.config")
         route = config.find("./system.webServer/rewrite/rules/rule")
         self.assertEqual(route.find("action").get("url"), "http://127.0.0.1:8765/{R:0}")
+        header = route.find("serverVariables/set")
+        self.assertEqual(header.attrib, {"name": "HTTP_X_EAF_CLIENT_ADDRESS", "value": "{REMOTE_ADDR}", "replace": "true"})
         limits = config.find("./location/system.webServer/security/requestFiltering/requestLimits")
         self.assertEqual(int(limits.get("maxAllowedContentLength")), MAX_FILE)
         self.assertEqual(self.a.get("/eaf", base_url=ORIGIN).headers["Location"], "/eaf/")

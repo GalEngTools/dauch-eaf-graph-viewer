@@ -1,5 +1,12 @@
 # Validation and bug hunt — 2026-11-13
 
+## Hosted viewer request and workspace limits — 2026-12-10
+
+- Ten IIS adapter tests passed. The tests cover upload admission and preflight, continued state requests during an upload, source-address limits, and idle and absolute expiry.
+- Edge used two independent profiles against the freshly extracted IIS package after an offline install. File handling, workspace isolation, saved views, and PDF output passed on loopback.
+- The Windows build passed 73 Python tests, Node, and archive and engine checks. Two optional private-recording tests skipped.
+- The actual IIS HTTPS test still needs to verify the rewrite rule and its allowed client-address server variable.
+
 ## EAF-28 IIS prototype — 2026-12-10
 
 - Four hosted-adapter tests passed on Windows. They cover anonymous workspace isolation, expiry, origin checks, disabled server-folder routes, invalid uploads, and the proxy template's path and size limit.
