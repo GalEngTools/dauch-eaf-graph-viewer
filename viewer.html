@@ -1590,7 +1590,13 @@ async function uploadHostedRecording(file){
   for(let offset=0;offset<file.size;offset+=chunkSize){
    await api('upload-part'+query+'&offset='+offset,file.slice(offset,offset+chunkSize),true);
   }
-  return await api('upload-finish'+query,{});
+  for(let retries=5;;retries--){
+   try{return await api('upload-finish'+query,{});}
+   catch(error){
+    if(error.status!==429||retries===0)throw error;
+    await new Promise(resolve=>setTimeout(resolve,1000));
+   }
+  }
  }catch(error){
   await api('upload-cancel'+query,{}).catch(()=>{});
   throw error;

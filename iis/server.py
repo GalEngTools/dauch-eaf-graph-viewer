@@ -1,11 +1,12 @@
 """Login-free, test-site adapter for the EAF viewer."""
+from _thread import LockType
 import argparse
 from ipaddress import ip_address
 import json
 import secrets
 import threading
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from tempfile import TemporaryDirectory, TemporaryFile
 from typing import BinaryIO
@@ -47,6 +48,16 @@ UPLOAD_ROUTES = {"upload", "upload-start", "upload-part", "upload-finish", "uplo
 
 
 @dataclass
+class RecordingUpload:
+    id: str
+    name: str
+    size: int
+    body: BinaryIO
+    last_used: float
+    expires_at: float
+
+
+@dataclass
 class Workspace:
     directory: TemporaryDirectory
     session: Session
@@ -54,17 +65,18 @@ class Workspace:
     active: int
     last_used: float
     expires_at: float
+    upload: RecordingUpload | None = None
+    upload_lock: LockType = field(default_factory=threading.Lock)
 
+    def close_upload(self):
+        upload, self.upload = self.upload, None
+        if upload is not None:
+            upload.body.close()
 
-@dataclass
-class RecordingUpload:
-    id: str
-    owner: Workspace
-    name: str
-    size: int
-    body: BinaryIO
-    last_used: float
-    expires_at: float
+    def expire_upload(self, now):
+        upload = self.upload
+        if upload is not None and (now >= upload.expires_at or now - upload.last_used >= UPLOAD_IDLE_SECONDS):
+            self.close_upload()
 
 
 class Workspaces:
@@ -77,32 +89,21 @@ class Workspaces:
         self.clock = clock
         self.entries = {}
         self.lock = threading.Lock()
-        self.upload_slot = threading.Lock()
-        self.upload = None
+        self.decode_slot = threading.Lock()
 
     def reap(self):
         with self.lock:
-            self._reap(self.clock())
-        if self.upload_slot.acquire(blocking=False):
-            try:
-                self.expire_upload()
-            finally:
-                self.upload_slot.release()
-
-    def expire_upload(self):
-        upload = self.upload
-        now = self.clock()
-        if upload is not None and (now >= upload.expires_at or now - upload.last_used >= UPLOAD_IDLE_SECONDS):
-            self.close_upload()
-
-    def close_upload(self):
-        upload, self.upload = self.upload, None
-        if upload is not None:
-            upload.body.close()
+            now = self.clock()
+            self._reap(now)
+            for item in self.entries.values():
+                # Active requests own the workspace until teardown.
+                if not item.active:
+                    item.expire_upload(now)
 
     def _reap(self, now):
         for token, item in list(self.entries.items()):
             if not item.active and (now >= item.expires_at or now - item.last_used >= self.idle_seconds):
+                item.close_upload()
                 item.directory.cleanup()
                 del self.entries[token]
 
@@ -254,17 +255,18 @@ def create_app(origin, workspaces=None):
         return None
 
     def handle_upload(route, session):
-        if not workspaces.upload_slot.acquire(blocking=False):
+        workspace = g.workspace
+        if not workspace.upload_lock.acquire(blocking=False):
             return upload_busy()
         try:
-            workspaces.expire_upload()
+            workspace.expire_upload(workspaces.clock())
             if route in {"upload", "upload-start"}:
-                if workspaces.upload is not None:
+                if workspace.upload is not None:
                     return upload_busy()
                 return begin_upload(route, session)
             return continue_upload(route, session)
         finally:
-            workspaces.upload_slot.release()
+            workspace.upload_lock.release()
 
     def upload_busy():
         response = payload({"error": "Another recording is loading. Wait briefly and try again."}, 429)
@@ -290,29 +292,36 @@ def create_app(origin, workspaces=None):
         if denied := check_capacity(session, size):
             return denied
         if route == "upload":
-            body = request.get_data(cache=False)
-            if len(body) != size:
-                return payload({"error": "Incomplete upload."}, 400)
-            return payload(session.add(name, body))
+            if not workspaces.decode_slot.acquire(blocking=False):
+                return upload_busy()
+            try:
+                body = request.get_data(cache=False)
+                if len(body) != size:
+                    return payload({"error": "Incomplete upload."}, 400)
+                return payload(session.add(name, body))
+            finally:
+                workspaces.decode_slot.release()
         now = workspaces.clock()
         token = secrets.token_urlsafe(24)
-        workspaces.upload = RecordingUpload(token, g.workspace, name, size, TemporaryFile(mode="w+b", prefix="eaf-rph-"),
-                                           now, min(now + UPLOAD_LEASE_SECONDS, g.workspace.expires_at))
+        workspace = g.workspace
+        workspace.upload = RecordingUpload(token, name, size, TemporaryFile(mode="w+b", prefix="eaf-rph-"),
+                                           now, min(now + UPLOAD_LEASE_SECONDS, workspace.expires_at))
         return payload({"id": token})
 
     def continue_upload(route, session):
-        upload = workspaces.upload
-        if upload is None or upload.owner is not g.workspace or request.args.get("id") != upload.id:
+        workspace = g.workspace
+        upload = workspace.upload
+        if upload is None or request.args.get("id") != upload.id:
             return payload({"error": "This recording upload is no longer active. Choose the file again."}, 404)
         if route == "upload-cancel":
-            workspaces.close_upload()
+            workspace.close_upload()
             return payload({"ok": True})
         offset = upload.body.tell()
         if route == "upload-part":
             size = request.content_length
             if request.args.get("offset", type=int) != offset:
                 return payload({"error": "Upload parts must arrive in order."}, 409)
-            if size is None or not 0 < size <= REQUEST_BODY_LIMIT or offset + size > upload.size:
+            if offset >= upload.size or size != min(REQUEST_BODY_LIMIT, upload.size - offset):
                 return payload({"error": "Invalid upload part size."}, 400)
             body = request.get_data(cache=False)
             if len(body) != size:
@@ -320,12 +329,14 @@ def create_app(origin, workspaces=None):
             try:
                 upload.body.write(body)
             except OSError:
-                workspaces.close_upload()
+                workspace.close_upload()
                 raise
             upload.last_used = workspaces.clock()
             return payload({"received": offset + size})
         if offset != upload.size:
             return payload({"error": "Incomplete recording upload."}, 400)
+        if not workspaces.decode_slot.acquire(blocking=False):
+            return upload_busy()
         try:
             if denied := check_capacity(session, upload.size):
                 return denied
@@ -335,7 +346,10 @@ def create_app(origin, workspaces=None):
                 return payload({"error": "Incomplete recording upload."}, 400)
             return payload(session.add(upload.name, body))
         finally:
-            workspaces.close_upload()
+            try:
+                workspace.close_upload()
+            finally:
+                workspaces.decode_slot.release()
 
     @app.post(PREFIX + "<route>")
     def action(route):
