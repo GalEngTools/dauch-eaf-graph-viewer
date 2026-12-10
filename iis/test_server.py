@@ -69,6 +69,7 @@ class IisViewerTests(unittest.TestCase):
         self.assertEqual(self.get(self.a, "state").status_code, 410)
         landing = self.get(self.a)
         self.assertIn(b'data-hosted="true"', landing.data)
+        self.assertNotIn(b'<meta name="upload-session"', landing.data)
         self.assertIn(b'id="openHostedWorkspace"', landing.data)
         self.assertNotIn("Set-Cookie", landing.headers)
         opened = self.open_workspace(self.a)

@@ -12,8 +12,10 @@ import subprocess
 from tempfile import TemporaryDirectory
 from threading import Thread
 from urllib.error import HTTPError
-from urllib.parse import urlencode, urlsplit
+from urllib.parse import urlsplit
 from urllib.request import ProxyHandler, Request, build_opener
+
+from verify_graph_package import UploadRejected, upload_recording
 
 
 SETTINGS_FILES = ("views.json", "annotations.json", "recording-folder.json")
@@ -54,16 +56,12 @@ def run_engine(executable, settings):
                 with opener.open(request, timeout=10) as response:
                     return json.load(response)
 
-            yield call
+            yield call, url
         finally:
             if process.poll() is None:
                 process.kill()
             process.wait(timeout=10)
             reader.join(timeout=1)
-
-
-def upload(call, name, data):
-    return call("upload?" + urlencode({"name": name}), data)
 
 
 def check_rejection(operation, expected_message=None):
@@ -75,6 +73,9 @@ def check_rejection(operation, expected_message=None):
             assert error.code == 400 and message, "Expected a reported HTTP 400 rejection"
             if expected_message is not None:
                 assert expected_message in message, f"Expected rejection containing {expected_message!r}"
+    except UploadRejected as error:
+        if expected_message is not None:
+            assert expected_message in str(error), f"Expected rejection containing {expected_message!r}"
     else:
         raise AssertionError("The engine accepted an invalid input")
 
@@ -91,13 +92,13 @@ def verify_recovery(executable, root):
     (recordings / "second.rph").write_bytes(second)
     folder_path = str(recordings)
 
-    with run_engine(executable, settings) as call:
-        recording = upload(call, "first.rph", first)
+    with run_engine(executable, settings) as (call, url):
+        recording = upload_recording(url, "first.rph", first)
         selection = {"files": [recording["id"]], "signals": SIGNALS}
         original = call("plot", selection)
-        check_rejection(lambda: upload(call, "truncated.rph", first[:-1]))
+        check_rejection(lambda: upload_recording(url, "truncated.rph", first[:-1]))
         assert call("state")["files"] == [recording], "A rejected recording changed the loaded files"
-        following = upload(call, "second.rph", second)
+        following = upload_recording(url, "second.rph", second)
         assert call("plot", selection) == original, "Loading another file changed the existing plot"
         assert call("state")["files"] == [recording, following], "Upload did not recover after rejection"
         saved_view = call("save", VIEW)
@@ -121,18 +122,18 @@ def verify_recovery(executable, root):
         assert call("annotations", {"context": context}) == [saved_annotation], "Saved annotation did not reopen"
         assert call("plot", selection) == original, "Recovered settings changed the original plot"
 
-    with run_engine(executable, settings) as call:
+    with run_engine(executable, settings) as (call, _):
         check_restored_settings(call)
 
     corrupt_bytes = {name: f'{{"incomplete":"{name}"'.encode() for name in SETTINGS_FILES}
     for name, damaged in corrupt_bytes.items():
         (settings / name).write_bytes(damaged)
 
-    with run_engine(executable, settings) as call:
+    with run_engine(executable, settings) as (call, url):
         state = call("state")
         assert state["views"] == [] and "Original settings retained" in state["warning"]
         assert not state["recording_folder"] and "Original settings retained" in state["recording_folder_warning"]
-        upload(call, "first.rph", first)
+        upload_recording(url, "first.rph", first)
         check_rejection(lambda: call("save", VIEW), "Original settings retained")
         check_rejection(lambda: call("annotations", {"context": context}), "Original settings retained")
         check_rejection(lambda: call("save-annotation", annotation_request), "Original settings retained")
@@ -145,7 +146,7 @@ def verify_recovery(executable, root):
         (settings / name).rename(settings / (name + ".damaged"))
         shutil.copyfile(backup / name, settings / name)
 
-    with run_engine(executable, settings) as call:
+    with run_engine(executable, settings) as (call, _):
         check_restored_settings(call)
     for name, damaged in corrupt_bytes.items():
         assert (settings / (name + ".damaged")).read_bytes() == damaged, f"Recovery lost damaged {name}"

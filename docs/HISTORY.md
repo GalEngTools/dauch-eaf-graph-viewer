@@ -6,6 +6,8 @@ Added a login-free hosted adapter and a dedicated IIS test-site configuration. T
 
 ## Purpose and scope changes
 
+On 2026-12-10, desktop browser and launcher uploads began verifying the engine on the upload connection before transferring recordings.
+
 The project began as a request to repair and explain a Python utility module and EAF analysis notebook using six supporting CSVs. It expanded into a Dauch-themed Windows drag-and-drop report program with readable results. That CSV reporting workflow is the predecessor, not this repository's runtime.
 
 The next request changed the primary input to RPH recordings and clarified the product as a graph viewer for Sergio: all available signals, reusable views, multiple recordings, overlaid comparisons and independent cycling. The supplied RPH proved to be binary, rather than the CSV-like format initially expected.

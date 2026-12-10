@@ -147,6 +147,7 @@ def create_app(origin, workspaces=None):
     plotly = get_plotlyjs()
     html = (ROOT / "viewer.html").read_text(encoding="utf-8")
     html = html.replace("<body>", '<body data-hosted="true">', 1)
+    html = html.replace('<meta name="upload-session" content="UPLOAD_SESSION_KEY">', "", 1)
     cursor = (ROOT / "cursor_tools.js").read_bytes()
 
     def payload(data, status=200):
