@@ -8,7 +8,7 @@ from pathlib import Path
 from xml.etree import ElementTree
 
 from graph_viewer import MAX_FILE, evaluate_formula
-from iis.server import PROXY_ADDRESS_HEADER, ROOT, Workspaces, create_app
+from iis.server import PROXY_ADDRESS_HEADER, REQUEST_BODY_LIMIT, ROOT, Workspaces, create_app
 from test_viewer import sample_fixture
 
 ORIGIN = "https://eaf-test.example"
@@ -306,14 +306,51 @@ class IisViewerTests(unittest.TestCase):
             self.assertIn("Original settings retained", state["warning"])
         self.assertEqual(settings.read_bytes(), original)
 
+    def test_admitted_upload_parts_keep_the_full_file_limit(self):
+        self.open_workspace(self.a)
+        self.open_workspace(self.b)
+        data = sample_fixture(("Power",), [(1,), (2,)], [(1000, 0), (1001, 0)])
+        start = self.post(self.a, "upload-start", json={"name": "parts.rph", "size": len(data)})
+        self.assertEqual(start.status_code, 200)
+        query = "?id=" + start.json["id"]
+        self.assertEqual(self.post(self.b, "upload-cancel" + query).status_code, 404)
+        self.assertEqual(self.post(self.b, "upload-start", json={"name": "b.rph", "size": len(data)}).status_code, 429)
+        self.assertEqual(self.post(self.a, "upload-finish" + query).status_code, 400)
+        self.assertEqual(self.post(self.a, "upload-part" + query + "&offset=1", data=data[:10]).status_code, 409)
+        with patch("iis.server.REQUEST_BODY_LIMIT", 48):
+            self.assertEqual(self.post(self.a, "upload?name=raw.rph", data=data).status_code, 413)
+            for offset in range(0, len(data), 48):
+                part = data[offset:offset + 48]
+                self.assertEqual(self.post(self.a, "upload-part" + query + f"&offset={offset}", data=part).json,
+                                 {"received": offset + len(part)})
+        final = self.post(self.a, "upload-finish" + query)
+        self.assertEqual((final.status_code, final.json["rows"]), (200, 2))
+        self.assertIsNone(self.sessions.upload)
+        self.assertEqual(self.load(self.b, "b.rph", [5, 6]).status_code, 200)
+
+    def test_oversized_requests_and_expired_uploads_are_bounded(self):
+        self.open_workspace(self.a)
+        oversized = self.post(self.a, "save", json={"name": "Large", "signals": []},
+                              environ_overrides={"CONTENT_LENGTH": str(REQUEST_BODY_LIMIT + 1)})
+        self.assertEqual(oversized.status_code, 413)
+        start = self.post(self.a, "upload-start", json={"name": "retry.rph", "size": 200})
+        self.assertEqual(start.status_code, 200)
+        upload = self.sessions.upload
+        self.now += 61
+        self.sessions.reap()
+        self.assertTrue(upload.body.closed)
+        self.assertIsNone(self.sessions.upload)
+        self.assertEqual(self.open_workspace(self.b).status_code, 200)
+        self.assertEqual(self.load(self.b, "valid.rph", [7, 8]).status_code, 200)
+
     def test_proxy_template_paths_and_limit(self):
         config = ElementTree.parse(ROOT / "iis" / "web.config")
-        route = config.find("./system.webServer/rewrite/rules/rule")
+        route = config.find("./system.webServer/rewrite/rules/rule[@name='EAF test backend']")
         self.assertEqual(route.find("action").get("url"), "http://127.0.0.1:8765/{R:0}")
         header = route.find("serverVariables/set")
         self.assertEqual(header.attrib, {"name": "HTTP_X_EAF_CLIENT_ADDRESS", "value": "{REMOTE_ADDR}", "replace": "true"})
-        limits = config.find("./location/system.webServer/security/requestFiltering/requestLimits")
-        self.assertEqual(int(limits.get("maxAllowedContentLength")), MAX_FILE)
+        limits = config.find("./system.webServer/security/requestFiltering/requestLimits")
+        self.assertEqual(int(limits.get("maxAllowedContentLength")), REQUEST_BODY_LIMIT)
         self.assertEqual(self.a.get("/eaf", base_url=ORIGIN).headers["Location"], "/eaf/")
         self.assertEqual(self.a.get("/", base_url=ORIGIN).status_code, 404)
 

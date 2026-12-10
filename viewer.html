@@ -1581,7 +1581,22 @@ async function plot({utcRange}={}){
  }
 }
 function setUploadBusy(busy){uploadBusy=busy;$('choose').disabled=busy;updateFolderMatches();}
-async function upload(files){if(hostedViewer&&!viewerShell.classList.contains('workspace-open'))return;if(uploadBusy){message('Please wait for the current files to load.');return;}setUploadBusy(true);const errors=[];try{for(const file of files){message('Loading '+file.name+'…');try{if(!file.name.toLowerCase().endsWith('.rph'))throw Error('Choose an RPH file.');if(file.size>128*1024*1024)throw Error('File exceeds 128 MB.');await api('upload?name='+encodeURIComponent(file.name),file,true);}catch(e){errors.push(file.name+': '+e.message);}}await refresh();await plot();if(errors.length)message(errors.join('\n'));}finally{$('filesInput').value='';setUploadBusy(false);}}
+async function uploadHostedRecording(file){
+ const chunkSize=state.upload_chunk_bytes;
+ if(!chunkSize||file.size<=chunkSize)return api('upload?name='+encodeURIComponent(file.name),file,true);
+ const {id}=await api('upload-start',{name:file.name,size:file.size});
+ const query='?id='+encodeURIComponent(id);
+ try{
+  for(let offset=0;offset<file.size;offset+=chunkSize){
+   await api('upload-part'+query+'&offset='+offset,file.slice(offset,offset+chunkSize),true);
+  }
+  return await api('upload-finish'+query,{});
+ }catch(error){
+  await api('upload-cancel'+query,{}).catch(()=>{});
+  throw error;
+ }
+}
+async function upload(files){if(hostedViewer&&!viewerShell.classList.contains('workspace-open'))return;if(uploadBusy){message('Please wait for the current files to load.');return;}setUploadBusy(true);const errors=[];try{for(const file of files){message('Loading '+file.name+'…');try{if(!file.name.toLowerCase().endsWith('.rph'))throw Error('Choose an RPH file.');if(file.size>128*1024*1024)throw Error('File exceeds 128 MB.');if(hostedViewer)await uploadHostedRecording(file);else await api('upload?name='+encodeURIComponent(file.name),file,true);}catch(e){errors.push(file.name+': '+e.message);}}await refresh();await plot();if(errors.length)message(errors.join('\n'));}finally{$('filesInput').value='';setUploadBusy(false);}}
 $('choose').onclick=()=>$('filesInput').click();$('filesInput').onchange=guard(()=>upload([...$('filesInput').files]));
 let folderFiles=null,savedFolder='',folderSettingsWarning='',folderResult='',savingFolder=false,loadingFolder=false;
 function useSavedFolder(){return $('folderSource').value==='saved';}
