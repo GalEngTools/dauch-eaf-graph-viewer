@@ -27,6 +27,8 @@ Both dates are inclusive and use your computer's local calendar. Leave either da
 
 If another viewer window changes the saved folder, refresh the page to see the new path before saving or forgetting it.
 
+Use a folder with at most 10,000 top-level entries. Each load handles up to 256 matching recordings and reads up to 512 MB. If the load reaches a limit, narrow the date range or use a smaller folder. The viewer counts all errors it encounters and lists the first 25.
+
 ## Five standard views
 
 | View | Left axis | Right axis | Purpose |

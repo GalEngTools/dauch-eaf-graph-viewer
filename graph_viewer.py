@@ -31,6 +31,12 @@ from standard_views import STANDARD_VIEWS
 
 MAX_FILE = 128 * 1024 * 1024
 MAX_SESSION = 512 * 1024 * 1024
+MAX_FOLDER_ENTRIES = 10_000
+MAX_FOLDER_MATCHES = 256
+MAX_FOLDER_READ_BYTES = MAX_SESSION
+MAX_FOLDER_ERROR_DETAILS = 25
+MAX_LOCAL_HANDLERS = 12
+LOCAL_SOCKET_TIMEOUT = 20
 Y_AXIS_IDS = {"left": "y", "right": "y2", "left2": "y3", "right2": "y4"}
 MAX_SETTINGS = 2 * 1024 * 1024
 MAX_ANNOTATIONS = 300
@@ -696,35 +702,58 @@ class Session:
         if path != expected_path:
             raise ValueError(RECORDING_FOLDER_CHANGED)
         try:
-            candidates = sorted(Path(path).iterdir(), key=lambda item: (item.name.casefold(), item.name))
+            with os.scandir(path) as entries:
+                candidates = list(islice(entries, MAX_FOLDER_ENTRIES + 1))
         except (OSError, UnicodeError) as exc:
             raise ValueError("The saved recording folder could not be opened. Check the path and your Windows access.") from exc
+        if len(candidates) > MAX_FOLDER_ENTRIES:
+            raise ValueError(f"The folder contains more than {MAX_FOLDER_ENTRIES:,} entries. Choose a smaller recording folder.")
+        candidates.sort(key=lambda item: (item.name.casefold(), item.name))
         report = {"matched": 0, "added": 0, "errors": []}
+        error_count = 0
+        remaining = MAX_FOLDER_READ_BYTES
         for item in candidates:
             if not item.name.lower().endswith(".rph"):
                 continue
             try:
-                info = item.lstat()
+                recording = Path(item.path)
+                info = recording.lstat()
                 if not stat.S_ISREG(info.st_mode) or getattr(info, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT:
                     continue
                 modified = datetime.fromtimestamp(info.st_mtime).date()
                 if (start and modified < start) or (end and modified > end):
                     continue
+                if report["matched"] == MAX_FOLDER_MATCHES:
+                    report["limited"] = True
+                    break
                 report["matched"] += 1
                 if info.st_size > MAX_FILE:
                     raise ValueError("File exceeds 128 MB.")
-                with item.open("rb") as handle:
-                    raw = handle.read(MAX_FILE + 1)
-                if len(raw) > MAX_FILE:
-                    raise ValueError("File exceeds 128 MB.")
+                if info.st_size > remaining:
+                    report["limited"] = True
+                    break
+                with recording.open("rb", buffering=0) as handle:
+                    opened = os.fstat(handle.fileno())
+                    if not stat.S_ISREG(opened.st_mode) or opened.st_size != info.st_size:
+                        raise ValueError("File changed during loading. Try again.")
+                    remaining -= opened.st_size
+                    raw = handle.read(opened.st_size)
+                    if len(raw) != opened.st_size or os.fstat(handle.fileno()).st_size != opened.st_size:
+                        raise ValueError("File changed during loading. Try again.")
                 with self.lock:
                     previous = len(self.files)
                     self.add(item.name, raw)
                     report["added"] += len(self.files) - previous
+                continue
             except (OSError, OverflowError):
-                report["errors"].append(f"{item.name}: File could not be read.")
+                error = "File could not be read."
             except ValueError as exc:
-                report["errors"].append(f"{item.name}: {exc}")
+                error = str(exc)
+            error_count += 1
+            if len(report["errors"]) < MAX_FOLDER_ERROR_DETAILS:
+                report["errors"].append(f"{item.name}: {error}")
+        if error_count > len(report["errors"]):
+            report["error_count"] = error_count
         return report
 
     def metadata(self, key):
@@ -1301,6 +1330,39 @@ class Session:
         return result
 
 
+class LocalHTTPServer(ThreadingHTTPServer):
+    daemon_threads = True
+
+    def __init__(self, *args, **kwargs):
+        self.handler_slots = threading.BoundedSemaphore(MAX_LOCAL_HANDLERS)
+        super().__init__(*args, **kwargs)
+
+    def get_request(self):
+        connection, address = super().get_request()
+        try:
+            connection.settimeout(LOCAL_SOCKET_TIMEOUT)
+        except OSError:
+            connection.close()
+            raise
+        return connection, address
+
+    def process_request(self, request, client_address):
+        if not self.handler_slots.acquire(blocking=False):
+            self.shutdown_request(request)
+            return
+        try:
+            super().process_request(request, client_address)
+        except BaseException:
+            self.handler_slots.release()
+            raise
+
+    def process_request_thread(self, request, client_address):
+        try:
+            super().process_request_thread(request, client_address)
+        finally:
+            self.handler_slots.release()
+
+
 def make_server(session, port=0):
     token = secrets.token_urlsafe(32)
     prefix = "/" + token + "/"
@@ -1448,8 +1510,7 @@ def make_server(session, port=0):
         do_GET = handle_request
         do_POST = handle_request
 
-    server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
-    server.daemon_threads = True
+    server = LocalHTTPServer(("127.0.0.1", port), Handler)
     return server, f"http://127.0.0.1:{server.server_port}{prefix}"
 
 

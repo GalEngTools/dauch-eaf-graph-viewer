@@ -1634,9 +1634,14 @@ $('folderDateForm').onsubmit=guard(async event=>{
   const result=await api('load-recording-folder',{path:savedFolder,from:$('folderFrom').value,through:$('folderThrough').value});
   await refresh();
   await plot();
-  const failures=result.errors.length;
+  const failures=result.error_count??result.errors.length;
   folderResult=result.matched+' matched, '+result.added+' added'+(failures?', '+failures+(failures===1?' error':' errors'):'')+'.';
-  if(failures)message(result.errors.join('\n'));
+  if(result.limited)folderResult+=' The load reached its limit. Use a narrower date range or a smaller folder.';
+  if(failures){
+   const details=[...result.errors];
+   if(failures>details.length)details.push('Showing '+details.length+' of '+failures+' errors.');
+   message(details.join('\n'));
+  }
  }catch(error){
   folderResult=error.message;
   throw error;

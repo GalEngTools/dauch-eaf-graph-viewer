@@ -341,3 +341,7 @@ Final aggregation flags conflicting values at the latest recorded timestamp so f
 ## Recorded X-axis labels — 2026-12-10
 
 Recorded X-axis names display literal text in charts, including ampersands, angle brackets, and entity spellings.
+
+## Desktop resource limits — 2026-12-10
+
+Windows saved-folder loads report when they reach a processing limit. The loopback engine bounds concurrent request handlers and retires idle connections.
