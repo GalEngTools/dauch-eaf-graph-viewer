@@ -36,6 +36,8 @@ When both heat tags are present, valid `HeatNo` values take priority and invalid
 
 Filename fallback validates the complete trailing digit run against the supported heat-number range.
 
+The [EAF-28 IIS test guide](IIS_PROTOTYPE.md) covers the login-free test deployment. The prototype isolates recordings and temporary settings by browser workspace and keeps the browser pickers. Verify the test site's IIS proxy and representative upload sizes before production deployment.
+
 ## Current publication and licensing
 
 As of November 13, 2026, GitHub reports this repository public, matching the owner's publication instruction. The owner subsequently authorized MIT for original project code. See [LICENSING](../LICENSING.md); the older private-publication checks below are historical, not the current visibility. v1.1.0 includes project/Python/distribution notices and the tested X–Y runtime; earlier release assets remain unchanged.

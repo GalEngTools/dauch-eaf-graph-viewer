@@ -1,5 +1,9 @@
 # Project history and handoff
 
+## EAF-28 IIS prototype — 2026-12-10
+
+Added a login-free hosted adapter and a dedicated IIS test-site configuration. The prototype reuses the viewer and recording engine and gives each browser session a temporary workspace. See the [IIS test guide](IIS_PROTOTYPE.md).
+
 ## Purpose and scope changes
 
 The project began as a request to repair and explain a Python utility module and EAF analysis notebook using six supporting CSVs. It expanded into a Dauch-themed Windows drag-and-drop report program with readable results. That CSV reporting workflow is the predecessor, not this repository's runtime.

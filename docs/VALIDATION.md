@@ -1,5 +1,14 @@
 # Validation and bug hunt — 2026-11-13
 
+## EAF-28 IIS prototype — 2026-12-10
+
+- Four hosted-adapter tests passed on Windows. They cover anonymous workspace isolation, expiry, origin checks, disabled server-folder routes, invalid uploads, and the proxy template's path and size limit.
+- Edge against the loopback Waitress site passed with two separate browser profiles, generated RPHs, an invalid RPH mixed with a valid one, distinct plotted values and saved views, session refresh, and a PDF export.
+- Waitress accepted a 134,087,183-byte generated RPH and rejected a declared 134,217,729-byte upload with HTTP 413.
+- The desktop Windows build passed 73 Python tests, Node, and the archive and engine smoke checks. Two optional private-recording tests skipped.
+- IIS configuration access was unavailable from the development account. The proxy template was checked as XML. End-to-end IIS routing, HTTPS and upload handling, resource measurements, and rollback remain for the dedicated test server.
+
+
 ## Heat aggregates by recording heat number — 2026-12-09
 
 - The filename fallback regression checks a leading-zero heat number and the maximum supported heat number. The old packaged viewer merged `capture-100000000042.rph` into heat 42 by dropping leading digits. The corrected viewer keeps heat 42's valid recording and warns that the oversized number is unavailable.

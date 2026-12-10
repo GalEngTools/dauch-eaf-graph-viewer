@@ -97,7 +97,7 @@ html,body{height:100%;overflow:hidden}body{height:100dvh;display:flex;flex-direc
 #recordingSearch,#recordingOverlayControls,#recordingListStatus{margin-top:6px}
 #recordingOverlayControls button{padding:5px;font-size:12px}
 #folderDatePicker{margin:8px 0}#folderDatePicker form{display:grid;gap:6px;margin-top:6px}
-#folderDatePicker label{display:grid;gap:3px;flex:1;min-width:7.5em}
+#folderDatePicker label[hidden]{display:none}#folderDatePicker label{display:grid;gap:3px;flex:1;min-width:7.5em}
 #folderDatePicker input{min-width:0;padding:5px}
 #viewerTabs button[aria-pressed=true]{background:#a6192e;border-color:#a6192e;color:white}
 main[data-workspace=aggregates]>:not(#viewerTabs):not(#heatAggregates){display:none}
@@ -107,7 +107,7 @@ main[data-workspace=aggregates]>:not(#viewerTabs):not(#heatAggregates){display:n
 #aggregateChart{height:clamp(360px,62dvh,650px)}
 #aggregateWarnings{white-space:pre-wrap;max-height:120px;overflow:auto}
 </style></head><body>
-<header><strong>DAUCH</strong><span>EAF Graph Viewer</span><span class="small" style="margin-left:auto">Local files · SmartArc review</span></header>
+<header><strong>DAUCH</strong><span>EAF Graph Viewer</span><span class="small" style="margin-left:auto" id="viewerLocation">Local files · SmartArc review</span></header>
 <div class="shell"><aside>
 <h2>Recordings</h2><div id="drop"><button id="choose" class="primary">Add RPH files</button><div class="muted">or drop one or several anywhere here</div><input id="filesInput" type="file" accept=".rph" multiple hidden></div>
 <details id="folderDatePicker">
@@ -376,8 +376,17 @@ const axisFields=['min','max','tick'];
 const earliestUtc=-62135596800000,latestUtc=253402300799999;
 const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;};
 const message=t=>$('message').textContent=t;
+const hostedViewer=document.body.dataset.hosted==='true';
+if(hostedViewer){
+ document.getElementById('viewerLocation').textContent='Intranet test · Selected files upload to this server';
+ document.querySelector('#folderSource option[value="saved"]').remove();
+ document.getElementById('folderSource').closest('label').hidden=true;
+}
 async function api(route,body,raw=false){
  const r=await fetch(route,body===undefined?{}:{method:'POST',headers:raw?{}:{'Content-Type':'application/json'},body:raw?body:JSON.stringify(body)});
+ if(hostedViewer&&!r.ok&&!r.headers.get('content-type')?.includes('application/json')){
+  throw Error(r.status===413?'The test site rejected this upload size.':'The test site could not complete the request (HTTP '+r.status+').');
+ }
  const data=await r.json();
  if(!r.ok)throw Object.assign(new Error(data.error||'Request failed'),{status:r.status,data});
  return data;

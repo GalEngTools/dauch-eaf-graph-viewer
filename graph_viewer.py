@@ -618,7 +618,8 @@ class ViewAlreadyExists(ValueError):
 
 
 class Session:
-    def __init__(self, views):
+    def __init__(self, views, *, max_bytes=MAX_SESSION):
+        self.max_bytes = max_bytes
         self.path = Path(views)
         self.path.mkdir(parents=True, exist_ok=True)
         self.files = {}
@@ -660,8 +661,8 @@ class Session:
         with self.lock:
             if key in self.files:
                 return self.metadata(key)
-            if sum(f["bytes"] for f in self.files.values()) + len(raw) > MAX_SESSION:
-                raise ValueError("Session is full (512 MB). Remove a recording before adding another.")
+            if sum(f["bytes"] for f in self.files.values()) + len(raw) > self.max_bytes:
+                raise ValueError(f"Session is full ({self.max_bytes // (1024 * 1024)} MB). Remove a recording before adding another.")
             rec = read_rph(raw)
             self.files[key] = {"name": name.replace("\\", "/").split("/")[-1], "recording": rec, "bytes": len(raw), "style": self.next_style}
             self.next_style += 1
