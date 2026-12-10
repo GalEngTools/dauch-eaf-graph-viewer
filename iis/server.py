@@ -134,12 +134,16 @@ def create_app(origin, workspaces=None):
         except ValueError:
             return payload({"error": "The IIS test proxy supplied an invalid client address."}, 503)
         g.client_address = str(getattr(address, "ipv4_mapped", None) or address)
+        if request.method == "POST" and request.headers.get("Origin") != origin:
+            return payload({"error": "Use the same test site to submit this request."}, 403)
 
     @app.after_request
     def private_response(response):
         response.headers["Cache-Control"] = "no-store"
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["Referrer-Policy"] = "same-origin"
+        response.headers["Content-Security-Policy"] = "frame-ancestors 'none'"
+        response.headers["X-Frame-Options"] = "DENY"
         return response
 
     @app.teardown_request
@@ -158,12 +162,14 @@ def create_app(origin, workspaces=None):
 
     @app.get(PREFIX)
     def viewer():
-        if request.method == "HEAD":
-            return Response(mimetype="text/html")
+        return Response(html, mimetype="text/html")
+
+    @app.post(PREFIX + "workspace")
+    def open_workspace():
         token, g.workspace = workspaces.acquire(request.cookies.get(COOKIE), g.client_address, create=True)
         if g.workspace is None:
-            return Response("No test workspace is available from this address. Reopen an existing browser profile or wait for a workspace to expire.", 503, mimetype="text/plain")
-        response = Response(html, mimetype="text/html")
+            return payload({"error": "No test workspace is available from this address. Reopen an existing browser profile or wait for a workspace to expire."}, 503)
+        response = payload({"ok": True})
         response.set_cookie(COOKIE, token, path=PREFIX, secure=secure, httponly=True, samesite="Strict")
         return response
 
@@ -235,8 +241,6 @@ def create_app(origin, workspaces=None):
     def action(route):
         if route not in JSON_ROUTES and route != "upload":
             return payload({"error": "Not available on the test site."}, 404)
-        if request.headers.get("Origin") != origin:
-            return payload({"error": "Use the same test site to submit this request."}, 403)
         session = existing_workspace()
         if session is None:
             return expired()

@@ -1,5 +1,11 @@
 # Validation and bug hunt — 2026-11-13
 
+## Hosted workspace entry — 2026-12-10
+
+- The original IIS landing page reserved a workspace on GET. The updated landing and redirect do not allocate workspaces. The same-origin workspace action is covered by 15 hosted tests, including missing and foreign origins, framing headers, and repeated opens using the same cookie.
+- Edge against a fresh offline IIS extraction showed the workspace button before allocation, then verified two independent browser profiles, file loading, retained settings on refresh, and PDF output.
+- The Windows build passed 73 Python tests, the Node suite, and archive and engine checks. Two optional private-recording tests skipped. The Windows package opened directly in Edge and passed mixed-file loading, saved-view restart, and export checks.
+
 ## Hosted analysis and saved-view limits — 2026-12-10
 
 - Focused generated-recording checks on the original source showed that the hosted viewer admitted chart output and repeated calculations beyond the new budgets and accepted views beyond the new count and byte limits.

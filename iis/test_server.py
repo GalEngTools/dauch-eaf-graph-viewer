@@ -35,18 +35,46 @@ class IisViewerTests(unittest.TestCase):
     def post(self, client, path, **kwargs):
         return client.post("/eaf/" + path, base_url=ORIGIN, headers={"Origin": ORIGIN, PROXY_ADDRESS_HEADER: SOURCE}, **kwargs)
 
+    def open_workspace(self, client, address=SOURCE):
+        return client.post("/eaf/workspace", base_url=ORIGIN,
+                           headers={"Origin": ORIGIN, PROXY_ADDRESS_HEADER: address}, json={})
+
     def load(self, client, name, values):
         recording = sample_fixture(("Power",), [(value,) for value in values], [(1000, 0), (1001, 0)])
         return self.post(client, "upload", query_string={"name": name}, data=recording)
 
+    def test_landing_and_external_requests_cannot_allocate_a_workspace(self):
+        for path in ("/eaf", "/eaf/"):
+            for method in ("GET", "HEAD"):
+                response = self.a.open(path, method=method, base_url=ORIGIN,
+                                       headers={PROXY_ADDRESS_HEADER: SOURCE, "Sec-Fetch-Site": "cross-site"},
+                                       follow_redirects=True)
+                self.assertEqual(response.status_code, 200)
+                self.assertNotIn("Set-Cookie", response.headers)
+                self.assertEqual(response.headers["Content-Security-Policy"], "frame-ancestors 'none'")
+                self.assertEqual(response.headers["X-Frame-Options"], "DENY")
+        self.assertFalse(self.sessions.entries)
+        for headers in ({}, {"Origin": "null"}, {"Origin": "https://elsewhere.example"}):
+            response = self.a.post("/eaf/workspace", base_url=ORIGIN,
+                                   headers={PROXY_ADDRESS_HEADER: SOURCE, **headers})
+            self.assertEqual(response.status_code, 403)
+            self.assertNotIn("Set-Cookie", response.headers)
+        self.assertFalse(self.sessions.entries)
+        self.assertEqual(self.open_workspace(self.a).status_code, 200)
+        self.assertEqual(self.open_workspace(self.a).status_code, 200)
+        self.assertEqual(len(self.sessions.entries), 1)
+
     def test_two_anonymous_sessions_isolate_data_and_settings(self):
         self.assertEqual(self.get(self.a, "state").status_code, 410)
         landing = self.get(self.a)
-        cookie = landing.headers["Set-Cookie"]
+        self.assertIn(b'data-hosted="true"', landing.data)
+        self.assertIn(b'id="openHostedWorkspace"', landing.data)
+        self.assertNotIn("Set-Cookie", landing.headers)
+        opened = self.open_workspace(self.a)
+        cookie = opened.headers["Set-Cookie"]
         for flag in ("Path=/eaf/", "Secure", "HttpOnly", "SameSite=Strict"):
             self.assertIn(flag, cookie)
-        self.assertIn(b'data-hosted="true"', landing.data)
-        self.assertEqual(self.get(self.b).status_code, 200)
+        self.assertEqual(self.open_workspace(self.b).status_code, 200)
         first = self.load(self.a, "alpha.rph", [1, 2]).json["id"]
         second = self.load(self.b, "beta.rph", [9, 10]).json["id"]
         self.assertEqual(self.post(self.a, "save", json={"name": "Workspace A", "signals": []}).status_code, 200)
@@ -64,7 +92,7 @@ class IisViewerTests(unittest.TestCase):
         self.assertEqual(self.get(self.a, "state").json["files"][0]["id"], first)
 
     def test_origin_guards_folder_routes_and_partial_load(self):
-        self.get(self.a)
+        self.open_workspace(self.a)
         self.assertEqual(self.load(self.a, "good.rph", [1, 2]).status_code, 200)
         self.assertEqual(self.post(self.a, "upload?name=bad.rph", data=b"truncated").status_code, 400)
         self.assertEqual([item["name"] for item in self.get(self.a, "state").json["files"]], ["good.rph"])
@@ -81,38 +109,37 @@ class IisViewerTests(unittest.TestCase):
                                    environ_overrides={"CONTENT_LENGTH": str(MAX_FILE + 1)}).status_code, 413)
 
     def test_idle_cleanup_and_workspace_limit(self):
-        self.get(self.a)
-        self.get(self.b)
+        self.open_workspace(self.a)
+        self.open_workspace(self.b)
         c = self.app.test_client()
-        self.assertEqual(self.get(c).status_code, 503)
+        self.assertEqual(self.open_workspace(c).status_code, 503)
         old = [Path(item.directory.name) for item in self.sessions.entries.values()]
         self.now += 61
         self.assertEqual(self.get(self.a, "state").status_code, 410)
         self.assertTrue(all(not path.exists() for path in old))
-        self.assertEqual(self.get(c).status_code, 200)
+        self.assertEqual(self.open_workspace(c).status_code, 200)
 
     def test_two_browser_limit_leaves_room_for_a_different_client(self):
-        self.assertEqual(self.get(self.a).status_code, 200)
-        self.assertEqual(self.get(self.b).status_code, 200)
+        self.assertEqual(self.open_workspace(self.a).status_code, 200)
+        self.assertEqual(self.open_workspace(self.b).status_code, 200)
         third = self.app.test_client()
-        self.assertEqual(self.get(third).status_code, 503)
-        other = {PROXY_ADDRESS_HEADER: "192.0.2.11"}
-        self.assertEqual(third.get("/eaf/", base_url=ORIGIN, headers=other).status_code, 200)
-        self.assertEqual(third.get("/eaf/state", base_url=ORIGIN, headers=other).status_code, 200)
+        self.assertEqual(self.open_workspace(third).status_code, 503)
+        self.assertEqual(self.open_workspace(third, "192.0.2.11").status_code, 200)
+        state = third.get("/eaf/state", base_url=ORIGIN, headers={PROXY_ADDRESS_HEADER: "192.0.2.11"})
+        self.assertEqual(state.status_code, 200)
         self.assertEqual(self.get(third, "state").status_code, 410)
         # A mapped IPv6 spelling remains in the original client's bucket.
-        alias = {PROXY_ADDRESS_HEADER: "::ffff:192.0.2.10"}
-        self.assertEqual(third.get("/eaf/", base_url=ORIGIN, headers=alias).status_code, 503)
+        self.assertEqual(self.open_workspace(third, "::ffff:192.0.2.10").status_code, 503)
 
     def test_activity_cannot_extend_absolute_lease(self):
-        self.get(self.a)
+        self.open_workspace(self.a)
         old = next(iter(self.sessions.entries.values()))
         self.now += 45
         self.assertEqual(self.get(self.a, "state").status_code, 200)
         self.now += 46
         self.assertEqual(self.get(self.a, "state").status_code, 410)
         self.assertFalse(Path(old.directory.name).exists())
-        self.assertEqual(self.get(self.a).status_code, 200)
+        self.assertEqual(self.open_workspace(self.a).status_code, 200)
 
     def test_secure_mode_requires_valid_address_from_loopback_proxy(self):
         self.assertEqual(self.a.get("/eaf/health", base_url=ORIGIN).status_code, 503)
@@ -131,11 +158,13 @@ class IisViewerTests(unittest.TestCase):
         app = create_app("http://127.0.0.1:8765", self.sessions)
         for address, expected in (("192.0.2.10", 200), ("192.0.2.11", 200), ("192.0.2.12", 503)):
             with self.subTest(address=address):
-                reply = app.test_client().get("/eaf/", headers={PROXY_ADDRESS_HEADER: address})
+                reply = app.test_client().post("/eaf/workspace",
+                                               headers={PROXY_ADDRESS_HEADER: address, "Origin": "http://127.0.0.1:8765"},
+                                               json={})
                 self.assertEqual(reply.status_code, expected)
 
     def test_upload_capacity_is_checked_before_reading_body(self):
-        self.get(self.a)
+        self.open_workspace(self.a)
         workspace = next(iter(self.sessions.entries.values()))
         workspace.session.max_bytes = 3
         with patch.object(Request, "get_data", autospec=True) as read:
@@ -148,8 +177,8 @@ class IisViewerTests(unittest.TestCase):
         self.assertEqual(self.load(self.a, "generated.rph", [2, 4]).status_code, 200)
 
     def test_parallel_uploads_reject_before_reading_and_leave_state_available(self):
-        self.get(self.a)
-        self.get(self.b)
+        self.open_workspace(self.a)
+        self.open_workspace(self.b)
         reading, release_read = Event(), Event()
         original = Request.get_data
 
@@ -176,7 +205,7 @@ class IisViewerTests(unittest.TestCase):
         self.assertEqual(self.load(self.b, "second.rph", [3, 4]).status_code, 200)
 
     def test_hosted_plot_budget_counts_gap_slots_and_hover_entries(self):
-        self.get(self.a)
+        self.open_workspace(self.a)
         file = sample_fixture(("Power",), [(1,), (2,), (3,)], [(1000, 0), (1010, 0), (1020, 0)])
         recording = self.post(self.a, "upload?name=gaps.rph", data=file)
         request = {"files": [recording.json["id"]], "signals": [{"name": "Power"}]}
@@ -195,7 +224,7 @@ class IisViewerTests(unittest.TestCase):
             self.assertEqual(len(xy.json["traces"][0]["customdata"]), 5)
 
     def test_hosted_calculation_budget_checks_before_evaluating(self):
-        self.get(self.a)
+        self.open_workspace(self.a)
         recording = self.load(self.a, "simple.rph", [2, 4]).json
         request = {"files": [recording["id"]], "signals": []}
         with patch("graph_viewer.MAX_HOSTED_ANALYSIS_WORK", 20):
@@ -215,7 +244,7 @@ class IisViewerTests(unittest.TestCase):
             self.assertEqual(scoped.json["periods"], [])
 
     def test_hosted_saved_view_count_allows_replace_and_delete(self):
-        self.get(self.a)
+        self.open_workspace(self.a)
         with patch("graph_viewer.MAX_HOSTED_SAVED_VIEWS", 2):
             view = {"name": "First", "signals": []}
             for name in ("First", "Second"):
@@ -229,7 +258,7 @@ class IisViewerTests(unittest.TestCase):
             self.assertEqual([item["name"] for item in self.get(self.a, "state").json["views"]], ["First", "Third"])
 
     def test_hosted_saved_view_bytes_reject_before_overwriting(self):
-        self.get(self.a)
+        self.open_workspace(self.a)
         self.assertEqual(self.post(self.a, "save", json={"name": "Keep", "signals": []}).status_code, 200)
         settings = next(iter(self.sessions.entries.values())).session.path / "views.json"
         original = settings.read_bytes()
