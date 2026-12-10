@@ -7,7 +7,7 @@ from flask import Request
 from pathlib import Path
 from xml.etree import ElementTree
 
-from graph_viewer import MAX_FILE
+from graph_viewer import MAX_FILE, evaluate_formula
 from iis.server import PROXY_ADDRESS_HEADER, ROOT, Workspaces, create_app
 from test_viewer import sample_fixture
 
@@ -174,6 +174,76 @@ class IisViewerTests(unittest.TestCase):
                     release_read.set()
                 self.assertEqual(first.result().status_code, 200)
         self.assertEqual(self.load(self.b, "second.rph", [3, 4]).status_code, 200)
+
+    def test_hosted_plot_budget_counts_gap_slots_and_hover_entries(self):
+        self.get(self.a)
+        file = sample_fixture(("Power",), [(1,), (2,), (3,)], [(1000, 0), (1010, 0), (1020, 0)])
+        recording = self.post(self.a, "upload?name=gaps.rph", data=file)
+        request = {"files": [recording.json["id"]], "signals": [{"name": "Power"}]}
+        with patch("graph_viewer.MAX_HOSTED_PLOT_VALUES", 8):
+            response = self.post(self.a, "plot", json=request)
+            self.assertEqual(response.status_code, 400)
+            self.assertIn("hosted output limit", response.json["error"])
+        with patch("graph_viewer.MAX_HOSTED_PLOT_VALUES", 24):
+            ordinary = self.post(self.a, "plot", json=request)
+            self.assertEqual(ordinary.json["traces"][0]["y"], [1, None, 2, None, 3])
+            xy = self.post(self.a, "plot", json={**request, "x": "signal", "x_signal": "Power"})
+            self.assertIn("hosted output limit", xy.json["error"])
+        with patch("graph_viewer.MAX_HOSTED_PLOT_VALUES", 25):
+            xy = self.post(self.a, "plot", json={**request, "x": "signal", "x_signal": "Power"})
+            self.assertEqual(xy.status_code, 200)
+            self.assertEqual(len(xy.json["traces"][0]["customdata"]), 5)
+
+    def test_hosted_calculation_budget_checks_before_evaluating(self):
+        self.get(self.a)
+        recording = self.load(self.a, "simple.rph", [2, 4]).json
+        request = {"files": [recording["id"]], "signals": []}
+        with patch("graph_viewer.MAX_HOSTED_ANALYSIS_WORK", 20):
+            small = {**request, "calculated_signals": [{"name": "Derived", "formula": "Power + 1"}]}
+            self.assertEqual(self.post(self.a, "plot", json=small).json["traces"][0]["y"], [3, 5])
+            for formula in ("Power + Power + Power + Power", "Power + Power + Power + Missing"):
+                large = {**request, "calculated_signals": [{"name": "Derived", "formula": formula}]}
+                with self.subTest(formula=formula), patch("graph_viewer.evaluate_formula", wraps=evaluate_formula) as evaluate:
+                    for route in ("plot", "heat-summary", "historical-report"):
+                        response = self.post(self.a, route, json=large)
+                        self.assertEqual(response.status_code, 400)
+                        self.assertIn("hosted calculation limit", response.json["error"])
+                    evaluate.assert_not_called()
+            large["from_date"] = "2000-01-01"
+            scoped = self.post(self.a, "historical-report", json=large)
+            self.assertEqual(scoped.status_code, 200)
+            self.assertEqual(scoped.json["periods"], [])
+
+    def test_hosted_saved_view_count_allows_replace_and_delete(self):
+        self.get(self.a)
+        with patch("graph_viewer.MAX_HOSTED_SAVED_VIEWS", 2):
+            view = {"name": "First", "signals": []}
+            for name in ("First", "Second"):
+                self.assertEqual(self.post(self.a, "save", json={**view, "name": name}).status_code, 200)
+            denied = self.post(self.a, "save", json={**view, "name": "Third"})
+            self.assertEqual(denied.status_code, 400)
+            self.assertIn("saved-view limit", denied.json["error"])
+            self.assertEqual(self.post(self.a, "save", json={**view, "group": "Updated"}).status_code, 200)
+            self.assertEqual(self.post(self.a, "delete-view", json={"name": "Second"}).status_code, 200)
+            self.assertEqual(self.post(self.a, "save", json={**view, "name": "Third"}).status_code, 200)
+            self.assertEqual([item["name"] for item in self.get(self.a, "state").json["views"]], ["First", "Third"])
+
+    def test_hosted_saved_view_bytes_reject_before_overwriting(self):
+        self.get(self.a)
+        self.assertEqual(self.post(self.a, "save", json={"name": "Keep", "signals": []}).status_code, 200)
+        settings = next(iter(self.sessions.entries.values())).session.path / "views.json"
+        original = settings.read_bytes()
+        with patch("graph_viewer.MAX_HOSTED_VIEW_BYTES", len(original)):
+            denied = self.post(self.a, "save", json={"name": "Keep", "signals": [], "group": "Extra"})
+            self.assertEqual(denied.status_code, 400)
+            self.assertIn("storage limit", denied.json["error"])
+            self.assertEqual(settings.read_bytes(), original)
+            self.assertEqual(self.get(self.a, "state").json["views"][0]["group"], "")
+        with patch("graph_viewer.MAX_HOSTED_VIEW_BYTES", len(original) - 1):
+            state = self.get(self.a, "state").json
+            self.assertEqual([view["name"] for view in state["views"]], ["Keep"])
+            self.assertIn("Original settings retained", state["warning"])
+        self.assertEqual(settings.read_bytes(), original)
 
     def test_proxy_template_paths_and_limit(self):
         config = ElementTree.parse(ROOT / "iis" / "web.config")

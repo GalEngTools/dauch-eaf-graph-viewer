@@ -84,7 +84,7 @@ class Workspaces:
                 if active_for_address < self.per_address:
                     token = secrets.token_urlsafe(32)
                     directory = TemporaryDirectory(prefix="eaf-iis-")
-                    item = Workspace(directory, Session(directory.name, max_bytes=MAX_FILE), address,
+                    item = Workspace(directory, Session(directory.name, max_bytes=MAX_FILE, hosted=True), address,
                                      0, now, now + self.lease_seconds)
                     self.entries[token] = item
             if item is not None:

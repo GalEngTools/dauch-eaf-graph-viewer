@@ -36,7 +36,7 @@ When both heat tags are present, valid `HeatNo` values take priority and invalid
 
 Filename fallback validates the complete trailing digit run against the supported heat-number range.
 
-The [EAF-28 IIS test guide](IIS_PROTOTYPE.md) covers the login-free test deployment. The prototype isolates recordings and temporary settings by browser workspace and keeps the browser pickers. The test proxy must set the client-address header from IIS connection metadata. The backend bounds workspace leases and admits one upload at a time. Verify the test site's IIS proxy and representative upload sizes before production deployment.
+The [EAF-28 IIS test guide](IIS_PROTOTYPE.md) covers the login-free test deployment. The prototype isolates recordings and temporary settings by browser workspace and keeps the browser pickers. The test proxy must set the client-address header from IIS connection metadata. The backend bounds workspace leases and admits one upload at a time. Hosted analysis and saved views also have per-request and per-workspace limits. Verify the test site's IIS proxy and representative upload sizes before production deployment.
 
 ## Current publication and licensing
 

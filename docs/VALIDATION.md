@@ -1,5 +1,11 @@
 # Validation and bug hunt — 2026-11-13
 
+## Hosted analysis and saved-view limits — 2026-12-10
+
+- Focused generated-recording checks on the original source showed that the hosted viewer admitted chart output and repeated calculations beyond the new budgets and accepted views beyond the new count and byte limits.
+- Fourteen hosted adapter tests passed after the change. Boundary checks cover gaps, X–Y hover metadata, post-date-filter calculation admission, view replacement, deletion, and preserving the prior saved data when a write exceeds storage.
+- Edge passed two-profile isolation, plotting, saved views, invalid file handling, and PDF output in a fresh loopback extraction of the IIS ZIP after an offline dependency install. The Windows build passed 73 Python tests, Node, and the archive and engine smoke checks. Two optional private-recording tests skipped.
+
 ## Hosted viewer request and workspace limits — 2026-12-10
 
 - Ten IIS adapter tests passed. The tests cover upload admission and preflight, continued state requests during an upload, source-address limits, and idle and absolute expiry.
