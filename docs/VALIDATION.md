@@ -6,6 +6,34 @@
 - Edge checked generated recordings against source and the freshly extracted Windows engine. A mismatched key sent no WebSocket application data to the running engine. With the matching key, the browser loaded a valid recording, rejected an invalid recording, and showed restart guidance after the owned engine stopped.
 - The packaged WinForms drop harness loaded both valid recordings in a mixed batch, displayed the corrupt recording warning and accepted a later drop. The packaged recovery check restored views, annotations and the configured folder.
 
+## Hosted workspace entry — 2026-12-10
+
+- The original IIS landing page reserved a workspace on GET. The updated landing and redirect do not allocate workspaces. The same-origin workspace action is covered by 15 hosted tests, including missing and foreign origins, framing headers, and repeated opens using the same cookie.
+- Edge against a fresh offline IIS extraction showed the workspace button before allocation, then verified two independent browser profiles, file loading, retained settings on refresh, and PDF output.
+- The Windows build passed 73 Python tests, the Node suite, and archive and engine checks. Two optional private-recording tests skipped. The Windows package opened directly in Edge and passed mixed-file loading, saved-view restart, and export checks.
+
+## Hosted analysis and saved-view limits — 2026-12-10
+
+- Focused generated-recording checks on the original source showed that the hosted viewer admitted chart output and repeated calculations beyond the new budgets and accepted views beyond the new count and byte limits.
+- Fourteen hosted adapter tests passed after the change. Boundary checks cover gaps, X–Y hover metadata, post-date-filter calculation admission, view replacement, deletion, and preserving the prior saved data when a write exceeds storage.
+- Edge passed two-profile isolation, plotting, saved views, invalid file handling, and PDF output in a fresh loopback extraction of the IIS ZIP after an offline dependency install. The Windows build passed 73 Python tests, Node, and the archive and engine smoke checks. Two optional private-recording tests skipped.
+
+## Hosted viewer request and workspace limits — 2026-12-10
+
+- Ten IIS adapter tests passed. The tests cover upload admission and preflight, continued state requests during an upload, source-address limits, and idle and absolute expiry.
+- Edge used two independent profiles against the freshly extracted IIS package after an offline install. File handling, workspace isolation, saved views, and PDF output passed on loopback.
+- The Windows build passed 73 Python tests, Node, and archive and engine checks. Two optional private-recording tests skipped.
+- The actual IIS HTTPS test still needs to verify the rewrite rule and its allowed client-address server variable.
+
+## EAF-28 IIS prototype — 2026-12-10
+
+- Four hosted-adapter tests passed on Windows. They cover anonymous workspace isolation, expiry, origin checks, disabled server-folder routes, invalid uploads, and the proxy template's path and size limit.
+- Edge against the loopback Waitress site passed with two separate browser profiles, generated RPHs, an invalid RPH mixed with a valid one, distinct plotted values and saved views, session refresh, and a PDF export.
+- Waitress accepted a 134,087,183-byte generated RPH and rejected a declared 134,217,729-byte upload with HTTP 413.
+- The desktop Windows build passed 73 Python tests, Node, and the archive and engine smoke checks. Two optional private-recording tests skipped.
+- A fresh IIS ZIP extraction installed all 12 wheels without a package index. The extracted backend passed the two-profile Edge scenario.
+- IIS configuration access was unavailable from the development account. The proxy template was checked as XML. End-to-end IIS routing, HTTPS and upload handling, resource measurements, and rollback remain for the dedicated test server.
+
 ## Heat aggregates by recording heat number — 2026-12-09
 
 - The filename fallback regression checks a leading-zero heat number and the maximum supported heat number. The old packaged viewer merged `capture-100000000042.rph` into heat 42 by dropping leading digits. The corrected viewer keeps heat 42's valid recording and warns that the oversized number is unavailable.
@@ -135,7 +163,7 @@
 
 - Forty-eight Python tests and the Node cursor suite passed. Two older private-recording tests skipped. New assertions covered both header classifications, unchanged decoded readings and timestamps, and rejection without disturbing already loaded files.
 - The refreshed Windows package verifier passed generated legacy and VisualKB examples. Packaged Edge showed the recognized header on each filename, rendered a mixed overlay, and kept both valid recordings after rejecting an unrecognized file.
-- The packaged engine also passed all 644 signals on both axes, UTC timestamps, and truncated-file rejection for each of four local VisualKB recordings. Tests kept the original files local and untouched. Additional layouts still need examples.
+- The packaged engine also passed all recorded signals on both axes, UTC timestamps, and truncated-file rejection with local VisualKB recordings. Tests kept the original files local and untouched. Additional layouts still need examples.
 
 ## EAF-24 report PDFs — 2026-12-08
 
@@ -372,10 +400,10 @@ C2F74BBA88AADBA540181F0D439E042A26E2FABAD64EF43657E1A196692FC112
 | Check | Result and scope |
 | --- | --- |
 | Full original workspace regression | 19 Python test methods passed: six analysis, five report and eight graph tests. CSV predecessor code is not part of this graph repository. |
-| Graph source tests | All eight passed with the five private real RPHs. Repeated after portable fixture discovery was added. |
+| Graph source tests | All eight passed with local RPH recordings. Repeated after portable fixture discovery was added. |
 | Pin JavaScript tests | Passed: dual-axis/UTC/reversed-axis math, ten-point cap, immutable values, remove/reuse, context changes, single clicks, rapid separate clicks, drag, double-click, cancel and right-click handling. |
 | Fresh extracted packaged engine | Passed: one private RPH plus five derived comparison variants, individual preset plots, overlays, all signals individually, all available line widths and plot modes, saved-view restart, malformed-file rejection and offline asset loading. |
-| Packaged Windows launcher | Passed: starts its engine, accepts an automated six-file drop event, loads exactly six distinct recordings, re-enables selection and closes its owned engine. Inputs: five real files plus one derived variant. This was event injection, not a physical mouse drag. |
+| Packaged Windows launcher | Passed: starts its engine, accepts an automated multi-file drop event and loads the expected recordings, re-enables selection and closes its owned engine. Inputs included a derived variant. This was event injection, not a physical mouse drag. |
 | Browser, actual packaged engine | Passed: ten pins, rejection of an eleventh, remove/select/clear, Live cursor, persistence after pointer leaves, wheel/drag zoom, double-click reset, scatter and both modes, right-only axis, UTC timestamps, context clearing and file cycling/filtering. |
 | Stale/error rendering | Plot-limit error hid the old chart and cleared pins; rapid style changes completed without final-run browser errors. Corrected trace IDs survived file filtering. |
 | Layout | Final 1912 × 948 viewport had equal document/viewport dimensions, without page overflow. Sidebar remained independently scrollable. |
@@ -427,8 +455,8 @@ This runtime release adds true signal-versus-signal plotting. It was rebuilt in 
 | Source regression | All 11 Python methods passed, including both private-real-recording checks (no skips). Node coordinate/pin regressions and inline JavaScript syntax passed. |
 | Pairing correctness | Generated-from-scratch recordings verified same-row X/Y pairs, repeated/decreasing X, gap insertion, timestamps, left/right Y, identity X=Y, missing X, NaN/infinity handling and isolation across recordings. Old time views and invalid X settings were checked. |
 | Fresh extracted engine | Passed against one real RPH plus five derived variants: all 644 columns individually on Y and as X; 30 individual preset plots; five preset overlays; six-file X–Y in Lines, Scatter and Both; line widths; saved time/X–Y views after restart; malformed-file rejection; offline assets. |
-| Actual Windows launcher | Automated WinForms drop harness loaded five real files plus one distinct derived variant and re-enabled file selection. This is event injection, not physical mouse dragging. |
-| Browser with packaged engine | Five real recordings: X/Y selection, right-only Y, overlays and filtering, individual cycling, UTC/time switching, same-sample tooltip timestamps, ten-pin cap, wheel zoom and double-click reset, unchanged pinned values after zoom, context clearing, saved-view restore/reload and exported X/Y JSON. |
+| Actual Windows launcher | Automated WinForms drop harness loaded multiple recordings including a derived variant and re-enabled file selection. This is event injection, not physical mouse dragging. |
+| Browser with packaged engine | Local recording checks covered X/Y selection, right-only Y, overlays and filtering, individual cycling, UTC/time switching, same-sample tooltip timestamps, ten-pin cap, wheel zoom and double-click reset, unchanged pinned values after zoom, context clearing, saved-view restore/reload and exported X/Y JSON. |
 | Error recovery | Missing X remained selected and was reported per file. Five-million-point rejection hid the old graph and cleared pins. Selecting a valid saved view recovered. No JavaScript warnings/errors were observed during the final valid-view checks. |
 | Layout/races | Rapid Lines/Scatter/Both changes and a 1366 × 768 viewport check passed. Long Y descriptions are capped; Plotly's redundant responsive handler is disabled in favor of the existing serialized resize queue. The 1912 × 948 view had no document overflow. |
 | Archive/guides | Shipped frontend bytes matched the browser-tested source. Local Markdown links/anchors passed. No RPH/CSV recordings or drop harness are included. The local README, walkthrough and START HERE explain X/Y selection and rollback limitations. |
@@ -436,7 +464,7 @@ This runtime release adds true signal-versus-signal plotting. It was rebuilt in 
 
 Browser testing was against the newly built packaged engine; the fresh extracted ZIP engine was separately exercised by the automated suite. The exported configuration JSON was inspected after the browser download completed. A new native Import file-picker round trip was not performed; X–Y save/validation/restart is covered by source and packaged tests. Historical v1.0.0 interaction evidence above remains dated evidence, not a claim every earlier browser action was repeated.
 
-The original five RPH files remained local and unchanged. No clean-machine or broader browser/Windows qualification, physical drag acceptance, signing or Sergio end-user acceptance is claimed. Pins remain temporary cursor coordinates, not sampled readings. v1.0.x cannot read new X–Y views; preserve pre-upgrade settings for rollback.
+The original RPH files remained local and unchanged. No clean-machine or broader browser/Windows qualification, physical drag acceptance, signing or Sergio end-user acceptance is claimed. Pins remain temporary cursor coordinates, not sampled readings. v1.0.x cannot read new X–Y views; preserve pre-upgrade settings for rollback.
 
 Windows v1.1.0 ZIP SHA-256:
 
@@ -538,6 +566,18 @@ This run exercised the packaged engine on the development host. The [acceptance 
 - Windows Edge reproduced formatting of angle-bracket text in a generated X signal label. The source and freshly extracted Windows package displayed those characters literally, kept ordinary ampersands, and preserved a literal entity spelling.
 - The Windows release build passed 73 Python tests, the Node cursor suite, and archive and engine checks. Two optional private-recording tests skipped.
 
+## Hosted recording count and formula work — 2026-12-10
+
+IIS adapter tests used two-row generated recordings and reduced thresholds. They checked count rejection before reading an upload, capacity recovery after removal, and formula-budget rejection before evaluation. A constant history calculation within budget returned the correct mean without summing uniform samples.
+
+A fresh IIS ZIP installed from its offline wheelhouse. Headless Edge on loopback checked a constant history calculation, the recording-limit message, reload, and replacement after removal. The Windows build passed its source, archive, and extracted engine checks. Two optional private-recording tests skipped.
+
+## Independent IIS upload staging — 2026-12-10
+
+Adapter tests use generated recordings to check that a second workspace can upload a small file and finish its own staged transfer while the first workspace has a transfer open. They also check transfer ownership, part size and order, abandoned transfer cleanup, and retry after the decoder is freed.
+
+Edge tested a freshly extracted IIS package installed from its offline wheelhouse. Two browser profiles verified upload isolation while one transfer was open, and a recording larger than 2 MiB completed in two parts. HTTPS behind IIS/ARR remains a separate test-server check.
+
 ## Desktop resource limits — 2026-12-10
 
 - Generated recordings verify inclusive date filters, deduplication, per-folder limits, bounded error details, and retention of valid files alongside file errors. Socket tests verify the inactivity timeout and handler limit with stand-ins for accepted connections, then check that a finished handler frees its slot.
@@ -548,3 +588,9 @@ This run exercised the packaged engine on the development host. The [acceptance 
 
 - In-memory handler checks used a simulated clock and socket. Before the change, the handler accepted a request even when reading its request line or headers took more than 20 seconds. With the deadline in place, both requests closed before dispatch. A generated RPH upload with timely headers and a body read over more than 20 seconds was accepted because each body read kept the existing inactivity timeout.
 - The Windows build ran 80 Python tests with two optional private-recording skips, passed the Node cursor suite and archive checks, and plotted generated legacy and VisualKB recordings through the freshly extracted engine. Edge uploaded a generated recording through the file input and displayed the expected Current1 trace.
+
+## Hosted recording metadata and chart diagnostics — 2026-12-10
+
+- Adapter tests used two-row generated recordings and reduced limits. They checked the exact JSON byte boundary with quotes, backslashes, and a non-ASCII filename. They also verified the staged VisualKB path, deduplication, capacity recovery on removal, and cached state. Plot tests verified that both missing-input and curve-fit details are bounded, with available traces and an omitted-detail count.
+- A fresh IIS ZIP installed from its bundled offline wheelhouse. Edge on loopback checked literal signal names, chart values, the metadata limit message, replacement after removal, and the chart's omitted-detail message. Edge against the freshly extracted Windows engine verified the same labels and values and displayed the complete diagnostic list.
+- The source suite passed 99 tests with two optional private-recording skips. The Node cursor suite and Windows archive and extracted-engine checks passed. The browser check exercised the loopback adapter on the development host. IIS reverse proxy and clean-machine acceptance remain open.

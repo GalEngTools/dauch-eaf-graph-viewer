@@ -71,7 +71,7 @@ The [shared comparison discussion](https://chatgpt.com/share/6b1819d0-bdb0-83ea-
 
 | ID | Feature | Status | Current behavior and remaining work |
 | --- | --- | --- | --- |
-| EAF-28 | IIS intranet hosting | Deferred to finalization | Prototype the viewer on the existing closed IIS site after the desktop backlog and Windows acceptance checks are complete. Use existing site access restrictions without an app login. Verify that simultaneous browser sessions keep uploads and saved views separate. Check representative RPH uploads, cleanup, and rollback before deployment. |
+| EAF-28 | IIS intranet hosting | Prototype | The login-free prototype and dedicated test-site configuration are in source. Complete the real IIS test-site checks for concurrent workspaces, upload size, cleanup, and rollback. See the [IIS test guide](IIS_PROTOTYPE.md). |
 | EAF-29 | Final bug hunt | In progress | The Windows package passed heat interval navigation, saved-view JSON transfer, report PDF render and recording recovery checks. See [dated validation](VALIDATION.md#v16-exports-and-recovery--2026-12-09). |
 | EAF-30 | Full Dauch theming | Planned | Carry the Dauch visual identity through the Windows launcher, browser viewer, and image exports. Check chart readability and keyboard focus after applying the theme. |
 | EAF-31 | Daybreak security scan | Optional | Decide whether to run a Daybreak scan on the release candidate. If selected, review the findings and track confirmed fixes. |

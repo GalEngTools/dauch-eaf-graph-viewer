@@ -107,6 +107,8 @@ Run release verification with Python optimization disabled so its assertions run
 
 Review staged files for recordings, generated output, secrets, and local paths. Commit source/docs, tag the tested revision, and upload the Windows ZIP, source ZIP and a SHA-256 manifest to a GitHub release under the authorized repository visibility. Verify the remote commit, release tag, uploaded sizes and downloaded checksum. Record any code-versus-runtime differences in the release notes. Keep original ZIPs for rollback.
 
+For a dual IIS and Windows release, use the same tested commit for both packages. From x64 Windows Python 3.12, run `python -m iis.package_release --version X.Y.Z` to create the IIS ZIP with the offline wheelhouse. Extract it into an empty directory, install from its bundled wheels, and complete the [IIS test guide](IIS_PROTOTYPE.md). Add the IIS ZIP digest to the release SHA-256 manifest without changing the Windows asset name. The GitHub release should carry both platform ZIPs under the same version tag. The source ZIP includes the IIS adapter, configuration, and build and test files.
+
 ## Publish an updater-compatible release
 
 For a release tagged `vX.Y.Z`, build with `.\build_graph_viewer.ps1 -ReleaseVersion X.Y.Z` before running the packager. Upload the existing Windows ZIP name and `SHA256SUMS.txt` to the stable GitHub release. The manifest must include the Windows ZIP filename and its SHA-256. Windows update acceptance should exercise declining the prompt, checksum rejection, restart, saved views, and recovery after a locked installation.

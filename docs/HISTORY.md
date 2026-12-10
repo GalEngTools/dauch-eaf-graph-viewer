@@ -1,5 +1,9 @@
 # Project history and handoff
 
+## EAF-28 IIS prototype — 2026-12-10
+
+Added a login-free hosted adapter and a dedicated IIS test-site configuration. The prototype reuses the viewer and recording engine and gives each browser session a temporary workspace. The prototype creates a workspace after an explicit same-origin action and prevents the viewer from being framed. It enforces an absolute workspace lease and a per-address allowance. It checks the remaining recording capacity before reading upload bodies and admits one upload at a time. Hosted charts count gap placeholders and hover data before rendering, and hosted analysis and saved views have separate resource limits. See the [IIS test guide](IIS_PROTOTYPE.md).
+
 ## Purpose and scope changes
 
 On 2026-12-10, desktop browser and launcher uploads began verifying the engine on the upload connection before transferring recordings.
@@ -46,7 +50,7 @@ On 2026-12-08, EAF-25 exposed the recognized legacy or VisualKB RPH header and e
 
 The primary product is the Windows RPH viewer. The entry point is `EAFGraphViewer.cs`; its service is `graph_viewer.py`. See DEVELOPMENT for source/build/test instructions and VALIDATION for the completed evidence. Runtime data remains local, saved views use the per-user application directory, and pins are session-only overlays.
 
-The original CSV notebook/report tools remain in the originating local workspace. They were regression-tested there but are not shipped as part of the graph viewer. Do not silently reintroduce CSV input or imply six real RPH fixtures: five real RPHs were supplied, while some six-file tests use derived variants.
+The original CSV notebook/report tools remain in the originating local workspace. They were regression-tested there but are not shipped as part of the graph viewer. The viewer does not support CSV input. Some multi-file RPH tests included derived variants.
 
 The local Work Historian accepted documentation/project organization after verifying the private v1.0.0 publication at `b121b18ecb78b2f718d2642738cc88cdb1c9a94f`. Reporter Recreation retains implementation ownership. Use [current handoff](HANDOFF.md) for responsibilities and next actions, and [the dated standards review](HISTORIAN-REVIEW-2026-11-13.md) for the subsequent documentation changes. Local portfolio records link this repository rather than duplicate its technical handbook.
 
@@ -70,7 +74,7 @@ Potential extensions such as persisted annotations, including pins in image expo
 
 Sergio clarified that choosing X versus Y means one recorded variable on the horizontal axis and another on the vertical axis. Added a single X tag selector, Y checkboxes with left/right scales, default Scatter on entering X–Y, sample-paired traces and timestamps, variable-aware cursor/pin labels, and saved/exported X selections. Time-based starter views remain available.
 
-The bug hunt covered same-row pairing, nonmonotonic/duplicate X, missing/nonfinite values, gaps, file isolation, persistence, zoom/pins, stale errors and rapid display changes. The clean Windows build passed source, browser, all-644-axis packaged-engine checks and an automated native drop check with five real recordings plus one derived variant. Updated the packaged program guides and included the historian's project/Python/distribution notice collection. See VALIDATION for scope and limits. The user-authorized public GitHub release is a new immutable version; prior releases remain intact.
+The bug hunt covered same-row pairing, nonmonotonic/duplicate X, missing/nonfinite values, gaps, file isolation, persistence, zoom/pins, stale errors and rapid display changes. The clean Windows build passed source, browser, packaged-engine checks for all recorded axes and an automated native drop check that included a derived variant. Updated the packaged program guides and included the historian's project/Python/distribution notice collection. See VALIDATION for scope and limits. The user-authorized public GitHub release is a new immutable version; prior releases remain intact.
 
 ## Sample filtering in source — 2026-12-08
 
@@ -344,6 +348,12 @@ Final aggregation flags conflicting values at the latest recorded timestamp so f
 
 Recorded X-axis names display literal text in charts, including ampersands, angle brackets, and entity spellings.
 
+## Hosted recording count and formula work — 2026-12-10
+
+Hosted workspaces now count retained recordings as well as their bytes. Hosted analysis charges per-row work for every calculated result. Summary statistics return the value directly as the mean when all finite samples are equal.
+
+Each hosted workspace now stages its own upload. A single decoder still limits the memory used by completed uploads.
+
 ## Desktop resource limits — 2026-12-10
 
 Windows saved-folder loads report when they reach a processing limit. The loopback engine bounds concurrent request handlers and retires idle connections.
@@ -351,3 +361,7 @@ Windows saved-folder loads report when they reach a processing limit. The loopba
 ## Desktop HTTP header deadline — 2026-12-10
 
 The loopback engine allows 20 seconds total to read the request line and headers before routing the request. After parsing the headers, the engine restores the socket inactivity timeout for request bodies and responses. See [validation](VALIDATION.md#desktop-http-header-deadline--2026-12-10).
+
+## Hosted recording metadata and chart diagnostics — 2026-12-10
+
+IIS workspaces now budget their recording metadata as well as recording bytes. Hosted plots bound the number of diagnostics they collect and report how many additional details were omitted.

@@ -1953,7 +1953,9 @@ class ReleaseVerifierTests(unittest.TestCase):
                 for name in (f"{app}.exe", "LICENSE", "CHANGELOG.md"):
                     archive.writestr(f"{app}/{name}", "generated fixture")
             with ZipFile(root / "Dauch_EAF_Graph_Viewer_Source.zip", "w") as archive:
-                for name in ("LICENSE", "CHANGELOG.md", "build_windows_release.ps1", "verify_windows_release.py"):
+                for name in ("LICENSE", "CHANGELOG.md", "build_windows_release.ps1", "verify_windows_release.py",
+                             "iis/package_release.py", "iis/requirements.txt", "iis/server.py", "iis/test_server.py",
+                             "iis/web.config", "docs/IIS_PROTOTYPE.md"):
                     archive.writestr(name, "generated fixture")
 
             checked = []

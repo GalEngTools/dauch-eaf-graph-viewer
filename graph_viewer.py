@@ -28,7 +28,7 @@ import webbrowser
 
 import numpy as np
 from plotly.offline import get_plotlyjs
-from calculated_signals import compile_formula, evaluate_formula, finite_or_nan
+from calculated_signals import compile_formula, evaluate_formula, finite_or_nan, formula_work_units
 from rph_reader import read_rph
 from standard_views import STANDARD_VIEWS
 
@@ -45,6 +45,15 @@ Y_AXIS_IDS = {"left": "y", "right": "y2", "left2": "y3", "right2": "y4"}
 MAX_SETTINGS = 2 * 1024 * 1024
 MAX_ANNOTATIONS = 300
 MAX_SAMPLE_POINTS = 5_000_000
+MAX_HOSTED_PLOT_VALUES = 1_000_000
+MAX_HOSTED_ANALYSIS_WORK = 12_000_000
+MAX_HOSTED_RECORDINGS = 256
+MAX_HOSTED_METADATA_SIGNALS = 32_768
+MAX_HOSTED_METADATA_BYTES = 4 * 1024 * 1024
+MAX_HOSTED_PLOT_DIAGNOSTICS = 100
+MAX_HOSTED_SAVED_VIEWS = 64
+MAX_HOSTED_VIEW_BYTES = 512 * 1024
+MAX_CURVE_POINTS = 96
 SAMPLE_PREVIEW_LIMIT = 100
 RECORDING_FOLDER_CHANGED = "The saved folder changed in another window. Refresh the page and try again."
 SAMPLE_FIELDS = ("recording", "recording_id", "sample", "utc", "elapsed_minutes",
@@ -89,7 +98,7 @@ def is_finite_number(value):
 def replace_settings(path, values, limit=None):
     serialized = json.dumps(values, indent=2, allow_nan=False)
     if limit is not None and len(serialized) > limit:
-        raise ValueError("Saved annotations exceed the storage limit. Remove an item before adding another.")
+        raise ValueError(f"Saved {path.stem} exceed the storage limit. Remove an item before adding another.")
     temp = path.with_name(f"{path.stem}-{secrets.token_hex(8)}.tmp")
     try:
         temp.write_text(serialized, encoding="utf-8", newline="\n")
@@ -413,7 +422,8 @@ def summarize_samples(samples):
         return {"count": 0, "min": None, "max": None, "mean": None, "stddev": None, "final": None}
     low, high = float(samples.min()), float(samples.max())
     span = high - low
-    mean = sample_mean(samples)
+    # Uniform finite values need no sum, even when their sum would overflow.
+    mean = (low or 0.0) if span == 0 else sample_mean(samples)
     if span == 0:
         stddev = 0.0
     elif np.isfinite(span):
@@ -567,7 +577,7 @@ def polynomial_fit(x, y, degree):
     model, (_, rank, _, _) = np.polynomial.Polynomial.fit(x, scaled, degree, domain=[low, high], full=True)
     if rank <= degree:
         raise ValueError("not enough numerically distinct X values")
-    steps = 2 if degree == 1 else min(96, max(16, len(x)))
+    steps = 2 if degree == 1 else min(MAX_CURVE_POINTS, max(16, len(x)))
     curve_x = np.linspace(low, high, steps)
     with np.errstate(over="ignore", invalid="ignore"):
         curve_y = model(curve_x) * scale + offset
@@ -627,8 +637,39 @@ class ViewAlreadyExists(ValueError):
         super().__init__(f"A saved view named {self.view_name!r} already exists.")
 
 
+def recording_metadata(key, file):
+    recording = file["recording"]
+    return {"id": key, "name": file["name"], "signals": recording.names,
+            "rows": len(recording.milliseconds),
+            "minutes": (recording.milliseconds[-1] - recording.milliseconds[0]) / 60_000,
+            "start": timestamp_utc(recording.milliseconds[0]).isoformat(),
+            "gaps": recording.gaps, "nonfinite": int(np.sum(~np.isfinite(recording.values))),
+            "rph_layout": recording.layout}
+
+
+class PlotDiagnostics:
+    def __init__(self, limit):
+        self.limit = limit
+        self.details = []
+        self.omitted = 0
+
+    def append(self, detail):
+        if self.limit is None or len(self.details) < self.limit:
+            self.details.append(detail)
+        else:
+            self.omitted += 1
+
+    def messages(self):
+        if not self.omitted:
+            return self.details
+        noun = "detail" if self.omitted == 1 else "details"
+        return [*self.details, f"{self.omitted:,} additional {noun} omitted."]
+
+
 class Session:
-    def __init__(self, views):
+    def __init__(self, views, *, max_bytes=MAX_SESSION, hosted=False):
+        self.max_bytes = max_bytes
+        self.hosted = hosted
         self.path = Path(views)
         self.path.mkdir(parents=True, exist_ok=True)
         self.files = {}
@@ -642,9 +683,13 @@ class Session:
         saved = self.path / "views.json"
         if not saved.exists():
             return {}
+        if self.hosted and saved.stat().st_size > MAX_HOSTED_VIEW_BYTES:
+            raise ValueError("Saved views exceed the hosted storage limit.")
         values = json.loads(saved.read_text(encoding="utf-8"))
         if not isinstance(values, list):
             raise ValueError("Saved views must be a list.")
+        if self.hosted and len(values) > MAX_HOSTED_SAVED_VIEWS:
+            raise ValueError("Saved views exceed the hosted view count limit.")
         views = {}
         for value in values:
             view = validate_view(value)
@@ -663,6 +708,13 @@ class Session:
                 # Never silently overwrite damaged settings when starting up.
                 self.warning = "Saved views could not be read. Original settings retained; fix or move views.json before saving."
 
+    def check_recording_capacity(self, size):
+        with self.lock:
+            if self.hosted and len(self.files) >= MAX_HOSTED_RECORDINGS:
+                raise ValueError(f"Workspace reached the {MAX_HOSTED_RECORDINGS}-recording limit. Remove a recording before adding another.")
+            if sum(f["bytes"] for f in self.files.values()) + size > self.max_bytes:
+                raise ValueError(f"Session is full ({self.max_bytes // (1024 * 1024)} MB). Remove a recording before adding another.")
+
     def add(self, name, raw):
         if not name.lower().endswith(".rph"):
             raise ValueError("Choose an RPH file.")
@@ -670,12 +722,33 @@ class Session:
         with self.lock:
             if key in self.files:
                 return self.metadata(key)
-            if sum(f["bytes"] for f in self.files.values()) + len(raw) > MAX_SESSION:
-                raise ValueError("Session is full (512 MB). Remove a recording before adding another.")
+            self.check_recording_capacity(len(raw))
             rec = read_rph(raw)
-            self.files[key] = {"name": name.replace("\\", "/").split("/")[-1], "recording": rec, "bytes": len(raw), "style": self.next_style}
+            file = {"name": name.replace("\\", "/").split("/")[-1], "recording": rec,
+                    "bytes": len(raw), "style": self.next_style}
+            metadata = recording_metadata(key, file)
+            if self.hosted:
+                # IIS uses the default ASCII JSON encoding. Each item contributes
+                # its own bytes plus two for separators or the outer list brackets.
+                metadata_bytes = len(json.dumps(metadata, allow_nan=False)) + 2
+                self.check_hosted_metadata(len(rec.names), metadata_bytes)
+                file["metadata"] = metadata
+                file["metadata_bytes"] = metadata_bytes
+            self.files[key] = file
             self.next_style += 1
-            return self.metadata(key)
+            return metadata
+
+    def check_hosted_metadata(self, signals=0, size=0):
+        # Call with the session lock held. Removing an entry frees both budgets.
+        signals += sum(len(file["recording"].names) for file in self.files.values())
+        size += sum(file["metadata_bytes"] for file in self.files.values())
+        if signals > MAX_HOSTED_METADATA_SIGNALS or max(2, size) > MAX_HOSTED_METADATA_BYTES:
+            raise ValueError("Workspace reached the hosted recording metadata limit. Remove a recording or choose a smaller signal list.")
+
+    def hosted_metadata(self):
+        with self.lock:
+            self.check_hosted_metadata()
+            return [file["metadata"] for file in self.files.values()]
 
     def recording_folder(self):
         saved = self.path / "recording-folder.json"
@@ -761,12 +834,10 @@ class Session:
         return report
 
     def metadata(self, key):
-        f = self.files[key]
-        r = f["recording"]
-        return {"id": key, "name": f["name"], "signals": r.names,
-                "rows": len(r.milliseconds), "minutes": (r.milliseconds[-1] - r.milliseconds[0]) / 60_000,
-                "start": timestamp_utc(r.milliseconds[0]).isoformat(),
-                "gaps": r.gaps, "nonfinite": int(np.sum(~np.isfinite(r.values))), "rph_layout": r.layout}
+        file = self.files[key]
+        if self.hosted:
+            return file["metadata"]
+        return recording_metadata(key, file)
 
     def save(self, view, *, replace=True, expected_revision=None):
         view = validate_view(view)
@@ -780,8 +851,11 @@ class Session:
                 raise ValueError("That saved view changed in another window. Review the current view before trying again.")
             if not replace and existing is not None:
                 raise ViewAlreadyExists(existing)
+            if self.hosted and existing is None and len(updated) >= MAX_HOSTED_SAVED_VIEWS:
+                raise ValueError("This workspace has reached the saved-view limit. Delete a view before saving another.")
             updated[view["name"]] = view
-            replace_settings(self.path / "views.json", list(updated.values()))
+            limit = MAX_HOSTED_VIEW_BYTES if self.hosted else None
+            replace_settings(self.path / "views.json", list(updated.values()), limit)
             self.views = updated
         return view
 
@@ -879,8 +953,17 @@ class Session:
                 raise ValueError("A recording was removed. Refresh the file list.")
             files = [(key, self.files[key]) for key in dict.fromkeys(ids)]
         if enforce_budget:
-            enforce_sample_budget(files, len(signals))
+            self.enforce_query_budget(view, files, signals)
         return view, files, signals
+
+    def enforce_query_budget(self, view, files, signals):
+        enforce_sample_budget(files, len(signals))
+        if self.hosted:
+            rows = sum(len(file["recording"].milliseconds) for _, file in files)
+            filter_work = 4 * len(active_filter_conditions(view["sample_filter"]))
+            formula_work = sum(formula_work_units(signal["formula"]) for signal, formula in signals if formula is not None)
+            if rows * (filter_work + formula_work) > MAX_HOSTED_ANALYSIS_WORK:
+                raise ValueError("This request exceeds the hosted calculation limit. Select fewer recordings, filters, or simpler calculated signals.")
 
     def sample_groups(self, query, missing):
         view, files, signals = query
@@ -1027,7 +1110,7 @@ class Session:
             scoped_files.append((key, file))
         if len(scoped_files) > 500:
             raise ValueError("Historical reports support up to 500 recordings. Narrow the UTC date range.")
-        enforce_sample_budget(scoped_files, len(signals))
+        self.enforce_query_budget(view, scoped_files, signals)
 
         missing = []
         for key, file, columns, base_x, _ in recording_inputs(scoped_files, view, missing, {}):
@@ -1218,11 +1301,21 @@ class Session:
         return result
 
     def data(self, request):
-        traces, missing, filter_matches = [], [], {}
+        diagnostics_limit = MAX_HOSTED_PLOT_DIAGNOSTICS if self.hosted else None
+        traces, missing, filter_matches = [], PlotDiagnostics(diagnostics_limit), {}
         view, files, signals = self.sample_query(request)
         aligned = view["x"] == "elapsed" and view["alignment"] is not None
         degree = view["fit_degree"] if view["x"] == "signal" else 0
-        fits, fit_warnings = [], []
+        if self.hosted:
+            # Include X, Y, and the nested timestamp/elapsed entry when present.
+            values_per_row = 5 if view["x"] == "signal" or aligned else 2
+            padded_rows = sum(len(file["recording"].milliseconds) + file["recording"].gaps for _, file in files)
+            values = padded_rows * max(1, len(signals)) * values_per_row
+            if degree:
+                values += 2 * MAX_CURVE_POINTS * len(files) * len(signals)
+            if values > MAX_HOSTED_PLOT_VALUES:
+                raise ValueError("This chart exceeds the hosted output limit. Select fewer recordings or signals.")
+        fits, fit_warnings = [], PlotDiagnostics(diagnostics_limit)
         statistics = [] if request.get("include_statistics") is True else None
         # Retain one slot per sample so filtered rows and recording gaps break lines.
         for key, f, columns, base_x, keep in recording_inputs(files, view, missing, filter_matches):
@@ -1278,12 +1371,12 @@ class Session:
                     if aligned:
                         trace["hovertemplate"] = "Aligned: %{x:.7g} min<br>Y: %{y:.7g}<br>Recorded time: %{customdata[0]}<br>Elapsed: %{customdata[1]:.5g} min<extra>%{fullData.name}</extra>"
                 traces.append(trace)
-        result = {"traces": traces, "missing": missing, "filter_matches": filter_matches}
+        result = {"traces": traces, "missing": missing.messages(), "filter_matches": filter_matches}
         if statistics is not None:
             result["statistics"] = statistics
         if degree:
             result["fits"] = fits
-            result["fit_warnings"] = fit_warnings
+            result["fit_warnings"] = fit_warnings.messages()
         return result
 
     def heatmap(self, request):

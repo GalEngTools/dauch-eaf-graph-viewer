@@ -25,6 +25,13 @@ def compile_formula(formula):
     return compile_term(expression)
 
 
+def formula_work_units(formula):
+    """Estimate per-row formula work, including materializing and consuming the result."""
+    expression = ast.parse(formula.strip(), mode="eval")
+    array_work = sum(3 for term in ast.walk(expression) if isinstance(term, (ast.Name, ast.BinOp, ast.UnaryOp)))
+    return 4 + array_work
+
+
 def compile_term(term):
     if isinstance(term, ast.Constant) and type(term.value) in (int, float) and math.isfinite(term.value):
         value = float(term.value)

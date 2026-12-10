@@ -1,5 +1,45 @@
 # Changes
 
+## v1.6.0 — 2026-12-10
+
+### Windows desktop
+
+- The browser and launcher verify the local engine on the same connection before sending a recording name or its contents. A stale viewer displays restart guidance.
+- Saved-folder loads limit enumeration, matching files, bytes read, and warning details. The loopback engine limits concurrent handlers and applies a total deadline to HTTP headers.
+- Improved heat and recording identification, first-charge energy fallback, historical date filtering, and chart labels. Fixed chart zoom and cursor-pin behavior during rapid interaction. Tightened saved-view replacement and deletion checks and improved settings recovery.
+
+### IIS pilot
+
+- Added an anonymous IIS test-site deployment with separate browser workspaces, workspace leases, an offline x64 Python 3.12 wheelhouse, and an IIS/ARR configuration for a dedicated HTTPS test site.
+- Isolated upload staging by workspace. A 128 MiB recording can be transferred in bounded HTTP requests. Added limits for retained recordings, metadata, saved views, plot output, chart diagnostics, and calculation work.
+- Verified deployment-package behavior on loopback. Dedicated-server HTTPS and reverse-proxy acceptance remain pending.
+
+### Packages
+
+- The Windows desktop and IIS pilot ZIPs come from the same revision. The source ZIP includes the IIS adapter and its build and test files. The release lists SHA-256 hashes and includes a Daybreak scan record.
+- Removed private recording metadata and development-host details from the current release sources and bundles.
+
+## v1.5.9 test prerelease — 2026-12-10
+
+- Published the first paired Windows desktop and IIS pilot downloads for testing, including the IIS deployment guide and offline dependencies.
+
+## v1.5.3 — 2026-12-09
+
+- Added per-heat Average, Min, Max, and Final plots, plus multiple independently enabled sample conditions in the sidebar.
+- Added saved-view deletion, a right-side legend, first-charge MWh, PX3 kWh/ton, and single-phase intervals. Improved precision and Windows launcher reliability.
+
+## v1.5.2 — 2026-12-09
+
+- Clarified overlay tooltips and axis labels, corrected heat navigation, and added independent left/right Y-axis range controls. Aligned report values with their headers and removed the Sample data and Heatmap comparison panels.
+
+## v1.5.1 — 2026-12-09
+
+- Kept the main chart readable when reports expand. The main column scrolls and stacked charts keep their panel sizes.
+
+## v1.5.0 — 2026-12-09
+
+- The Windows launcher continues loading when a batch contains a missing, unreadable, or corrupt file. Malformed startup arguments no longer prevent valid recordings in the same batch from opening.
+
 ## v1.4.9 — 2026-12-08
 
 ### Reports
@@ -62,7 +102,7 @@ EAF-21 RDP and RPM support is waiting on format evidence. App tabbing and organi
 - Added true X–Y plotting: choose one recorded signal for X and one or more for Y, with left/right Y scales. Switching from time to a signal starts in Scatter.
 - Saved/imported/exported views retain the X signal. Existing time views still load; v1.0.x cannot read the new X–Y view mode.
 - Paired values preserve sample/file identity, gaps and missing values. Hover includes the original timestamp; pins use the chosen X label.
-- Included source and packaged checks for all 644 X columns, multiple recordings, all plot styles, persistence and invalid requests.
+- Included source and packaged checks for every recorded X column, multiple recordings, all plot styles, persistence and invalid requests.
 - Disabled the redundant Plotly resize handler and capped long Y descriptions to preserve the viewport.
 - Updated the local README and walkthrough for choosing X/Y and rollback compatibility.
 

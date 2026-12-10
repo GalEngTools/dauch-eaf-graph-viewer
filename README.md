@@ -97,7 +97,7 @@ See [backup and recovery](docs/OPERATIONS.md#back-up-and-recover-saved-views) be
 
 ## Features at a glance
 
-- All signals in the supported recording layout; the five supplied real recordings contain 644 signals each.
+- All recorded signals in the supported layout.
 - Five starter views for power/heat progress, phase current balance, arc stability factors, impedance response, and electrode response.
 - Individual recording navigation or overlaid comparisons; elapsed minutes or recorded UTC time.
 - Any recorded variable on X, one or more on Y, with up to four Y scales, colors, saved views and JSON import/export.
@@ -131,7 +131,7 @@ The current graph viewer does not open CSV files. The earlier notebook and CSV r
 
 ## Validation
 
-The release was checked with five real RPH recordings, automated source tests, browser interaction checks and the actual packaged Windows engine and launcher. The six-file launcher check used those five recordings plus one derived test variant, through automated drop events. Downloaded release ZIPs matched their published SHA-256 checksums.
+The release was checked with local RPH recordings, automated source tests, browser interaction checks and the actual packaged Windows engine and launcher. The multi-file launcher check included a derived test variant and used automated drop events. Downloaded release ZIPs matched their published SHA-256 checksums.
 
 See the [validation record](docs/VALIDATION.md) for the bug fixes, exact test coverage and limits. Compatibility with other RPH layouts and a broad Windows/browser matrix has not been established.
 

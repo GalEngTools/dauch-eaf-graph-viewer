@@ -40,6 +40,8 @@ When both heat tags are present, valid `HeatNo` values take priority and invalid
 
 Filename fallback validates the complete trailing digit run against the supported heat-number range.
 
+The [EAF-28 IIS test guide](IIS_PROTOTYPE.md) covers the login-free test deployment. The prototype isolates recordings and temporary settings by browser workspace and keeps the browser pickers. The test proxy must set the client-address header from IIS connection metadata. The landing page does not reserve a workspace. An explicit **Open workspace** action creates one. The backend bounds workspace leases and admits one upload at a time. Hosted analysis and saved views also have per-request and per-workspace limits. Verify the test site's IIS proxy and representative upload sizes before production deployment.
+
 ## Current publication and licensing
 
 As of November 13, 2026, GitHub reports this repository public, matching the owner's publication instruction. The owner subsequently authorized MIT for original project code. See [LICENSING](../LICENSING.md); the older private-publication checks below are historical, not the current visibility. v1.1.0 includes project/Python/distribution notices and the tested X–Y runtime; earlier release assets remain unchanged.
@@ -225,8 +227,18 @@ The v1.5.0 updater reached the v1.5.1 ZIP but failed when its Windows PowerShell
 
 The corrected update helper installed v1.5.1 over v1.5.0 and restarted automatically. A separate Windows rollback test started v1.5.0, reopened views saved by both versions, and preserved settings. The merged apply worker also restored v1.5.0 when the staged replacement was unavailable. See [validation](VALIDATION.md#eaf-26-and-eaf-27-windows-rollback--2026-12-09). Clean Windows desktop and operator acceptance remain open.
 
+## Hosted recording count and formula work — 2026-12-10
+
+The IIS viewer checks both the byte budget and the 256-recording limit before accepting another upload. Removing a recording frees its slot. Calculated results use the work budget even for constant formulas. See [source validation](VALIDATION.md#hosted-recording-count-and-formula-work--2026-12-10).
+
+Each IIS workspace stages its own recording. The server decodes one completed recording at a time and keeps staged data available when the decoder is briefly busy. See [IIS verification](VALIDATION.md#independent-iis-upload-staging--2026-12-10).
+
 ## Desktop resource limits — 2026-12-10
 
 Saved-folder loads cap directory entries, matching recordings, bytes read, and displayed error details. The local engine runs up to 12 concurrent request handlers and applies a 20-second inactivity timeout to accepted loopback sockets. See [validation](VALIDATION.md#desktop-resource-limits--2026-12-10).
 
 The desktop engine also allows 20 seconds total for the request line and headers, then restores the inactivity timeout before reading the body. See [header deadline validation](VALIDATION.md#desktop-http-header-deadline--2026-12-10).
+
+## Hosted recording metadata and chart diagnostics — 2026-12-10
+
+IIS admission bounds the combined recording metadata sent with workspace state. Repeated state requests reuse the metadata from admission. Hosted charts retain the first 100 details per diagnostic category and report how many were omitted. See [validation](VALIDATION.md#hosted-recording-metadata-and-chart-diagnostics--2026-12-10).

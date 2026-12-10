@@ -56,7 +56,9 @@ sources = ['rph_reader.py', 'graph_viewer.py', 'calculated_signals.py', 'standar
            'verify_graph_package.py', 'build_graph_viewer.ps1', 'build_windows_release.ps1', 'verify_windows_release.py',
            'package_graph_viewer.py', 'GRAPH VIEWER - START HERE.txt', 'requirements-graph.txt',
            'LICENSE', 'LICENSING.md', 'collect_license_notices.py', 'README.md', 'CHANGELOG.md', 'AGENTS.md', 'Open Guides in VS Code.cmd', '.gitignore',
-           'verify_graph_recovery.py', '.github/workflows/build-windows-release.yml']
+           'verify_graph_recovery.py', '.github/workflows/build-windows-release.yml',
+           '.github/workflows/test-iis-prototype.yml', 'iis/package_release.py', 'iis/requirements.txt',
+           'iis/server.py', 'iis/test_server.py', 'iis/web.config']
 with zipfile.ZipFile(root / 'Dauch_EAF_Graph_Viewer_Source.zip', 'w', zipfile.ZIP_DEFLATED) as z:
     for name in sources:
         z.write(root / name, name)
