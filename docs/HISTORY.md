@@ -355,3 +355,7 @@ Each hosted workspace now stages its own upload. A single decoder still limits t
 ## Desktop resource limits — 2026-12-10
 
 Windows saved-folder loads report when they reach a processing limit. The loopback engine bounds concurrent request handlers and retires idle connections.
+
+## Hosted recording metadata and chart diagnostics — 2026-12-10
+
+IIS workspaces now budget their recording metadata as well as recording bytes. Hosted plots bound the number of diagnostics they collect and report how many additional details were omitted.

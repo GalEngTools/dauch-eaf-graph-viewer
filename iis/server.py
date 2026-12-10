@@ -237,8 +237,12 @@ def create_app(origin, workspaces=None):
             return expired()
         session.reload_views()
         with session.lock:
+            try:
+                files = session.hosted_metadata()
+            except ValueError as exc:
+                return payload({"error": str(exc)}, 413)
             return payload({
-                "files": [session.metadata(key) for key in session.files],
+                "files": files,
                 "views": [view_with_revision(view) for view in session.views.values()],
                 "presets": STANDARD_VIEWS,
                 "warning": session.warning,
