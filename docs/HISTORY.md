@@ -356,6 +356,10 @@ Each hosted workspace now stages its own upload. A single decoder still limits t
 
 Windows saved-folder loads report when they reach a processing limit. The loopback engine bounds concurrent request handlers and retires idle connections.
 
+## Desktop HTTP header deadline — 2026-12-10
+
+The loopback engine allows 20 seconds total to read the request line and headers before routing the request. After parsing the headers, the engine restores the socket inactivity timeout for request bodies and responses. See [validation](VALIDATION.md#desktop-http-header-deadline--2026-12-10).
+
 ## Hosted recording metadata and chart diagnostics — 2026-12-10
 
 IIS workspaces now budget their recording metadata as well as recording bytes. Hosted plots bound the number of diagnostics they collect and report how many additional details were omitted.

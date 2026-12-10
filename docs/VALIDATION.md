@@ -578,6 +578,11 @@ Edge tested a freshly extracted IIS package installed from its offline wheelhous
 - The normal loopback HTTP tests cover upload and saved-folder origin requirements.
 - The Windows build ran 78 Python tests with two optional private-recording tests skipped, passed the Node cursor and archive checks, and plotted generated recordings in the extracted engine. The extracted engine also recovered a saved folder, views, and annotations after a corrupt recording was rejected.
 
+## Desktop HTTP header deadline — 2026-12-10
+
+- In-memory handler checks used a simulated clock and socket. Before the change, the handler accepted a request even when reading its request line or headers took more than 20 seconds. With the deadline in place, both requests closed before dispatch. A generated RPH upload with timely headers and a body read over more than 20 seconds was accepted because each body read kept the existing inactivity timeout.
+- The Windows build ran 80 Python tests with two optional private-recording skips, passed the Node cursor suite and archive checks, and plotted generated legacy and VisualKB recordings through the freshly extracted engine. Edge uploaded a generated recording through the file input and displayed the expected Current1 trace.
+
 ## Hosted recording metadata and chart diagnostics — 2026-12-10
 
 - Adapter tests used two-row generated recordings and reduced limits. They checked the exact JSON byte boundary with quotes, backslashes, and a non-ASCII filename. They also verified the staged VisualKB path, deduplication, capacity recovery on removal, and cached state. Plot tests verified that both missing-input and curve-fit details are bounded, with available traces and an omitted-detail count.

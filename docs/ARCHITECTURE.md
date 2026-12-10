@@ -24,6 +24,8 @@ The browser refreshes session state after recording and saved-view changes. If r
 
 The engine binds only to `127.0.0.1` on a dynamically assigned port. Every session uses a random URL path; requests require the expected Host and, if provided, Origin. Plotly and page assets are bundled locally. This is a single-computer application, not a network-hosted multi-user service. The URL is a local access secret, not a user authentication system.
 
+The desktop handler allows 20 seconds total to read the request line and headers. The clock runs from the start of request handling, and incoming data does not extend the deadline. Once headers are parsed, the socket returns to the 20-second inactivity timeout for request bodies and responses.
+
 ## Observed RPH layout
 
 The VisualKB variant stores a length byte and the ASCII marker `VisualKB` at bytes 20–28. Its signal count starts at byte 29 and its signal list at byte 31. The sample and timestamp layouts are shared. After validation the recording metadata exposes `rph_layout` as `legacy` or `visualkb` for the browser's recording tooltip.

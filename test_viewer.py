@@ -1531,6 +1531,65 @@ class ViewerTests(unittest.TestCase):
                     self.assertEqual(launch.call_count, 2)
                     launch.assert_called_with(next_request, address)
 
+    def run_local_request(self, build_chunks):
+        # Exercise the real handler with a clock and a socket stream held in memory.
+        class RequestInput(io.RawIOBase):
+            now = 0
+
+            def readable(self):
+                return True
+
+            def readinto(self, buffer):
+                self.timeouts_used.append(connection.settimeout.call_args.args[0])
+                self.now, chunk = next(self.chunks, (self.now, b""))
+                buffer[:len(chunk)] = chunk
+                return len(chunk)
+
+        with tempfile.TemporaryDirectory() as temp:
+            session = Session(temp)
+            server, url = make_server(session)
+            with server:
+                raw = RequestInput()
+                raw.chunks = iter(build_chunks(url))
+                raw.timeouts_used = []
+                connection = Mock()
+                connection.settimeout(graph_viewer.LOCAL_SOCKET_TIMEOUT)
+                connection.makefile.side_effect = lambda mode, size: io.BufferedReader(raw) if size else raw
+                with patch.object(graph_viewer, "monotonic", lambda: raw.now, create=True):
+                    server.RequestHandlerClass(connection, ("127.0.0.1", 1), server)
+                writes = b"".join(call.args[0] for call in connection.sendall.call_args_list)
+                return writes, list(session.files), raw.timeouts_used
+
+    def test_local_request_deadline_covers_request_line_and_headers(self):
+        for field in ("request line", "headers"):
+            with self.subTest(field=field):
+                def chunks(url):
+                    host, path = url.removeprefix("http://").split("/", 1)
+                    line = f"GET /{path}state HTTP/1.1\r\n".encode()
+                    headers = f"Host: {host}\r\n\r\n".encode()
+                    if field == "request line":
+                        return [(0, line[:5]), (10, line[5:10]), (21, line[10:] + headers)]
+                    return [(0, line), (10, headers[:5]), (21, headers[5:])]
+
+                writes, files, timeouts = self.run_local_request(chunks)
+                self.assertEqual(writes, b"")
+                self.assertEqual(files, [])
+                self.assertEqual(timeouts, [20, 20, 10])
+
+    def test_local_request_restores_body_timeout_after_headers(self):
+        def chunks(url):
+            host, path = url.removeprefix("http://").split("/", 1)
+            body = fixture()
+            headers = (f"POST /{path}upload?name=generated.rph HTTP/1.1\r\n"
+                       f"Host: {host}\r\nContent-Length: {len(body)}\r\n\r\n").encode()
+            return [(0, headers[:5]), (18, headers[5:] + body[:5]),
+                    (30, body[5:10]), (42, body[10:])]
+
+        writes, files, timeouts = self.run_local_request(chunks)
+        self.assertIn(b"200 OK", writes)
+        self.assertEqual(len(files), 1)
+        self.assertEqual(timeouts[-2:], [graph_viewer.LOCAL_SOCKET_TIMEOUT] * 2)
+
     def test_configured_folder_save_and_forget_reject_stale_path(self):
         with tempfile.TemporaryDirectory() as temp:
             settings = Path(temp) / "settings"
