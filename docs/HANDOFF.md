@@ -242,3 +242,7 @@ The desktop engine also allows 20 seconds total for the request line and headers
 ## Hosted recording metadata and chart diagnostics — 2026-12-10
 
 IIS admission bounds the combined recording metadata sent with workspace state. Repeated state requests reuse the metadata from admission. Hosted charts retain the first 100 details per diagnostic category and report how many were omitted. See [validation](VALIDATION.md#hosted-recording-metadata-and-chart-diagnostics--2026-12-10).
+
+## EAF-30 Dauch theme — 2026-12-11
+
+The Windows launcher and viewer use a coordinated palette. The launcher honors Windows high contrast for its native controls. Plotly uses the viewer palette for the interactive charts and their image exports. See [validation](VALIDATION.md#eaf-30-dauch-theme--2026-12-11).

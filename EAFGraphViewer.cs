@@ -13,6 +13,11 @@ using System.Threading.Tasks;
 using System.Windows.Forms;
 
 public class GraphViewer : Form {
+    private static readonly Color BrandRed = Color.FromArgb(200, 16, 46);
+    private static readonly Color BrandDeepRed = Color.FromArgb(163, 13, 38);
+    private static readonly Color Ink = Color.FromArgb(37, 41, 46);
+    private static readonly Color Canvas = Color.FromArgb(238, 240, 242);
+    private static readonly Color Border = Color.FromArgb(212, 216, 222);
     Label status = new Label();
     Button choose = new Button(), open = new Button();
     Button update = new Button();
@@ -20,20 +25,42 @@ public class GraphViewer : Form {
     string url;
     byte[] uploadKey;
     bool busy;
+
+    static void StyleButton(Button button, bool primary = false) {
+        if (SystemInformation.HighContrast) return;
+        button.FlatStyle = FlatStyle.Flat;
+        button.FlatAppearance.BorderColor = primary ? BrandRed : Border;
+        button.FlatAppearance.MouseOverBackColor = primary ? BrandDeepRed : Canvas;
+        button.BackColor = primary ? BrandRed : Color.White;
+        button.ForeColor = primary ? Color.White : Ink;
+        button.UseVisualStyleBackColor = false;
+    }
+
     public GraphViewer(string[] args) {
         Text="Dauch | EAF Graph Viewer";Size=new Size(740,440);MinimumSize=new Size(620,400);
-        StartPosition=FormStartPosition.CenterScreen;BackColor=Color.FromArgb(244,245,247);Font=new Font("Segoe UI",11);
-        var heading=new Label {Text="DAUCH  /  EAF GRAPH VIEWER",Dock=DockStyle.Top,Height=90,TextAlign=ContentAlignment.MiddleCenter,
-            BackColor=Color.FromArgb(37,41,46),ForeColor=Color.White,Font=new Font("Segoe UI",22,FontStyle.Bold)};
-        Controls.Add(heading);
+        StartPosition=FormStartPosition.CenterScreen;Font=new Font("Segoe UI",11);
+        bool highContrast = SystemInformation.HighContrast;
+        BackColor = highContrast ? SystemColors.Window : Canvas;
+        ForeColor = highContrast ? SystemColors.WindowText : Ink;
+        var banner = new Panel {Dock=DockStyle.Top,Height=90};
+        var heading=new Label {Text="DAUCH  /  EAF GRAPH VIEWER",Dock=DockStyle.Fill,TextAlign=ContentAlignment.MiddleCenter,
+            BackColor=highContrast ? SystemColors.Window : Ink,
+            ForeColor=highContrast ? SystemColors.WindowText : Color.White,Font=new Font("Segoe UI",22,FontStyle.Bold)};
+        banner.Controls.Add(heading);
+        banner.Controls.Add(new Panel {Dock=DockStyle.Bottom,Height=5,BackColor=highContrast ? SystemColors.Highlight : BrandRed});
+        Controls.Add(banner);
         var body=new FlowLayoutPanel {Dock=DockStyle.Fill,Padding=new Padding(25),FlowDirection=FlowDirection.TopDown,WrapContents=false,AutoScroll=true};
         Controls.Add(body);body.BringToFront();
-        var drop=new Label {Text="Drop RPH recordings here",Height=80,Width=650,AllowDrop=true,BackColor=Color.White,
-            ForeColor=Color.FromArgb(200,16,46),TextAlign=ContentAlignment.MiddleCenter,Font=new Font("Segoe UI",20,FontStyle.Bold)};
+        var drop=new Label {Text="Drop RPH recordings here",Height=80,Width=650,AllowDrop=true,
+            BackColor=highContrast ? SystemColors.Window : Color.White,
+            ForeColor=highContrast ? SystemColors.WindowText : BrandDeepRed,
+            TextAlign=ContentAlignment.MiddleCenter,Font=new Font("Segoe UI",20,FontStyle.Bold)};
         body.Controls.Add(drop);
         body.Controls.Add(new Label {Text="Five starter views. Compare heats or cycle through them.",AutoSize=true,Margin=new Padding(0,12,0,12)});
         var buttons=new FlowLayoutPanel {Width=650,Height=50};
-        choose.Text="Add RPH files";choose.Size=new Size(190,42);choose.BackColor=Color.FromArgb(200,16,46);choose.ForeColor=Color.White;choose.FlatStyle=FlatStyle.Flat;
+        choose.Text="Add RPH files";choose.Size=new Size(190,42);
+        StyleButton(choose, true);
+        StyleButton(open);
         open.Text="Open graph viewer";open.Size=new Size(200,42);open.Enabled=false;buttons.Controls.Add(choose);buttons.Controls.Add(open);body.Controls.Add(buttons);
         var installDir = AppDomain.CurrentDomain.BaseDirectory;
         var versionFile = Path.Combine(installDir, "VERSION.txt");
@@ -49,6 +76,7 @@ public class GraphViewer : Form {
             Text += " " + version;
             update.Text = "Check for updates";
             update.Size = new Size(205, 42);
+            StyleButton(update);
             buttons.Controls.Add(update);
             body.Resize += (s,e) => {
                 buttons.Width = Math.Max(400, body.ClientSize.Width - 60);
