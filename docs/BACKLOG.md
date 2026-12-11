@@ -75,6 +75,6 @@ The [shared comparison discussion](https://chatgpt.com/share/6b1819d0-bdb0-83ea-
 | EAF-29 | Final bug hunt | In progress | The Windows package passed heat interval navigation, saved-view JSON transfer, report PDF render and recording recovery checks. See [dated validation](VALIDATION.md#v16-exports-and-recovery--2026-12-09). |
 | EAF-30 | Full Dauch theming | Implemented in source | The Windows launcher, viewer controls and chart images use the Dauch red, charcoal, and light chart palette. Keyboard focus has a visible outline. |
 | EAF-31 | Daybreak security scan | Optional | Decide whether to run a Daybreak scan on the release candidate. If selected, review the findings and track confirmed fixes. |
-| EAF-32 | App tabbing and organization | Planned | Group recording, chart, analysis, and reporting workflows into clearly named tabs or sections. Keep recording and signal selections when switching views. Verify keyboard tab order, visible focus, and navigation on a small window. |
+| EAF-32 | App tabbing and organization | Implemented in source | Graph, Heat aggregates, Analysis, and Reports have separate workspaces. Recordings and signals persist across tabs. Edge checks cover keyboard navigation and a narrow window. |
 
 The discussion proposed **EAF-01**, **EAF-02** and **EAF-03** as the initial feature sequence. EAF-25 is a separate compatibility investigation tied to the reported RPH open failure.

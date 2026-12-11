@@ -246,3 +246,7 @@ IIS admission bounds the combined recording metadata sent with workspace state. 
 ## EAF-30 Dauch theme — 2026-12-11
 
 The Windows launcher and viewer use a coordinated palette. The launcher honors Windows high contrast for its native controls. Plotly uses the viewer palette for the interactive charts and their image exports. See [validation](VALIDATION.md#eaf-30-dauch-theme--2026-12-11).
+
+## EAF-32 Workspace tabs — 2026-12-11
+
+The viewer separates Graph, Heat aggregates, Analysis, and Reports. Loaded recordings and signal choices remain available in each workspace. An interval selected in Analysis opens Graph at that time range. See [the operator guide](USER_GUIDE.md#move-between-workspaces) and [validation](VALIDATION.md#eaf-32-workspace-tabs--2026-12-11).
