@@ -1,5 +1,12 @@
 # Changes
 
+## v1.6.1 — 2026-12-11
+
+- Applied the Dauch red and charcoal theme to the Windows launcher, viewer controls, and chart images. Charts keep a light plotting surface and preserve saved trace colors.
+- Split the viewer into **Graph**, **Heat aggregates**, **Analysis**, and **Reports**. Switching tabs preserves loaded recordings, signal selections, and graph zoom.
+- Added visible keyboard focus and arrow-key navigation between tabs. On narrow windows, recording and signal controls stack above the workspace.
+- Published the Windows ZIP, source ZIP, and SHA-256 checksums.
+
 ## v1.6.0 — 2026-12-10
 
 ### Windows desktop
