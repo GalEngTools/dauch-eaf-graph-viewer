@@ -130,17 +130,23 @@ Assign the signals you want to compare to different Y axes, then choose **Chart 
 
 Zoom or pan in any panel to move the shared horizontal range. Each panel keeps its own Y scale and manual settings. The vertical cursor follows the same X coordinate across the panels, and a pin records the Y coordinate of the panel you clicked. Switching the layout clears existing pins. Save the view to reuse the layout and signal assignments.
 
+## Move between workspaces
+
+Use **Graph** for chart controls and exports, **Heat aggregates** for heat-level trends, **Analysis** for statistics and other analysis tools, and **Reports** for summary and historical PDFs. Your loaded recordings, signal choices and saved views stay available when you switch tabs.
+
+With focus on the tab strip, use Left and Right to switch workspaces, and Home or End to move to the first or last. Press Tab to move into the active workspace. On narrow windows the recording and signal controls scroll above the workspace.
+
 ## Plot heat aggregates
 
-Choose **Heat aggregates** above the graph, then pick a recorded variable and select **Add variable**. Each variable starts with **Average**. Use its dropdown to choose **Min**, **Max**, or **Final**. The X axis shows heat numbers in order. Hover over a point to see its value and the number of finite samples for that variable and heat.
+Choose the **Heat aggregates** tab, then pick a recorded variable and select **Add variable**. Each variable starts with **Average**. Use its dropdown to choose **Min**, **Max**, or **Final**. The X axis shows heat numbers in order. Hover over a point to see its value and the number of finite samples for that variable and heat.
 
 The tab uses all finite samples from checked recordings. It groups rows by `HeatNo` and uses a valid `HeatNumber0LSW` when a row lacks a valid primary value. For files without either tag, it uses trailing filename digits. Repeated heat numbers form one group. Average weights each finite sample equally. Final uses the latest finite sample by recorded time. If checked recordings disagree at that exact time, the chart leaves that value blank and names the conflict. If a tag or valid heat number is missing, the chart reports which recording or rows were affected.
 
-Choose **Recording graph** to switch back to sample-level plotting. The aggregate variable choices and methods stay available during the current session. Resizing the window fits the aggregate chart to the available space and keeps its current zoom. Selecting the tab that is already active also keeps the current chart and zoom.
+Choose **Graph** to switch back to sample-level plotting. The aggregate variable choices and methods stay available during the current session. Resizing the window fits the aggregate chart to the available space and keeps its current zoom. Selecting the tab that is already active also keeps the current chart and zoom.
 
 ## Compare daily or monthly history
 
-Load the recordings you want to compare, check their inclusion boxes, and add a Y signal. Open **Historical trend report**. Choose a recorded or calculated Y signal and group the report by **Day** or **Month**. The report uses the checked recordings even while the main chart is set to **One file at a time**.
+Load the recordings you want to compare, check their inclusion boxes, and add a Y signal. In **Reports**, open **Historical trend report**. Choose a recorded or calculated Y signal and group the report by **Day** or **Month**. The report uses the checked recordings even while the main chart is set to **One file at a time**.
 
 Optional **From UTC** and **Through UTC** dates include both boundary days. Each whole recording belongs to the day or month of its first UTC sample, including when the recording ends on a later day. The report shows how many recordings started in each period, how many contributed eligible samples, and the total number of those samples. The minimum, mean and maximum use finite values after the active sample filter and chart X eligibility, before zoom. The mean weights each eligible sample equally. A period with included recordings and no eligible samples shows zero samples and a dash for each statistic. Dates without included recordings have no row.
 
@@ -148,43 +154,43 @@ Optional **From UTC** and **Through UTC** dates include both boundary days. Each
 
 When filenames repeat, the heat summary uses the same recording labels as the main picker. The PDF includes the selected label.
 
-Open **Heat summary** below the chart. In **Overlay files** mode, select the recording you want to report on. Changing this selector leaves the main comparison as it was. In **One file at a time** mode, the summary follows the active recording.
+In **Reports**, open **Heat summary**. In **Overlay files** mode, select the recording you want to report on. Changing this selector leaves the main comparison as it was. In **One file at a time** mode, the summary follows the active recording.
 
 The first and last UTC sample times, duration, original sample count and recording gaps describe the whole file. The scope underneath shows the current sample filter and the number of eligible rows before checking each Y signal. Each selected recorded or calculated Y signal has a count, minimum, maximum, mean, population standard deviation and final valid value. The statistics follow the chart's filter, X eligibility and event alignment before zoom. The file overview stays visible when no samples match or no Y signals are selected.
 
 ## Save a report as PDF
 
-Open **Heat summary** or **Historical trend report** and wait for the report to finish updating. Click **Save as PDF**, then choose **Save as PDF** as the browser's print destination and save the file. If the browser blocks the report tab, allow pop-ups for the local viewer and try again.
+In **Reports**, open **Heat summary** or **Historical trend report** and wait for the report to finish updating. Click **Save as PDF**, then choose **Save as PDF** as the browser's print destination and save the file. If the browser blocks the report tab, allow pop-ups for the local viewer and try again.
 
 The heat summary PDF includes the recording's original metadata, the sample selection, and the available signal statistics. The historical PDF includes the selected signal, UTC date bounds, report scope, and the period table. Both include any report warnings. Use the chart's image export controls when you need an image of the main plot.
 
 ## View signal statistics
 
-Open **Signal statistics** below the chart. The table shows one row per plotted signal and recording, including calculated signals. **Samples** counts finite plotted X/Y pairs after the sample filter. **Std dev** is population standard deviation. **Final valid** is the last included value in recording order, including for X–Y charts.
+In **Analysis**, open **Signal statistics**. The table shows one row per plotted signal and recording, including calculated signals. **Samples** counts finite plotted X/Y pairs after the sample filter. **Std dev** is population standard deviation. **Final valid** is the last included value in recording order, including for X–Y charts.
 
 The table summarizes the current chart selection before zoom. Change the selected files, signals or sample filter to update the summary. A trace with no valid sample shows a count of zero and dashes for the other statistics.
 
 ## Review heat recording checks
 
-Expand **Heat recording checks** to see the current recording’s first-charge MWh, PX3 kWh/ton, and single-phase intervals. The checks use the original recording samples. First-charge MWh is the maximum finite `ChrgMWH` recorded in charge 1, and PX3 kWh/ton is the maximum finite `OperKwhPerTon`. Missing source tags are reported as unavailable.
+In **Analysis**, expand **Heat recording checks** to see the current recording’s first-charge MWh, PX3 kWh/ton, and single-phase intervals. The checks use the original recording samples. First-charge MWh is the maximum finite `ChrgMWH` recorded in charge 1, and PX3 kWh/ton is the maximum finite `OperKwhPerTon`. Missing source tags are reported as unavailable.
 
 An interval begins where at least one phase is below the low threshold and at least one phase reaches the high threshold. The defaults are 3 and 20 in recorded current units. Adjacent matches are grouped across gaps of up to five seconds. Select an interval to zoom the current recording’s chart to that UTC window. The viewer pauses any active sample filters so the event samples can appear. Recheck the conditions in **Sample filters** to resume filtering. If no Y signals are selected, the chart plots `Current1`, `Current2`, and `Current3`.
 
 ## Compare three recorded signals
 
-Open **Three-signal scatter** below the chart and choose a different recorded signal for each of **X signal**, **Y signal**, and **Third signal**. **Color-coded X–Y** uses a shared color scale for the third signal across all included recordings. **3D scatter** uses it on Z. Drag to rotate the 3D chart. The legend identifies the recording, and hovering over a dot shows its values, original sample number, and UTC timestamp.
+In **Analysis**, open **Three-signal scatter** and choose a different recorded signal for each of **X signal**, **Y signal**, and **Third signal**. **Color-coded X–Y** uses a shared color scale for the third signal across all included recordings. **3D scatter** uses it on Z. Drag to rotate the 3D chart. The legend identifies the recording, and hovering over a dot shows its values, original sample number, and UTC timestamp.
 
 Each dot uses three finite readings from the same sample. The panel follows the current recording selection and sample filter. If more than 25,000 points qualify, refine the filter or select fewer recordings to plot the complete result. The choices last for the session. The main graph keeps its own axes, pins, saved views, and exports.
 
 ## View a signal histogram
 
-Open **Histogram** below the chart. Choose one of the selected Y signals and a number of **Bins**. The viewer groups eligible samples into value ranges and draws a bar for each recording in the current comparison. All recordings use the same bin boundaries. The legend shows the total eligible count for each recording, and hovering over a bar shows its exact range and count.
+In **Analysis**, open **Histogram**. Choose one of the selected Y signals and a number of **Bins**. The viewer groups eligible samples into value ranges and draws a bar for each recording in the current comparison. All recordings use the same bin boundaries. The legend shows the total eligible count for each recording, and hovering over a bar shows its exact range and count.
 
 The histogram follows the sample filter and uses finite X/Y pairs in X–Y mode, calculated signals included. It covers the complete selection before chart zoom. Each bin includes its lower boundary and excludes its upper boundary, except the last bin, which includes both. A signal with only one value uses a single bin. The histogram controls are session-only.
 
 ## Compare signals in the correlation matrix
 
-Select 2 to 12 Y signals and open **Correlation matrix** below the chart. In overlay mode, use **Recording** in the matrix panel to compare eligible recordings one at a time. The selector uses the main picker’s labels for recordings with matching filenames. Changing that selector leaves the main chart as it was.
+Select 2 to 12 Y signals and open **Correlation matrix** in **Analysis**. In overlay mode, use **Recording** in the matrix panel to compare eligible recordings one at a time. The selector uses the main picker’s labels for recordings with matching filenames. Changing that selector leaves the main chart as it was.
 
 Each cell shows Pearson's linear correlation from −1 to +1 and the number of sample pairs (**n**). The viewer uses finite values from the same sample and recording. The current sample filter and X eligibility apply, including finite X in X–Y mode. Different signal pairs can have different counts. A dash indicates a constant signal, a missing signal, or fewer than three pairs. Zoom and manual axis bounds leave the population unchanged.
 

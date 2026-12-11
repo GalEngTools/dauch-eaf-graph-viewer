@@ -369,3 +369,7 @@ IIS workspaces now budget their recording metadata as well as recording bytes. H
 ## EAF-30 Dauch theme — 2026-12-11
 
 Applied the Dauch palette across the launcher, viewer controls, and chart images. The viewer keeps saved signal colors and adds a visible keyboard focus outline.
+
+## EAF-32 Workspace tabs — 2026-12-11
+
+Grouped graph controls, heat aggregation, analysis, and reports into four keyboard-accessible workspaces. The recording and signal controls stack above the workspace on narrow windows.

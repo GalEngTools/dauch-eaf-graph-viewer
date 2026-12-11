@@ -599,3 +599,8 @@ Edge tested a freshly extracted IIS package installed from its offline wheelhous
 
 - The Windows source suite, JavaScript tests, archive validation, and extracted-engine smoke checks passed. Two optional private-recording tests skipped.
 - Edge loaded a generated recording through the extracted engine, checked the chart palette and sample count, moved keyboard focus with Tab, and generated a PNG using the chart renderer.
+
+## EAF-32 Workspace tabs — 2026-12-11
+
+- Edge against the freshly extracted Windows engine used a generated recording to verify keyboard tab navigation, heat aggregation, signal statistics, and heat summary. Returning to Graph preserved the recording, selected signal, and zoom. At 640 pixels, the graph resized to the available width without horizontal scrolling in the workspace.
+- The Windows package checks, JavaScript suite, and IIS adapter source checks passed. Two optional private-recording tests skipped.

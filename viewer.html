@@ -99,8 +99,21 @@ html,body{height:100%;overflow:hidden}body{height:100dvh;display:flex;flex-direc
 #folderDatePicker{margin:8px 0}#folderDatePicker form{display:grid;gap:6px;margin-top:6px}
 #folderDatePicker label[hidden]{display:none}#folderDatePicker label{display:grid;gap:3px;flex:1;min-width:7.5em}
 #folderDatePicker input{min-width:0;padding:5px}
-#viewerTabs button[aria-pressed=true]{background:var(--dauch-deep-red);border-color:var(--dauch-deep-red);color:white}
-main[data-workspace=aggregates]>:not(#viewerTabs):not(#heatAggregates){display:none}
+#workspaceHeader{position:sticky;top:0;z-index:25;background:var(--canvas);padding:4px 2px 8px;flex:none}
+#workspaceHeader #message{margin:0}
+#workspaceHeader #message:not(:empty){margin-top:6px}
+#viewerTabs button[aria-selected=true]{background:var(--dauch-deep-red);border-color:var(--dauch-deep-red);color:white}
+header #viewerLocation{margin-left:auto}
+.workspace-panel{display:flex;flex-direction:column;gap:10px;min-width:0}
+.workspace-panel[hidden]{display:none}
+#graphWorkspace{flex:1 0 auto}
+@media(max-width:720px){
+ .shell{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+ aside{max-height:28dvh;border-right:0;border-bottom:1px solid var(--border);scrollbar-width:thin}
+ aside::-webkit-scrollbar{display:initial}
+ header{flex-wrap:wrap;gap:6px 14px}
+ header #viewerLocation{margin-left:0}
+}
 #aggregateSignal{max-width:min(320px,100%)}
 #aggregateVariables{list-style:none;margin:8px 0;padding:0}
 #aggregateVariables li{margin:4px 0}
@@ -123,7 +136,7 @@ header #viewerLocation{font-size:12px;color:#e0e3e7;letter-spacing:.02em}
 body.drag #drop{border-color:var(--dauch-red);background:var(--selected-surface)}
 #plotShell{isolation:isolate}
 </style></head><body>
-<header><strong>DAUCH</strong><span>EAF Graph Viewer</span><span class="small" style="margin-left:auto" id="viewerLocation">Local files · SmartArc review</span></header>
+<header><strong>DAUCH</strong><span>EAF Graph Viewer</span><span class="small" id="viewerLocation">Local files · SmartArc review</span></header>
 <section id="hostedStart" class="card" aria-labelledby="hostedStartTitle" hidden>
 <h1 id="hostedStartTitle">Open a test workspace</h1>
 <p>Choose recordings from your PC. This test site processes selected files on the server.</p>
@@ -213,12 +226,17 @@ body.drag #drop{border-color:var(--dauch-red);background:var(--selected-surface)
 <div id="signalDisplayStatus" class="muted" role="status"></div>
 </form>
 </details>
-</aside><main data-workspace="recording">
-<nav id="viewerTabs" class="row" aria-label="Viewer tabs">
- <button id="recordingTab" type="button" aria-pressed="true">Recording graph</button>
- <button id="aggregateTab" type="button" aria-pressed="false">Heat aggregates</button>
-</nav>
-<section id="heatAggregates" class="card" aria-labelledby="aggregateHeading" hidden>
+</aside><main id="viewerMain" data-workspace="recording">
+<div id="workspaceHeader">
+<div id="viewerTabs" class="row" role="tablist" aria-label="Viewer workspaces">
+ <button id="recordingTab" type="button" role="tab" data-workspace="recording" aria-controls="graphWorkspace" aria-selected="true">Graph</button>
+ <button id="aggregateTab" type="button" role="tab" data-workspace="aggregates" aria-controls="heatAggregates" aria-selected="false" tabindex="-1">Heat aggregates</button>
+ <button id="analysisTab" type="button" role="tab" data-workspace="analysis" aria-controls="analysisWorkspace" aria-selected="false" tabindex="-1">Analysis</button>
+ <button id="reportsTab" type="button" role="tab" data-workspace="reports" aria-controls="reportsWorkspace" aria-selected="false" tabindex="-1">Reports</button>
+</div>
+<div id="message" role="status" aria-live="polite"></div>
+</div>
+<section id="heatAggregates" class="card" role="tabpanel" aria-labelledby="aggregateTab" tabindex="0" hidden>
  <h1 id="aggregateHeading">Heat aggregates</h1>
  <p class="muted">Uses all finite samples from checked recordings.</p>
  <form id="aggregateForm" class="row">
@@ -230,6 +248,7 @@ body.drag #drop{border-color:var(--dauch-red);background:var(--selected-surface)
  <p id="aggregateWarnings" class="muted" hidden></p>
  <div id="aggregateChart" role="img" aria-label="Selected variables aggregated by heat number" hidden></div>
 </section>
+<section id="graphWorkspace" class="workspace-panel" role="tabpanel" aria-labelledby="recordingTab" tabindex="0">
 <div class="card"><div class="row"><label>Compare <select id="mode"><option value="individual">One file at a time</option><option value="overlay">Overlay files</option></select></label><label>X axis <select id="x"><option value="elapsed">Minutes from file start</option><option value="clock">Recorded time (UTC)</option><option value="signal">Recorded signal (X–Y)</option></select></label><label>Plot style <select id="chart"><option value="lines">Lines</option><option value="scatter">Scatter</option><option value="both">Lines + points</option></select></label><label>Lines <select id="lines"><option value="linear">Straight</option><option value="hv">Steps</option></select></label><label>Thickness <select id="width"><option value="0.5">0.5 px · Extra fine</option><option value="0.75">0.75 px · Fine</option><option value="1" selected>1 px · Default</option><option value="1.5">1.5 px</option><option value="2">2 px</option><option value="3">3 px · Bold</option></select></label></div>
 <div class="row" style="margin-top:8px"><label>Chart layout <select id="chartLayout"><option value="single">One chart</option><option value="stacked">Stack by Y axis</option></select></label></div>
 <details id="axisControls">
@@ -277,7 +296,9 @@ body.drag #drop{border-color:var(--dauch-red);background:var(--selected-surface)
 <button type="submit">Align to event</button><button id="clearAlignment" type="button" disabled>Use file start</button>
 </form></details>
 <div class="row" style="margin-top:12px"><button id="prev">← Previous</button><select id="activeFile" aria-label="Current recording"></select><button id="next">Next →</button><span id="counter" class="muted"></span></div></div>
-<div class="card" id="graphCard"><h1 id="heading" style="font-size:23px;margin:0">Open an RPH to begin</h1><p id="description">Choose a standard view, then compare recordings or step through them without rebuilding your signal selection.</p><div id="caption" class="muted"></div><div id="message" role="status" aria-live="polite"></div><div id="plotShell"><div id="plot"></div><div id="pinMarkers" aria-hidden="true"></div><div id="cursorOverlay" hidden aria-hidden="true"><div id="cursorVertical" class="cursor-line cursor-v"></div><div id="cursorHorizontal" class="cursor-line cursor-h"></div><div id="cursorOtherHorizontal" class="cursor-line cursor-h" hidden></div><div id="cursorLeft" class="cursor-badge"></div><div id="cursorRight" class="cursor-badge"></div><div id="cursorTime" class="cursor-badge"></div></div></div><div id="cursorReadout">Move over the graph to read time and both axes.</div><div id="chartHelp" class="muted">Click to pin (up to 10) · wheel to zoom · drag to zoom a region · double-click to reset. Crosshair = cursor coordinates; tooltips = recorded samples. Gaps over 5 seconds remain blank. Overlays align at each file’s first sample.</div></div>
+<div class="card" id="graphCard"><h1 id="heading" style="font-size:23px;margin:0">Open an RPH to begin</h1><p id="description">Choose a standard view, then compare recordings or step through them without rebuilding your signal selection.</p><div id="caption" class="muted"></div><div id="plotShell"><div id="plot"></div><div id="pinMarkers" aria-hidden="true"></div><div id="cursorOverlay" hidden aria-hidden="true"><div id="cursorVertical" class="cursor-line cursor-v"></div><div id="cursorHorizontal" class="cursor-line cursor-h"></div><div id="cursorOtherHorizontal" class="cursor-line cursor-h" hidden></div><div id="cursorLeft" class="cursor-badge"></div><div id="cursorRight" class="cursor-badge"></div><div id="cursorTime" class="cursor-badge"></div></div></div><div id="cursorReadout">Move over the graph to read time and both axes.</div><div id="chartHelp" class="muted">Click to pin (up to 10) · wheel to zoom · drag to zoom a region · double-click to reset. Crosshair = cursor coordinates; tooltips = recorded samples. Gaps over 5 seconds remain blank. Overlays align at each file’s first sample.</div></div>
+</section>
+<section id="reportsWorkspace" class="workspace-panel" role="tabpanel" aria-labelledby="reportsTab" tabindex="0" hidden>
 <details id="historyPanel" class="card">
 <summary>Historical trend report</summary>
 <div class="row">
@@ -313,6 +334,8 @@ body.drag #drop{border-color:var(--dauch-red);background:var(--selected-surface)
  </div>
 </div>
 </details>
+</section>
+<section id="analysisWorkspace" class="workspace-panel" role="tabpanel" aria-labelledby="analysisTab" tabindex="0" hidden>
 <details id="correlationPanel" class="card">
 <summary>Correlation matrix</summary>
 <div class="row"><label>Recording <select id="correlationRecording" disabled></select></label><span id="correlationStatus" class="muted" role="status"></span></div>
@@ -362,6 +385,7 @@ body.drag #drop{border-color:var(--dauch-red);background:var(--selected-surface)
 <div id="histogramWarnings" class="muted"></div>
 <div id="histogramChart" role="img" aria-label="Histogram of sample counts by value range and recording" hidden></div>
 </details>
+</section>
 </main></div>
 <template id="reportPrintStyles">
  <style>
@@ -1224,7 +1248,7 @@ function applyView(view,source){
 }
 // Render updates in order, using a snapshot of the requested view. An old
 // response cannot overwrite newer selections, and failed updates hide stale data.
-let renderQueue=Promise.resolve(),plotBusy=false,revealStatistics=false,exportBusy=false;
+let renderQueue=Promise.resolve(),plotBusy=false,exportBusy=false;
 function updateImageExport(){
  const plot=$('plot');
  $('downloadChart').disabled=plotBusy||exportBusy||plot.style.visibility!=='visible'||!plot.data?.length;
@@ -1270,18 +1294,11 @@ async function resizeMainChart(){
 function resizeVisibleCharts(){
  // Plotly resize and react both mutate renderer state; never run them together.
  renderQueue=renderQueue.catch(()=>{}).then(async()=>{
-  if(!$('heatAggregates').hidden){
-   const chart=$('aggregateChart');
-   if(!chart.hidden&&chart._fullLayout)await Plotly.Plots.resize(chart);
-   return;
+  if(!$('graphWorkspace').hidden&&!plotBusy&&$('plot')._fullLayout)await resizeMainChart();
+  for(const id of ['aggregateChart','threeSignalPlot','histogramChart','historyChart']){
+   const chart=$(id);
+   if(chart._fullLayout&&chart.getClientRects().length)await Plotly.Plots.resize(chart);
   }
-  if(!plotBusy&&$('plot')._fullLayout)await resizeMainChart();
-  const threeSignal=$('threeSignalPlot');
-  if($('threeSignalPanel').open&&!threeSignal.hidden&&threeSignal._fullLayout)await Plotly.Plots.resize(threeSignal);
-  const histogram=$('histogramChart');
-  if($('histogramPanel').open&&!histogram.hidden&&histogram._fullLayout)await Plotly.Plots.resize(histogram);
-  const history=$('historyChart');
-  if($('historyPanel').open&&!history.hidden&&history._fullLayout)await Plotly.Plots.resize(history);
  }).catch(()=>{});
 }
 const cursorController=EafCursor.mount($('plot'),resizeVisibleCharts,api);
@@ -1361,18 +1378,31 @@ function fittedTraces(fits,traces,degree,overlay){
 const aggregateMethods={mean:'Average',min:'Min',max:'Max',final:'Final'};
 const aggregateVariables=new Map();
 let aggregateRevision=0,aggregateKey='';
-function showWorkspace(name){
- const aggregates=name==='aggregates';
- const main=$('heatAggregates').parentElement;
- if(main.dataset.workspace===name)return;
+const workspaceTabs=[...$('viewerTabs').querySelectorAll('[role=tab]')];
+function showWorkspace(name,plotOptions){
+ const main=$('viewerMain'),previous=main.dataset.workspace;
+ if(previous===name)return plotOptions?plot(plotOptions):undefined;
+ generation++;
+ if(previous==='aggregates'){
+  aggregateRevision++;
+  aggregateKey='';
+ }else if(previous==='analysis'){
+  recordingChecksRevision++;correlationRevision++;histogramRevision++;threeSignalRevision++;
+  recordingChecksKey=correlationKey=histogramKey=threeSignalKey='';
+ }else if(previous==='reports'){
+  historyRevision++;heatSummaryRevision++;
+  historyKey=heatSummaryKey='';
+ }
  main.dataset.workspace=name;
- $('aggregateTab').setAttribute('aria-pressed',String(aggregates));
- $('recordingTab').setAttribute('aria-pressed',String(!aggregates));
- $('heatAggregates').hidden=!aggregates;
+ if(!uploadBusy)message('');
+ for(const tab of workspaceTabs){
+  const active=tab.dataset.workspace===name;
+  tab.setAttribute('aria-selected',String(active));
+  tab.tabIndex=active?0:-1;
+  $(tab.getAttribute('aria-controls')).hidden=!active;
+ }
  main.scrollTop=0;
- aggregateKey='';
- aggregateRevision++;
- return plot();
+ return plot(plotOptions);
 }
 function renderAggregateChoices(names){
  const picker=$('aggregateSignal');
@@ -1439,7 +1469,8 @@ async function refreshHeatAggregates(){
     ...chartTheme,margin:{t:12,b:60,l:65,r:32},
     xaxis:{title:{text:'HeatNo'},type:'category',categoryorder:'array',categoryarray:heats.map(String),automargin:true},
     yaxis:{automargin:true},
-    legend:{orientation:'v',xref:'container',x:1,xanchor:'right',y:1,yanchor:'top'}
+    legend:{orientation:'v',xref:'container',x:1,xanchor:'right',y:1,yanchor:'top'},
+    uirevision:key,
    },{responsive:false,displaylogo:false,modeBarButtonsToRemove:['sendChartToCloud']});
    if(revision===aggregateRevision)status.textContent=heats.length.toLocaleString()+(heats.length===1?' heat':' heats');
   });
@@ -1452,8 +1483,18 @@ async function refreshHeatAggregates(){
   status.textContent='Heat aggregates unavailable. '+error.message;
  }
 }
-$('aggregateTab').onclick=()=>showWorkspace('aggregates');
-$('recordingTab').onclick=()=>showWorkspace('recording');
+for(const [index,tab] of workspaceTabs.entries()){
+ tab.onclick=()=>showWorkspace(tab.dataset.workspace);
+ tab.onkeydown=event=>{
+  const last=workspaceTabs.length-1;
+  const next={ArrowLeft:index===0?last:index-1,ArrowRight:index===last?0:index+1,Home:0,End:last}[event.key];
+  if(next===undefined)return;
+  event.preventDefault();
+  const target=workspaceTabs[next];
+  showWorkspace(target.dataset.workspace);
+  target.focus({preventScroll:true});
+ };
+}
 $('aggregateForm').onsubmit=event=>{
  event.preventDefault();
  const name=$('aggregateSignal').value;
@@ -1463,21 +1504,36 @@ $('aggregateForm').onsubmit=event=>{
  void refreshHeatAggregates();
 };
 
-async function plot({utcRange}={}){
- if(!$('heatAggregates').hidden)return refreshHeatAggregates();
- const revision=++generation,view=settings(),includeStatistics=$('statisticsPanel').open;
- const viewportRevision=axisRevision;
- if(includeStatistics)renderStatistics([],'Updating statistics…');
- plotBusy=true;cursorController.begin();$('plot').style.visibility='hidden';
- updateImageExport();
- $('fitStatus').textContent='';
- const files=viewFiles(view);
+async function refreshAnalysis(view,files,revision){
  void refreshRecordingChecks();
  void refreshThreeSignal(view,files);
  void refreshHistogram(view,files);
  void refreshCorrelation(view,files);
- void refreshHeatSummary(view,files);
- void refreshHistory(view);
+ if(!$('statisticsPanel').open)return;
+ renderStatistics([],'Updating statistics…');
+ try{
+  const {statistics:rows=[]}=await api('plot',{...view,files:files.map(f=>f.id),include_statistics:true});
+  if(revision!==generation||!$('statisticsPanel').open)return;
+  renderStatistics(rows,rows.length
+   ?'Eligible samples per trace before chart zoom. Std dev uses the full sample population.'
+   :'No traces to summarize. Check the selected recordings, signals and filter.');
+ }catch(error){
+  if(revision===generation&&$('statisticsPanel').open)renderStatistics([],'Statistics unavailable. '+error.message);
+ }
+}
+async function plot({utcRange}={}){
+ const workspace=$('viewerMain').dataset.workspace;
+ if(workspace==='aggregates')return refreshHeatAggregates();
+ const revision=++generation,view=settings(),files=viewFiles(view);
+ if(workspace==='analysis')return refreshAnalysis(view,files,revision);
+ if(workspace==='reports'){
+  void refreshHeatSummary(view,files);
+  return refreshHistory(view);
+ }
+ const viewportRevision=axisRevision;
+ plotBusy=true;cursorController.begin();$('plot').style.visibility='hidden';
+ updateImageExport();
+ $('fitStatus').textContent='';
  const ySignals=[...view.signals,...view.calculated_signals];
  for(const key of ['left2','right2']){
   const unused=!ySignals.some(signal=>signal.axis===key);
@@ -1494,7 +1550,7 @@ async function plot({utcRange}={}){
  $('caption').textContent=recordingCaption(files,view.sample_filter);
  message('Updating graph…');
  try{
-  const result=await api('plot',{...view,files:files.map(f=>f.id),include_statistics:includeStatistics});if(revision!==generation)return;
+  const result=await api('plot',{...view,files:files.map(f=>f.id)});if(revision!==generation)return;
   if(utcRange&&!result.traces.some(trace=>trace.x.some((time,index)=>
    Number.isFinite(time)&&time>=utcRange[0]&&time<=utcRange[1]&&Number.isFinite(trace.y[index])
   ))&&addHeatCurrents())return plot({utcRange});
@@ -1570,12 +1626,6 @@ async function plot({utcRange}={}){
    plotBusy=false;$('plot').style.visibility='visible';cursorController.ready(context,{kind:aligned?'aligned':view.x,label:view.x_signal});
    updateImageExport();
    $('caption').textContent=recordingCaption(files,view.sample_filter,result.filter_matches);
-   if(includeStatistics){
-    const rows=result.statistics??[];
-    renderStatistics(rows,rows.length
-     ?'Eligible samples per trace before chart zoom. Std dev uses the full sample population.'
-     :'No traces to summarize. Check the selected recordings, signals and filter.');
-   }
    const series=yAxes.map(([key,axis])=>[axis.label,ySignals.filter(s=>s.axis===key).map(signalLabel)])
     .filter(([,signals])=>signals.length).map(([label,signals])=>label+': '+signals.join(', '));
    $('plot').setAttribute('aria-label',[xTitle,...series].join('; '));
@@ -1590,12 +1640,6 @@ async function plot({utcRange}={}){
   plotBusy=false;cursorController.fail();$('plot').style.visibility='hidden';
   updateImageExport();
   message('Graph could not update: '+e.message);
-  if(includeStatistics)renderStatistics([],'Statistics unavailable. See the chart message.');
- }finally{
-  if(revision===generation&&includeStatistics&&revealStatistics){
-   revealStatistics=false;
-   $('statisticsPanel').scrollIntoView({block:'nearest'});
-  }
  }
 }
 function setUploadBusy(busy){uploadBusy=busy;$('choose').disabled=busy;updateFolderMatches();}
@@ -1844,8 +1888,7 @@ $('correlationPanel').ontoggle=()=>{
 };
 $('correlationRecording').onchange=()=>void refreshCorrelation();
 $('statisticsPanel').ontoggle=()=>{
- revealStatistics=$('statisticsPanel').open;
- if(revealStatistics)plot();
+ if($('statisticsPanel').open&&!$('analysisWorkspace').hidden)void plot();
 };
 $('histogramPanel').ontoggle=()=>{
  if($('histogramPanel').open){
@@ -1913,8 +1956,10 @@ async function refreshRecordingChecks(force=false){
     const padding=Math.max(1000,(Date.parse(interval.end)-Date.parse(interval.start))*.1);
     const utcRange=[Date.parse(interval.start)-padding,Date.parse(interval.end)+padding];
     axisRevision++;
+    const updated=showWorkspace('recording',{utcRange});
+    $('recordingTab').focus({preventScroll:true});
     $('graphCard').scrollIntoView({block:'start'});
-    return plot({utcRange});
+    return updated;
    };
    row.append(button);list.append(row);
   }
