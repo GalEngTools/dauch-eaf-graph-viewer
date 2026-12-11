@@ -73,7 +73,7 @@ The [shared comparison discussion](https://chatgpt.com/share/6b1819d0-bdb0-83ea-
 | --- | --- | --- | --- |
 | EAF-28 | IIS intranet hosting | Prototype | The login-free prototype and dedicated test-site configuration are in source. Complete the real IIS test-site checks for concurrent workspaces, upload size, cleanup, and rollback. See the [IIS test guide](IIS_PROTOTYPE.md). |
 | EAF-29 | Final bug hunt | In progress | The Windows package passed heat interval navigation, saved-view JSON transfer, report PDF render and recording recovery checks. See [dated validation](VALIDATION.md#v16-exports-and-recovery--2026-12-09). |
-| EAF-30 | Full Dauch theming | Planned | Carry the Dauch visual identity through the Windows launcher, browser viewer, and image exports. Check chart readability and keyboard focus after applying the theme. |
+| EAF-30 | Full Dauch theming | Implemented in source | The Windows launcher, viewer controls and chart images use the Dauch red, charcoal, and light chart palette. Keyboard focus has a visible outline. |
 | EAF-31 | Daybreak security scan | Optional | Decide whether to run a Daybreak scan on the release candidate. If selected, review the findings and track confirmed fixes. |
 | EAF-32 | App tabbing and organization | Planned | Group recording, chart, analysis, and reporting workflows into clearly named tabs or sections. Keep recording and signal selections when switching views. Verify keyboard tab order, visible focus, and navigation on a small window. |
 

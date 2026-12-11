@@ -365,3 +365,7 @@ The loopback engine allows 20 seconds total to read the request line and headers
 ## Hosted recording metadata and chart diagnostics — 2026-12-10
 
 IIS workspaces now budget their recording metadata as well as recording bytes. Hosted plots bound the number of diagnostics they collect and report how many additional details were omitted.
+
+## EAF-30 Dauch theme — 2026-12-11
+
+Applied the Dauch palette across the launcher, viewer controls, and chart images. The viewer keeps saved signal colors and adds a visible keyboard focus outline.

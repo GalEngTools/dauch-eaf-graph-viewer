@@ -594,3 +594,8 @@ Edge tested a freshly extracted IIS package installed from its offline wheelhous
 - Adapter tests used two-row generated recordings and reduced limits. They checked the exact JSON byte boundary with quotes, backslashes, and a non-ASCII filename. They also verified the staged VisualKB path, deduplication, capacity recovery on removal, and cached state. Plot tests verified that both missing-input and curve-fit details are bounded, with available traces and an omitted-detail count.
 - A fresh IIS ZIP installed from its bundled offline wheelhouse. Edge on loopback checked literal signal names, chart values, the metadata limit message, replacement after removal, and the chart's omitted-detail message. Edge against the freshly extracted Windows engine verified the same labels and values and displayed the complete diagnostic list.
 - The source suite passed 99 tests with two optional private-recording skips. The Node cursor suite and Windows archive and extracted-engine checks passed. The browser check exercised the loopback adapter on the development host. IIS reverse proxy and clean-machine acceptance remain open.
+
+## EAF-30 Dauch theme — 2026-12-11
+
+- The Windows source suite, JavaScript tests, archive validation, and extracted-engine smoke checks passed. Two optional private-recording tests skipped.
+- Edge loaded a generated recording through the extracted engine, checked the chart palette and sample count, moved keyboard focus with Tab, and generated a PNG using the chart renderer.
